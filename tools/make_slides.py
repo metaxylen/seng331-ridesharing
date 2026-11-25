@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import io
 import json
+import re
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -47,7 +49,11 @@ PILOT = S["pilot"]
 ADJ = PILOT["adjusted_ci"]
 RUN = S["recorded_replication"]["summary"]
 IM = S["input_model"]
-N_TESTS = int((RES / "pytest_output.txt").read_text().strip().split()[0])
+HL = S["headline"]                     # Law's d(n): avg_time_in_queue_all
+SEQ = pd.read_csv(RES / "sequential_history.csv")
+N_TESTS = int(re.search(r"(\d+) passed", (RES / "pytest_output.txt").read_text()).group(1))
+PILOT_SD = PILOT["pilot_ci"][HL]["sd"]
+FINAL_SD = ADJ[HL]["sd"]
 
 
 def eff(effect: str, response: str) -> float:
@@ -284,15 +290,15 @@ s = new_slide("Event graph", "Yiğit Burak", (
     "A request arrives and schedules the next arrival. It is either assigned at once or joins the waiting list. "
     "A pickup is followed by a drop-off, and the drop-off frees the driver, who takes the head of the list. "
     "The special edge is the cancelling edge: when a driver takes a rider, the rider's abandon event is cancelled."))
-add_picture_fit(s, _crop_white(ROOT / "docs/event_graph/event_graph.png"), MX - 0.1, 1.6, SW - 2 * MX + 0.2, 3.4)
+add_picture_fit(s, _crop_white(ROOT / "docs/event_graph/event_graph.png"), MX - 0.1, 1.45, 9.4, 5.4)
 chips = [("Arrival", "schedules the next arrival, then assigns a free driver or joins the list"),
          ("Dropoff", "frees the driver, who takes the head of the waiting list"),
          ("Abandon", "patience timeout; cancelled if a driver is assigned first")]
-for i, (h, t) in enumerate(chips):
-    x = MX + i * 4.1
-    add_card(s, x, 5.2, 3.9, 1.55)
-    add_text(s, x + 0.2, 5.3, 3.5, 0.4, h, size=20, bold=True, color=ACCENT)
-    add_text(s, x + 0.2, 5.75, 3.5, 0.95, t, size=16)
+for i, (h, t_) in enumerate(chips):
+    y = 1.6 + i * 1.75
+    add_card(s, 10.05, y, 2.7, 1.6)
+    add_text(s, 10.2, y + 0.1, 2.4, 0.4, h, size=20, bold=True, color=ACCENT)
+    add_text(s, 10.2, y + 0.5, 2.4, 1.05, t_, size=13)
 
 # ================================================================ 5. SimPy design
 s = new_slide("SimPy design: one process per rider", "Alparslan", (
@@ -374,9 +380,11 @@ s = new_slide("Verification and validation", "Alparslan", (
     "Verification asks if the code does what we meant, validation asks if it behaves like theory we trust. "
     "Checks one to six are verification tests: every request is counted once, runs are reproducible, no driver is "
     "idle while someone waits, and the extreme settings behave as expected. "
-    "Check seven, Little's law, holds within about a tenth of a percent. "
+    f"Check seven, Little's law, holds within {max(V['V7']['rel_error_L'], V['V7']['rel_error_Q']):.2%}. "
     "Check eight is the strongest: with exponential trips and zero pickup the model is an M/M/5 queue, and the "
-    "simulated queue delay is within six percent of the exact Erlang-C value."))
+    f"simulated queue delay is within {V['V8']['rel_error']:.1%} of the exact Erlang-C value "
+    f"({V['V8']['simulated_wq_min']:.2f} against {V['V8']['erlang_c_wq_min']:.2f} minutes, "
+    f"{V['V8']['n_replications']} long replications after a warm-up)."))
 rows = [
     ("V1", "Every request counted exactly once",
      f"5/5 replications balance (rep 0: {v1['n_requests']} = {v1['n_served']} + {v1['n_abandoned']} + {v1['n_in_system_end']})"),
@@ -403,7 +411,7 @@ s = new_slide("One replication: Q(t) and B(t)", "Alparslan", (
     "One run is only one random draw, so the next step is to use many replications."))
 add_picture_fit(s, FIG / "q_t_base.png", MX, 1.55, 6.0, 3.3)
 add_picture_fit(s, FIG / "b_t_base.png", MX + 6.25, 1.55, 6.0, 3.3)
-add_stat(s, MX, 5.1, 2.9, 1.6, f"{RUN['avg_queue_delay']:.3f} min", "average queue delay (rep 0)", num_size=30)
+add_stat(s, MX, 5.1, 2.9, 1.6, f"{RUN[HL]:.3f} min", "delay in queue d(n), all riders (rep 0)", num_size=30)
 add_stat(s, MX + 3.1, 5.1, 2.9, 1.6, f"{RUN['abandonment_rate']:.1%}",
          f"abandoned ({RUN['n_abandoned']} of {RUN['n_requests']})", num_size=30)
 add_stat(s, MX + 6.2, 5.1, 2.9, 1.6, f"{RUN['max_Q']}", "maximum queue length", num_size=30)
@@ -411,55 +419,69 @@ add_stat(s, MX + 9.3, 5.1, 2.9, 1.6, f"{RUN['utilization_busy']:.1%}", "driver u
          num_size=30)
 
 # ================================================================ 9. Output analysis
-q = ADJ["avg_queue_delay"]
-pq = PILOT["pilot_ci"]["avg_queue_delay"]
+q = ADJ[HL]
+pq = PILOT["pilot_ci"][HL]
+atn = PILOT["ci_at_pilot_n_star"]
+FN, SN = S["factorial"]["n"], S["sweep"]["n"]
 s = new_slide("Output analysis: how many replications?", "Doruk", (
-    "One replication is not enough, so we start with a pilot of ten replications. "
-    "The pilot gives a mean queue delay of 0.162 minutes, but the interval is wide. "
-    "We chose an error margin beta of 0.02 minutes, about ten percent of the pilot mean. "
-    "Law's formula says the base case needs 26 replications, but the worst design point needs 251, so we use 200 "
-    "everywhere, which was our run-time cap. With 200 replications the half-width is 0.009 minutes, below beta."))
-add_picture_fit(s, FIG / "ci_pilot.png", MX, 1.55, 6.9, 4.5)
-add_stat(s, 7.9, 1.55, 2.35, 1.5, f"{pq['mean']:.3f} ± {pq['half_width']:.3f}", "pilot, n = 10 (min)", num_size=22)
-add_stat(s, 10.4, 1.55, 2.35, 1.5, f"{q['mean']:.3f} ± {q['half_width']:.3f}",
-         f"adjusted, n = {PILOT['n_final']} (min)", num_size=22)
-add_stat(s, 7.9, 3.25, 2.35, 1.5, f"β = {PILOT['beta_min']} min", "≈ 10% of the pilot mean", num_size=24)
-add_stat(s, 10.4, 3.25, 2.35, 1.5, f"n* = {PILOT['n_star_base']}", "base case (Law's formula)", num_size=24)
-add_stat(s, 7.9, 4.95, 4.85, 1.5, f"n* = {PILOT['n_star_worst_uncapped']} → capped at {S['n_cap']}",
-         "worst design point (20 drivers, demand ×1.2, random)", num_size=24)
-add_text(s, MX, 6.2, 6.9, 0.6,
-         "Pilot vs. adjusted 95% intervals; the green band is the base-case mean ± β.", size=14, color=MUTED)
+    "The headline measure is Law's d of n: the average time in the queue over all riders, including those who "
+    "gave up. "
+    f"We start with a pilot of {S['n0']} replications. It gives {pq['mean']:.3f} minutes, but the half-width is "
+    f"{pq['half_width']:.3f}, which is too wide. We chose an error margin beta of {PILOT['beta_min']} minutes, "
+    f"about ten percent of the pilot mean. Law's formula on the pilot says n star equals {PILOT['n_star_pilot']}, "
+    f"but with {PILOT['n_at_pilot_n_star']} replications the half-width is still {atn['half_width']:.3f}, above beta. "
+    f"The reason is that the formula uses the pilot variance, and ten values underestimate it: the standard "
+    f"deviation was {PILOT_SD:.3f} in the pilot and {FINAL_SD:.3f} with {PILOT['n_final']} replications. "
+    f"So we use a sequential procedure: after every step we re-estimate the variance and the new n star, and stop "
+    f"when the half-width is at most beta. For the base case it stops at n = {PILOT['n_final']} with a half-width of "
+    f"{q['half_width']:.3f}. The same procedure gives n = {FN} for the factorial design and n = {SN} for the "
+    "fleet sweep, with one common n per group."))
+add_picture_fit(s, FIG / "ci_pilot.png", MX, 1.55, 6.9, 4.3)
+add_stat(s, 7.9, 1.55, 2.35, 1.5, f"{pq['mean']:.3f} ± {pq['half_width']:.3f}", f"pilot d(n), n = {S['n0']} (min)", num_size=22)
+add_stat(s, 10.4, 1.55, 2.35, 1.5, f"β = {PILOT['beta_min']} min", "≈ 10% of the pilot mean", num_size=24)
+add_stat(s, 7.9, 3.25, 2.35, 1.5, f"n* = {PILOT['n_star_pilot']}", f"pilot's n*; at n = {PILOT['n_at_pilot_n_star']} half-width {atn['half_width']:.3f} > β", num_size=24)
+add_stat(s, 10.4, 3.25, 2.35, 1.5, f"n = {PILOT['n_final']}", f"final: {q['mean']:.3f} ± {q['half_width']:.3f} ≤ β", num_size=24)
+add_card(s, 7.9, 4.95, 4.85, 0.9)
+add_text(s, 8.1, 4.95, 4.45, 0.9, f"Factorial: n = {FN} per point · Sweep: n = {SN} per point",
+         size=16, bold=True, color=ACCENT, anchor=MSO_ANCHOR.MIDDLE)
+add_card(s, MX, 6.0, SW - 2 * MX, 0.85, fill=ACCENT)
+add_text(s, MX + 0.3, 6.0, SW - 2 * MX - 0.6, 0.85,
+         [("Why the pilot's n* was too low: ", True),
+          ((f"n* grows with the variance, and the pilot's sd ({PILOT_SD:.3f}) underestimated the true one "
+            f"({FINAL_SD:.3f} at n = {PILOT['n_final']}); the sequential procedure re-estimates it at every step."),
+           False)],
+         size=15, color=WHITE, anchor=MSO_ANCHOR.MIDDLE)
 
 # ================================================================ 10. Factorial
-d_dr = eff("n_drivers", "avg_queue_delay")
-d_dm = eff("demand_scale", "avg_queue_delay")
+d_dr = eff("n_drivers", HL)
+d_dm = eff("demand_scale", HL)
 a_dr = eff("n_drivers", "abandonment_rate")
 a_dm = eff("demand_scale", "abandonment_rate")
-i_dd = eff("n_drivers:demand_scale", "avg_queue_delay")
-p_q = eff("policy", "avg_queue_delay")
+i_dd = eff("n_drivers:demand_scale", HL)
+p_q = eff("policy", HL)
 p_w = eff("policy", "avg_rider_wait")
 s = new_slide("Factorial experiment: what matters most", "Doruk", (
     "We ran a two-to-the-three full factorial design: 20 or 30 drivers, random or nearest policy, demand times 0.8 "
-    "or 1.2, with 200 replications at each of the eight points. "
-    "The chart shows the effect on the average queue delay; each dot is the change from the low to the high level. "
+    f"or 1.2, with {S['factorial']['n']} replications at each of the eight points, chosen by the sequential procedure. "
+    "The chart shows the effect on the delay in the queue d of n; each dot is the change from the low to the high level. "
     "Fleet size and demand are the big levers and they pull in opposite directions. "
     "The policy barely changes the queue delay, but it matters a lot for the rider wait, because the nearest "
     "driver shortens the pickup."))
 add_picture_fit(s, FIG / "factorial_effects.png", MX, 1.55, 6.9, 4.9)
 add_bullets(s, 7.8, 1.7, 4.95, 4.9, [
-    ("Drivers 20 → 30: ", f"queue delay {d_dr:+.2f} min, abandonment {a_dr * 100:+.1f} points"),
-    ("Demand ×0.8 → ×1.2: ", f"queue delay {d_dm:+.2f} min, abandonment {a_dm * 100:+.1f} points"),
+    ("Drivers 20 → 30: ", f"d(n) {d_dr:+.2f} min, abandonment {a_dr * 100:+.1f} points"),
+    ("Demand ×0.8 → ×1.2: ", f"d(n) {d_dm:+.2f} min, abandonment {a_dm * 100:+.1f} points"),
     ("Interaction: ", f"{i_dd:+.2f} min, extra drivers help most when demand is high"),
-    ("Policy: ", f"queue delay only {p_q:+.2f} min, but rider wait {p_w:+.2f} min"),
+    ("Policy: ", f"d(n) only {p_q:+.2f} min, but rider wait {p_w:+.2f} min"),
 ], size=20, gap=18)
-add_text(s, MX, 6.5, 6.9, 0.3, f"2³ design, n = {S['factorial']['n_per_point']} replications per point, 95% CI.",
+add_text(s, MX, 6.5, 6.9, 0.3, f"2³ design, n = {S['factorial']['n_per_point']} replications per point (sequential, β = {PILOT['beta_min']} min), 95% CI.",
          size=12, color=MUTED)
 
 # ================================================================ 11. Fleet sweep
 s = new_slide("How many drivers do we need?", "Doruk", (
-    "We swept the fleet from 15 to 40 drivers at the base demand. "
+    f"We swept the fleet from 15 to 40 drivers at the base demand, {S['sweep']['n']} replications per point. "
     "Our own target, which the course does not give, is at most five percent abandonment and a queue delay under "
-    "0.25 minutes. "
+    "0.25 minutes, measured as d of n. "
     "With the nearest policy, 30 drivers just meet the target and 25 clearly miss it. "
     "With a random dispatcher, 30 drivers are not enough and 35 are needed. "
     "Beyond 35 drivers we mainly add idle time."))
@@ -467,15 +489,15 @@ add_picture_fit(s, FIG / "sweep_drivers.png", MX, 1.55, 6.9, 3.6)
 rows = []
 for n in (25, 30, 35, 40):
     rows.append((str(n), f"{sweep(n, 'nearest', 'abandonment_rate_mean'):.1%}",
-                 f"{sweep(n, 'nearest', 'avg_queue_delay_mean'):.3f}",
+                 f"{sweep(n, 'nearest', 'avg_time_in_queue_all_mean'):.3f}",
                  f"{sweep(n, 'random', 'abandonment_rate_mean'):.1%}",
-                 f"{sweep(n, 'random', 'avg_queue_delay_mean'):.3f}"))
+                 f"{sweep(n, 'random', 'avg_time_in_queue_all_mean'):.3f}"))
 add_table(s, 7.8, 1.65, 4.95, [0.8, 1.05, 1.05, 1.05, 1.0], rows,
           ["N", "nearest aband.", "nearest delay", "random aband.", "random delay"], row_h=0.62, size=13)
-add_text(s, 7.8, 4.85, 4.95, 0.5, "Delay in minutes; demand ×1.0, 200 replications.", size=12, color=MUTED)
+add_text(s, 7.8, 4.85, 4.95, 0.5, f"d(n) in minutes; demand ×1.0, {S['sweep']['n']} replications.", size=12, color=MUTED)
 add_card(s, MX, 5.45, SW - 2 * MX, 1.3)
 add_text(s, MX + 0.3, 5.45, SW - 2 * MX - 0.6, 1.3,
-         [("Target: ", True), ("≤ 5% abandonment and queue delay < 0.25 min (our assumption). ", False),
+         [("Target: ", True), ("≤ 5% abandonment and d(n) < 0.25 min (our assumption). ", False),
           ("Nearest: 30 drivers. Random: 35 drivers.", True)],
          size=20, anchor=MSO_ANCHOR.MIDDLE)
 
@@ -484,16 +506,31 @@ g = lambda col, pol: sweep(30, pol, col)
 s = new_slide("Dispatch policy: nearest vs. random", "Doruk", (
     "These bars compare the two policies at the four design points. "
     "The nearest policy is never worse than random. "
-    "On the left, the queue delay is almost the same, because when every driver is busy, the freed driver takes "
+    "On the left, the delay in the queue is almost the same, because when every driver is busy, the freed driver takes "
     "the head of the list whatever the policy. "
     "On the right, the rider wait is clearly shorter with nearest dispatch, because the pickup drive is shorter. "
     "The gain is largest when there are several free drivers to choose from."))
-add_picture_fit(s, FIG / "policy_comparison.png", MX, 1.5, SW - 2 * MX, 4.5)
+# The repo figure plots the served-rider delay; the deck uses the headline d(n), so draw it here.
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+sys.path.insert(0, str(ROOT / "src"))
+from ridesim import plots
+
+_fig = plots.plot_policy_comparison(
+    PTS, measures=((HL, "Delay in queue d(n) (min)"), ("avg_rider_wait", "Average rider wait (min)")))
+_buf = io.BytesIO()
+_fig.savefig(_buf, format="png", dpi=150)
+plt.close(_fig)
+_buf.seek(0)
+add_picture_fit(s, Image.open(_buf).convert("RGB"), MX, 1.5, SW - 2 * MX, 4.5)
 add_text(s, MX, 6.15, SW - 2 * MX, 0.7,
          [("At 30 drivers, base demand: ", True),
           ((f"rider wait {g('avg_rider_wait_mean', 'random'):.2f} → {g('avg_rider_wait_mean', 'nearest'):.2f} min, "
            f"abandonment {g('abandonment_rate_mean', 'random'):.1%} → {g('abandonment_rate_mean', 'nearest'):.1%}, "
-           f"queue delay {g('avg_queue_delay_mean', 'random'):.2f} → {g('avg_queue_delay_mean', 'nearest'):.2f} min "
+           f"d(n) {g('avg_time_in_queue_all_mean', 'random'):.2f} → {g('avg_time_in_queue_all_mean', 'nearest'):.2f} min "
            "(random → nearest)."), False)], size=18)
 
 # ================================================================ 13. Animation
@@ -531,7 +568,7 @@ add_bullets(s, MX, 1.6, SW - 2 * MX, 5.2, [
     ("Model is checked: ", f"all V1 to V8 pass; Little's law {v7['rel_error_L']:.2%} off, Erlang-C {v8['rel_error']:.1%} off"),
     ("Base case is busy but stable: ",
      (f"utilization {ADJ['utilization_busy']['mean']:.0%}, rider wait {ADJ['avg_rider_wait']['mean']:.1f} min, "
-     f"queue delay {q['mean']:.2f} ± {q['half_width']:.3f} min, {ADJ['abandonment_rate']['mean']:.1%} abandon")),
+     f"d(n) {q['mean']:.2f} ± {q['half_width']:.3f} min (n = {PILOT['n_final']}), {ADJ['abandonment_rate']['mean']:.1%} abandon")),
     ("How many drivers? ", "30 with nearest dispatch, 35 with random; 30 are not enough at demand ×1.2"),
     ("Which policy? ", f"nearest: never worse, rider wait {abs(p_w):.2f} min shorter on average"),
     ("Limits: ", "unit-square city, constant demand, assumed (not fitted) distributions"),
