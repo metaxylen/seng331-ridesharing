@@ -24,13 +24,12 @@ import math
 import pickle
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1] if "__file__" in globals() else Path.cwd()  # notebook: cwd
 sys.path.insert(0, str(ROOT / "src"))
 
 from ridesim.analysis import (
@@ -190,8 +189,7 @@ def verification(quick: bool) -> dict:
     cfg8 = SimConfig(n_drivers=c, mean_interarrival_min=1.0 / lam8, trip_dist="exponential",
                      trip_mean_min=mean_service, pickup_mode="zero",
                      patience_mean_min=math.inf, horizon_min=horizon8)
-    with ProcessPoolExecutor(max_workers=5) as pool:
-        delays = list(pool.map(_mmc_replication, [(cfg8, r) for r in range(5)]))
+    delays = [_mmc_replication((cfg8, r)) for r in range(5)]
     observed = float(np.mean(delays))
     out["V8"] = {"servers": c, "lambda_per_min": lam8, "mean_service_min": mean_service,
                  "rho": lam8 * mean_service / c, "horizon_min": horizon8,
@@ -200,16 +198,34 @@ def verification(quick: bool) -> dict:
     return out
 
 
+def input_check(n_trips: int = 100_000, n_pickups: int = 10_000) -> dict:
+    """Check the input models of notebook section 03 (lognormal trips, geometric pickup times)."""
+    from ridesim.distributions import InputStreams, lognormal_params
+    from ridesim.geometry import distance, pickup_time
+
+    mu, sigma = lognormal_params(BASE.trip_mean_min, BASE.trip_sd_min)
+    streams = InputStreams(BASE.seed, 0)
+    trips = np.array([streams.trip_time(BASE) for _ in range(n_trips)])
+    pickups = np.array([pickup_time(distance(streams.location(), streams.location())) for _ in range(n_pickups)])
+    mean_distance = (2 + math.sqrt(2) + 5 * math.log(1 + math.sqrt(2))) / 15   # two uniform points, unit square
+    return {"mu": mu, "sigma": sigma, "n_trips": n_trips, "trip_mean_sample": float(trips.mean()),
+            "trip_sd_sample": float(trips.std(ddof=1)), "n_pickups": n_pickups,
+            "pickup_mean_sample": float(pickups.mean()), "pickup_min_sample": float(pickups.min()),
+            "pickup_max_sample": float(pickups.max()),
+            "pickup_mean_analytic": 2.0 + 6.0 * mean_distance / math.sqrt(2.0),
+            "pickup_mean_literal": (BASE.pickup_min + BASE.pickup_max) / 2.0}
+
+
 # ----------------------------------------------------------------------------------------
 # main pipeline
 # ----------------------------------------------------------------------------------------
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--quick", action="store_true", help="tiny run (smoke test, not for results)")
     parser.add_argument("--out", default=str(RESULTS), help="output directory (default: results/)")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     cap = 20 if args.quick else N_CAP
@@ -304,6 +320,7 @@ def main() -> None:
         r = run_replication(dataclasses.replace(BASE, pickup_mode=mode), 0)
         mean_pickup[mode] = float(np.mean([x.pickup_min for x in r.requests if x.pickup_min is not None]))
     summary["literal"] = {"mean_pickup_min_replication0": mean_pickup}
+    summary["input_model"] = input_check()
 
     # g. recorded replication ------------------------------------------------------------
     log("g. recorded base replication (event log)")

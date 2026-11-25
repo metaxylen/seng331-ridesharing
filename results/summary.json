@@ -203,6 +203,19 @@
       "uniform": 4.986304543692536
     }
   },
+  "input_model": {
+    "mu": 2.228375090434909,
+    "sigma": 0.38525317015992666,
+    "n_trips": 100000,
+    "trip_mean_sample": 10.01258225044982,
+    "trip_sd_sample": 3.9972336340411876,
+    "n_pickups": 10000,
+    "pickup_mean_sample": 4.214376910329974,
+    "pickup_min_sample": 2.020067586548061,
+    "pickup_max_sample": 7.585224704354755,
+    "pickup_mean_analytic": 4.212135905229699,
+    "pickup_mean_literal": 5.0
+  },
   "recorded_replication": {
     "replication": 0,
     "n_events": 3739,
@@ -226,5 +239,5 @@
     }
   },
   "verification_file": "verification.json",
-  "runtime_seconds": 65.42832070800068
+  "runtime_seconds": 61.52078045900271
 }

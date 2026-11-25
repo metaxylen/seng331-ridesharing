@@ -1,0 +1,20 @@
+## 5. Verification and validation
+
+*Verification* asks: is the program built the way we meant (no coding errors)? *Validation* asks: does it behave like the real system, or like a theory we trust? We cannot validate against real ride-hailing data, so validation here means agreement with queueing theory in a case where the exact answer is known (V8) and with Little's law (V7).
+
+The checks are automated tests (`tests/test_model.py` in the repository); `tools/run_experiments.py` also records the numbers they look at, which the table below shows. The full unit-test suite ({{pytest.summary}}) covers every module, including the checks below.
+
+| ID | Idea |
+|---|---|
+| V1 | Every request is counted exactly once: served, abandoned or still in the system at the end. |
+| V2 | Same seed and replication number: identical results. A different replication number: different results. |
+| V3 | A driver is never free while a request waits (the dispatcher does not leave a request waiting when a driver is idle). |
+| V4 | With infinite patience nobody abandons and no infinite timeout is created; with a patience of 0.01 min almost everybody abandons. |
+| V5 | With 500 drivers nobody ever waits and utilization is small. |
+| V6 | Common random numbers: changing the policy or the fleet size does not change any rider (arrival time, positions, trip time, patience). |
+| V7 | Little's law, L = λ · W, holds in a long run (the 480-minute runs start empty and drop unfinished requests, so they are slightly biased; the check uses a long run). |
+| V8 | With exponential trips, zero pickup time, infinite patience, 5 drivers, arrival rate 0.8 per minute and mean trip 5 min (utilization 0.8) the model is an M/M/5 queue. The simulated average queue delay must match the Erlang-C formula Wq = C(c, a) / (cμ − λ). |
+
+<!-- cells: 05_verification -->
+
+All eight checks pass. V8 is the strongest: it compares the whole machinery (arrivals, queue, parallel servers, statistics) with an exact formula, and the error ({{V.V8.rel_error:.1%}}) is within the 10% we allowed. The 95% interval over the five replications ({{D.v8_low:.2f}} to {{D.v8_high:.2f}} min) {{D.v8_inside}} the Erlang-C value ({{V.V8.erlang_c_wq_min:.2f}} min), so the remaining difference is sampling noise. Two things these checks cannot show: that the geometry and the patience model are realistic (they are modeling choices, see sections 1 and 3), and that the model is right in situations that none of the checks reach. We therefore also compared the base case with an independent prototype (see `results/sanity_review.md`), and the numbers agree.
