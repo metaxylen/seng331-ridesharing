@@ -8,15 +8,18 @@ become an invented number. Used by tools/build_notebook.py and tools/write_sanit
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from scipy import stats as sps
 
 PLACEHOLDER = re.compile(r"\{\{\s*([\w.]+)\s*(?::([^}]*))?\}\}")
-MEASURES = ["avg_queue_delay", "avg_time_in_queue_all", "avg_rider_wait", "abandonment_rate",
+MEASURES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",
             "utilization_busy", "utilization_trip", "avg_Q"]
+FRACTION_RESPONSES = ("abandonment_rate", "utilization_busy", "utilization_trip")
 
 
 def _lookup(ctx, path: str):
@@ -38,6 +41,26 @@ def render(text: str, ctx: dict) -> str:
         return format(value, spec) if spec else str(value)
 
     return PLACEHOLDER.sub(sub, text)
+
+
+def input_cell_numbers() -> dict:
+    """The numbers printed by the cells of notebook/cells/03_input.py (same seeds, same code).
+
+    The prose of section 3 quotes these, so the text always equals what the cells print.
+    """
+    mean_trip, sd_trip = 10.0, 4.0
+    sigma = math.sqrt(math.log(1 + (sd_trip / mean_trip) ** 2))
+    mu = math.log(mean_trip) - sigma**2 / 2
+    trips = np.random.default_rng(1).lognormal(mean=mu, sigma=sigma, size=100_000)
+    rng = np.random.default_rng(2)
+    a, b = rng.random((10_000, 2)), rng.random((10_000, 2))
+    d = np.hypot(*(a - b).T)
+    pickup = 2 + 6 * d / math.sqrt(2)
+    mean_distance = (2 + math.sqrt(2) + 5 * math.log(1 + math.sqrt(2))) / 15
+    return {"sigma": sigma, "mu": mu, "n_trips": 100_000, "trip_mean": float(trips.mean()),
+            "trip_sd": float(trips.std(ddof=1)), "n_pickups": 10_000, "pickup_mean": float(pickup.mean()),
+            "pickup_min": float(pickup.min()), "pickup_max": float(pickup.max()),
+            "pickup_analytic": 2 + 6 * mean_distance / math.sqrt(2)}
 
 
 def _key(value) -> str:
@@ -87,6 +110,7 @@ def load_context(results_dir: Path | str) -> dict:
     pytest_file = d / "pytest_output.txt"
     lines = pytest_file.read_text().strip().splitlines() if pytest_file.exists() else []
     ctx["pytest"] = {"summary": lines[-1] if lines else "pytest output not recorded"}
+    ctx["cell"] = input_cell_numbers()
     ctx["D"] = derived(ctx)
     return ctx
 
@@ -102,22 +126,41 @@ def derived(ctx: dict) -> dict:
 
     # nearest (dp3, dp7 are nearest at demand 1.2; dp2, dp6 at 0.8) versus random (dp1, dp5 / dp0, dp4)
     for name, rnd, near in (("20_1_2", "1", "3"), ("20_0_8", "0", "2"), ("30_1_2", "5", "7"), ("30_0_8", "4", "6")):
-        for m in ("avg_queue_delay", "avg_rider_wait", "abandonment_rate"):
+        for m in ("avg_time_in_queue_all", "avg_rider_wait", "abandonment_rate"):
             out[f"{m}_policy_gain_{name}"] = rel(dp[rnd][m]["mean"], dp[near][m]["mean"])
     for n in ("30", "35"):
-        for m in ("avg_queue_delay", "abandonment_rate", "utilization_busy"):
+        for m in ("avg_time_in_queue_all", "abandonment_rate", "utilization_busy"):
             out[f"{m}_policy_gain_sweep_{n}"] = rel(sw["random"][n][m]["mean"], sw["nearest"][n][m]["mean"])
     pilot = ctx["S"]["pilot"]
+    head = pilot["adjusted_ci"]["avg_time_in_queue_all"]
     out["beta_raw"] = 0.10 * pilot["pilot_mean"]
-    out["beta_pct_of_final_mean"] = 100.0 * pilot["beta_min"] / pilot["adjusted_ci"]["avg_queue_delay"]["mean"]
-    out["sd_ratio_worst_to_base"] = pilot["worst_pilot_sd"] / pilot["base_pilot_sd"]
+    out["beta_pct_of_final_mean"] = 100.0 * pilot["beta_min"] / head["mean"]
     out["pilot_hw_over_beta"] = pilot["pilot_half_width"] / pilot["beta_min"]
+    out["hw_at_n_star_over_beta"] = pilot["ci_at_pilot_n_star"]["half_width"] / pilot["beta_min"]
+    out["pilot_sd"] = pilot["pilot_ci"]["avg_time_in_queue_all"]["sd"]
+    out["final_sd"] = head["sd"]
+    out["sd_ratio_final_to_pilot"] = head["sd"] / pilot["pilot_ci"]["avg_time_in_queue_all"]["sd"]
+    out["n_ratio_final_to_pilot_n_star"] = pilot["n_final"] / pilot["n_star_pilot"]
+    out["ms_per_replication"] = ctx["S"]["ms_per_replication"]
+    out["runtime_total_s"] = ctx["S"]["runtime_seconds"]
+
+    # differences of rates are quoted in percentage points (a fraction times 100)
+    out["pp"] = {}
+    for response, terms in ctx["eff"].items():
+        if response in FRACTION_RESPONSES:
+            out["pp"][response] = {t: 100.0 * v["mean"] for t, v in terms.items()}
+            out["pp"][response + "_hw"] = {t: 100.0 * v["hw"] for t, v in terms.items()}
 
     v8 = ctx["V"]["V8"]
     vals = pd.Series(v8["per_replication"])
     half = float(sps.t.ppf(0.975, len(vals) - 1) * vals.std(ddof=1) / len(vals) ** 0.5)
     out["v8_low"], out["v8_high"] = float(vals.mean()) - half, float(vals.mean()) + half
     out["v8_inside"] = "contains" if out["v8_low"] <= v8["erlang_c_wq_min"] <= out["v8_high"] else "does NOT contain"
+
+    # sequential procedure: how far the pilot n* was from the final n at every group
+    for group in ("factorial", "sweep", "patience", "literal"):
+        g = ctx["S"][group]
+        out[f"{group}_n_over_pilot_max"] = g["n"] / g["pilot_n_star_max"]
 
     def pretty(term: str) -> str:
         return term.replace("__", " × ").replace("n_drivers", "drivers").replace("demand_scale", "demand")

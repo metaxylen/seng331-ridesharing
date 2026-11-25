@@ -226,7 +226,7 @@ def plot_factorial(effects: pd.DataFrame):
     """
     _require_columns(effects, ["effect", "mean", "low", "high"], "effects")
     n = len(effects)
-    fig, ax = _subplots(figsize=(8.0, max(3.0, 0.55 * n + 1.6)))
+    fig, ax = _subplots(figsize=(8.0, max(3.0, 0.6 * n + 2.4)))
     has_bonf = {"bonf_low", "bonf_high"} <= set(effects.columns)
     for i, row in enumerate(effects.itertuples(index=False)):
         sig = bool(row.low > 0 or row.high < 0)
@@ -241,20 +241,23 @@ def plot_factorial(effects: pd.DataFrame):
     ax.axvline(0, color=RED, linestyle="--", linewidth=1.2)
     ax.set_yticks(np.arange(n))
     ax.set_yticklabels([effect_label(t) for t in effects["effect"]])
-    ax.invert_yaxis()
+    ax.set_ylim(n - 0.4, -0.75)   # inverted axis, with room for the numbers above the first marker
     response = ""
     if "response" in effects.columns and effects["response"].nunique() == 1:
         response = f": {effects['response'].iloc[0]}"
     _title(ax, f"Factorial effects{response}")
-    ax.set_xlabel("Effect (high minus low level, same unit as the response, e.g. minutes)")
+    ax.set_xlabel("Effect (high minus low level, same unit as the response)")
     ax.grid(axis="y", visible=False)
+    # Numbers next to the markers: the intervals are often narrower than the marker itself.
+    for i, row in enumerate(effects.itertuples(index=False)):
+        ax.annotate(f"{row.mean:+.3g} ± {(row.high - row.low) / 2:.2g}", (row.mean, i), xytext=(0, 11),
+                    textcoords="offset points", ha="center", fontsize=8.5, color=GREY)
     fig.tight_layout()
-    fig.text(0.01, 0.005,
-             "Main effect = mean at high level minus mean at low level; interaction = half the difference of the "
-             "conditional effects (Yates). Bars: 95% CI (thick) and Bonferroni CI over 6 terms (grey).\n"
-             "Blue = 95% CI excludes 0. A tiny effect can be 'significant' and still be of no practical "
-             "importance: judge the size, not only the colour.",
-             fontsize=7.5, color=GREY, va="bottom", ha="left")
+    fig.text(0.01, 0.01,
+             "Main effect = mean at high level minus mean at low level; interaction = half the difference of\n"
+             "the conditional effects (Yates). Thick bar: 95% CI; grey bar: Bonferroni CI over the 6 terms.\n"
+             "Blue = 95% CI excludes 0. A tiny effect can be 'significant' yet of no practical importance.",
+             fontsize=8, color=GREY, va="bottom", ha="left")
     fig.subplots_adjust(bottom=max(fig.subplotpars.bottom, 0.24))
     return fig
 
@@ -320,14 +323,14 @@ def plot_sweep(df: pd.DataFrame, x: str, y: str, hue: str | None = None):
 # ---------------------------------------------------------------------------------------
 
 
-def add_mean_line(fig, trace, t_end: float, label: str, color: str = RED):
+def add_mean_line(fig, trace, t_end: float, label: str, color: str = RED, loc: str = "upper center"):
     """Draw the time-weighted average of ``trace`` as a dotted horizontal line and add a legend."""
     from ridesim.stats import time_average
 
     ax = fig.axes[0]
     m = time_average(trace, t_end)
     ax.axhline(m, color=color, linestyle=":", linewidth=1.8, label=f"{label} = {m:.2f}")
-    ax.legend(frameon=False, loc="upper center", fontsize=9)
+    ax.legend(frameon=False, loc=loc, fontsize=9)
     fig.tight_layout()
     return fig
 
@@ -371,11 +374,14 @@ def plot_effects(effects: pd.DataFrame, response: str, unit: str):
         effects = effects[effects["response"] == response]
     fig = plot_factorial(effects)
     fig.axes[0].set_xlabel(f"Effect ({unit}): mean at high level minus mean at low level")
-    fig.tight_layout()
+    fig.subplots_adjust(bottom=0.24)
     return fig
 
 
 def _level_order(values):
+    """Low level first, as in the design: random before nearest, numbers ascending."""
+    if set(values) == {"random", "nearest"}:
+        return ["random", "nearest"]
     return sorted(values, key=lambda v: (isinstance(v, str), v))
 
 

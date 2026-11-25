@@ -46,7 +46,7 @@ def base_result():
         return pickle.load(fh)
 
 
-UNITS = {"avg_queue_delay": "minutes", "avg_rider_wait": "minutes", "abandonment_rate": "fraction",
+UNITS = {"avg_time_in_queue_all": "minutes", "avg_queue_delay": "minutes", "avg_rider_wait": "minutes", "abandonment_rate": "fraction",
          "utilization_trip": "fraction", "utilization_busy": "fraction", "avg_Q": "requests"}
 
 
@@ -59,15 +59,16 @@ def main() -> None:
     res = base_result()
     t_end = res.cfg.horizon_min
     save(plots.add_mean_line(plots.plot_queue(res), res.q_trace, t_end, "time-average Q"), "q_t_base.png")
-    save(plots.plot_busy(res), "b_t_base.png")
+    save(plots.add_mean_line(plots.plot_busy(res), res.b_trace, t_end, "time-average B", loc="lower right"), "b_t_base.png")
     save(plots.add_mean_line(plots.plot_in_system(res), res.l_trace, t_end, "time-average L"), "l_t_base.png")
     save(plots.plot_histograms(res), "hist_base.png")
     save(plots.plot_ci_compare(pd.read_csv(RESULTS / "pilot_ci.csv"), pd.read_csv(RESULTS / "pilot_adjusted_ci.csv"),
                                summary["pilot"]["beta_min"]), "ci_pilot.png")
 
     effects = pd.read_csv(RESULTS / "exp_factorial_effects.csv")
-    save(plots.plot_effects(effects, "avg_queue_delay", UNITS["avg_queue_delay"]), "factorial_effects.png")
-    for resp in ("abandonment_rate", "avg_rider_wait", "avg_Q", "utilization_trip"):
+    save(plots.plot_effects(effects, "avg_time_in_queue_all", UNITS["avg_time_in_queue_all"]),
+         "factorial_effects.png")
+    for resp in ("avg_queue_delay", "abandonment_rate", "avg_rider_wait", "avg_Q", "utilization_trip"):
         save(plots.plot_effects(effects, resp, UNITS[resp]), f"factorial_effects_{resp}.png")
     save(plots.plot_interactions(pd.read_csv(RESULTS / "exp_factorial.csv")), "factorial_interactions.png")
     save(plots.plot_policy_comparison(pd.read_csv(RESULTS / "exp_factorial_points.csv")), "policy_comparison.png")
@@ -75,8 +76,8 @@ def main() -> None:
     sweep = pd.read_csv(RESULTS / "exp_sweep.csv")
     save(plots.plot_fleet_sweep(sweep, "abandonment_rate", "Abandonment rate versus fleet size",
                                 "Abandonment rate (mean, 95% CI)"), "sweep_drivers.png")
-    save(plots.plot_fleet_sweep(sweep, "avg_queue_delay", "Average queue delay versus fleet size",
-                                "Queue delay (min, mean, 95% CI)"), "sweep_delay.png")
+    save(plots.plot_fleet_sweep(sweep, "avg_time_in_queue_all", "Average delay in queue d(n) versus fleet size",
+                                "Delay in queue (min, mean, 95% CI)"), "sweep_delay.png")
     save(plots.plot_fleet_sweep(sweep, "utilization_busy", "Driver utilization versus fleet size",
                                 "Utilization B(t)/N (mean, 95% CI)"), "sweep_utilization.png")
 
