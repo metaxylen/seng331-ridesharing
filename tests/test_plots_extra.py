@@ -88,7 +88,7 @@ def _points():
         for s in (0.8, 1.2):
             for p in ("random", "nearest"):
                 rows.append({"n_drivers": d, "demand_scale": s, "policy": p,
-                             "avg_queue_delay_mean": 1.0, "avg_queue_delay_hw": 0.1,
+                             "avg_time_in_queue_all_mean": 1.0, "avg_time_in_queue_all_hw": 0.1,
                              "avg_rider_wait_mean": 4.0, "avg_rider_wait_hw": 0.1})
     return pd.DataFrame(rows)
 
