@@ -133,10 +133,18 @@ def factorial_effects(
 ) -> pd.DataFrame:
     """Main effects and all two-factor interactions of a 2^k design, with t intervals.
 
-    For each replication r (column ``replication``) the effect of a term is
-    ``mean(response where sign = +1) - mean(response where sign = -1)``, where the
-    sign is the +/-1 coding of the factor (or the product of two codings for an
-    interaction). A t interval over the replications is built for each term.
+    Definitions (Yates convention). For each replication r (column ``replication``):
+
+    * main effect of A = mean(response at A high) - mean(response at A low);
+    * two-factor interaction A:B = half the difference of the conditional effects of A,
+      ``((y++ - y-+) - (y+- - y--)) / 2``. This equals
+      ``mean(response where sign_A * sign_B = +1) - mean(response where sign_A * sign_B = -1)``,
+      which is how it is computed (the sign is the +/-1 coding of the factor, or the product of
+      two codings for an interaction).
+
+    A t interval over the replications is built for each term. The Bonferroni intervals are
+    per response: with k factors there are m = k + k(k-1)/2 terms (6 for k = 3) and each term
+    uses level ``1 - (1 - level) / m``.
 
     Returns one row per term: ``effect`` (term name, e.g. ``"n_drivers"`` or
     ``"n_drivers:policy"``), ``response``, ``mean`` (average effect over
@@ -181,3 +189,58 @@ def factorial_effects(
             }
         )
     return pd.DataFrame(rows)
+
+
+def sequential_replications(
+    cfgs: dict,
+    measure: str,
+    beta: float,
+    n0: int = 10,
+    level: float = 0.95,
+    n_cap: int = 2000,
+    runner=None,
+) -> dict:
+    """Sequential procedure for the number of replications (Law, 5th ed., section 9.4.1).
+
+    Every configuration in ``cfgs`` (name -> config) starts with ``n0`` replications (ids 0..n0-1).
+    Then, repeatedly:
+
+    1. compute the 95% half-width of ``measure`` and Law's estimate
+       n*(beta) = min { i >= n : t_{i-1} * sqrt(S^2(n) / i) <= beta } from *all* replications so far
+       (so S^2 is re-estimated at every step; a pilot of 10 usually underestimates it);
+    2. stop if every configuration has half-width <= ``beta`` (or ``n_cap`` is reached);
+    3. otherwise run replications up to the largest n* of the unmet configurations.
+
+    All configurations always hold the same replication ids 0..n-1 (a common n; with common random
+    numbers this keeps paired comparisons valid). ``runner(cfg, n, start)`` returns a DataFrame with
+    one row per replication (default: ``run_replications``).
+
+    Returns ``{"frames": {name: DataFrame}, "n": common n, "met": {name: bool},
+    "history": DataFrame}``. The history has one row per iteration and configuration
+    (``iteration, point, n, mean, half_width, n_star, met``).
+    """
+    runner = runner or run_replications
+    frames = {name: runner(cfg, n0, 0) for name, cfg in cfgs.items()}
+    n = n0
+    rows: list[dict] = []
+    iteration = 0
+    while True:
+        unmet_stars = []
+        met = {}
+        for name, frame in frames.items():
+            ci = confidence_interval(frame[measure], level)
+            n_star = required_replications(frame[measure], beta, level, n_max=n_cap)
+            met[name] = bool(ci["half_width"] <= beta)
+            rows.append({"iteration": iteration, "point": name, "n": n, "mean": ci["mean"],
+                         "half_width": ci["half_width"], "n_star": n_star, "met": met[name]})
+            if not met[name]:
+                unmet_stars.append(n_star)
+        if not unmet_stars or n >= n_cap:
+            break
+        target = min(max(n + 1, max(unmet_stars)), n_cap)
+        for name, cfg in cfgs.items():
+            extra = runner(cfg, target - n, n)
+            frames[name] = pd.concat([frames[name], extra], ignore_index=True)
+        n = target
+        iteration += 1
+    return {"frames": frames, "n": n, "met": met, "history": pd.DataFrame(rows)}

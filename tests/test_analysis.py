@@ -222,3 +222,87 @@ def test_factorial_design_real_core_is_crn():
     assert len(df) == 8
     # CRN: arrivals do not depend on the design point, so n_requests is identical across them
     assert df.groupby("replication")["n_requests"].nunique().max() == 1
+
+
+# ------------------------------------------------------------ sequential_replications
+# Seam: the stopping procedure only. A fake runner (known noise per replication id) stands in for the
+# model, so the tests pin down WHEN the procedure stops and WHICH replications it uses.
+
+
+def _fake_runner(sd_by_point):
+    calls = []
+
+    def runner(cfg, n, start=0):
+        calls.append((cfg, n, start))
+        rows = []
+        for rep in range(start, start + n):
+            noise = np.random.default_rng(rep).normal()
+            rows.append({"replication": rep, "y": 1.0 + sd_by_point[cfg] * noise})
+        return pd.DataFrame(rows)
+
+    runner.calls = calls
+    return runner
+
+
+def test_sequential_stops_when_every_point_meets_beta():
+    runner = _fake_runner({"quiet": 0.1, "noisy": 1.0})
+    out = analysis.sequential_replications({"quiet": "quiet", "noisy": "noisy"}, "y", beta=0.25,
+                                           n0=10, runner=runner)
+    for name, frame in out["frames"].items():
+        assert analysis.confidence_interval(frame["y"])["half_width"] <= 0.25, name
+    assert out["met"] == {"quiet": True, "noisy": True}
+    # common n: both points hold the same replication ids 0..n-1
+    assert len(out["frames"]["quiet"]) == len(out["frames"]["noisy"]) == out["n"]
+    assert list(out["frames"]["noisy"]["replication"]) == list(range(out["n"]))
+    # the noisy point needs more than the pilot, otherwise the test says nothing
+    assert out["n"] > 10
+
+
+def test_sequential_n_is_not_larger_than_needed_by_the_pilot_estimate_plus_reestimation():
+    runner = _fake_runner({"p": 1.0})
+    out = analysis.sequential_replications({"p": "p"}, "y", beta=0.5, n0=10, runner=runner)
+    hist = out["history"]
+    first = hist.iloc[0]
+    assert first["n"] == 10
+    # the second iteration uses exactly the pilot's n* (or one more if that already failed)
+    assert hist.iloc[1]["n"] >= first["n_star"]
+    # the last iteration is the only one that meets beta
+    assert hist.iloc[-1]["half_width"] <= 0.5
+    assert (hist.iloc[:-1]["half_width"] > 0.5).all()
+
+
+def test_sequential_never_runs_a_replication_twice():
+    runner = _fake_runner({"p": 1.0})
+    analysis.sequential_replications({"p": "p"}, "y", beta=0.3, n0=10, runner=runner)
+    covered = []
+    for _, n, start in runner.calls:
+        covered += list(range(start, start + n))
+    assert covered == list(range(len(covered)))
+
+
+def test_sequential_respects_the_cap_and_reports_unmet_points():
+    runner = _fake_runner({"p": 5.0})
+    out = analysis.sequential_replications({"p": "p"}, "y", beta=1e-4, n0=10, n_cap=40, runner=runner)
+    assert out["n"] == 40
+    assert out["met"] == {"p": False}
+
+
+def test_sequential_pilot_already_good_enough_runs_no_more():
+    runner = _fake_runner({"p": 0.01})
+    out = analysis.sequential_replications({"p": "p"}, "y", beta=1.0, n0=10, runner=runner)
+    assert out["n"] == 10 and len(out["history"]) == 1
+
+
+def test_effects_follow_the_yates_convention():
+    # 2^2 design, one replication repeated with tiny jitter. Worked example (not recomputed by the code):
+    # y(A+,B+)=10, y(A+,B-)=4, y(A-,B+)=6, y(A-,B-)=1.
+    # main effect of A  = mean at A+ - mean at A- = (10+4)/2 - (6+1)/2 = 3.5
+    # conditional effects of A: at B+ -> 10-6 = 4, at B- -> 4-1 = 3; interaction = (4-3)/2 = 0.5
+    table = {(1, 1): 10.0, (1, -1): 4.0, (-1, 1): 6.0, (-1, -1): 1.0}
+    rows = []
+    for r in range(4):
+        for (a, b), y in table.items():
+            rows.append({"replication": r, "A": a, "B": b, "y": y + 0.01 * r})
+    out = analysis.factorial_effects(pd.DataFrame(rows), ["A", "B"], "y").set_index("effect")
+    assert out.loc["A", "mean"] == pytest.approx(3.5 + 0.0, abs=1e-6)
+    assert out.loc["A:B", "mean"] == pytest.approx(0.5, abs=1e-6)
