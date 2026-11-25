@@ -285,3 +285,147 @@ def plot_sweep(df: pd.DataFrame, x: str, y: str, hue: str | None = None):
     ax.legend(frameon=False)
     fig.tight_layout()
     return fig
+
+
+# ---------------------------------------------------------------------------------------
+# Report-level figures (added for the results notebook; the frozen functions above are unchanged)
+# ---------------------------------------------------------------------------------------
+
+
+def add_mean_line(fig, trace, t_end: float, label: str, color: str = RED):
+    """Draw the time-weighted average of ``trace`` as a dotted horizontal line and add a legend."""
+    from ridesim.stats import time_average
+
+    ax = fig.axes[0]
+    m = time_average(trace, t_end)
+    ax.axhline(m, color=color, linestyle=":", linewidth=1.8, label=f"{label} = {m:.2f}")
+    ax.legend(frameon=False, loc="upper center", fontsize=9)
+    fig.tight_layout()
+    return fig
+
+
+def plot_ci_compare(pilot: pd.DataFrame, adjusted: pd.DataFrame, beta: float,
+                    headline: str = "avg_queue_delay",
+                    measures=(("avg_queue_delay", "queue delay D"),
+                              ("avg_time_in_queue_all", "time in queue (all riders)"))):
+    """Pilot versus adjusted 95% intervals for delay measures, with the headline mean +/- beta band.
+
+    ``pilot`` and ``adjusted`` have the columns ``label, mean, low, high, n`` (one row per measure,
+    as written by ``tools/run_experiments.py``); ``beta`` is the absolute error margin in minutes.
+    """
+    for frame, what in ((pilot, "pilot"), (adjusted, "adjusted")):
+        _require_columns(frame, ["label", "mean", "low", "high", "n"], what)
+        if headline not in set(frame["label"]):
+            raise ValueError(f"{what} has no row for the headline measure {headline!r}")
+    rows = []
+    for measure, nice in measures:
+        for frame in (pilot, adjusted):
+            r = frame.set_index("label").loc[measure]
+            rows.append({"label": f"{nice}, n = {int(r['n'])}", "mean": r["mean"],
+                         "low": r["low"], "high": r["high"]})
+    fig = plot_ci(pd.DataFrame(rows))
+    ax = fig.axes[0]
+    centre = float(adjusted.set_index("label").loc[headline, "mean"])
+    ax.axvspan(centre - beta, centre + beta, color=GREEN, alpha=0.15,
+               label=f"headline mean ± β (β = {beta} min)")
+    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=9)
+    ax.set_xlabel("Average delay in minutes, estimate with 95% confidence interval")
+    n_pilot = int(pilot["n"].iloc[0])
+    n_adj = int(adjusted["n"].iloc[0])
+    _title(ax, f"Pilot (n = {n_pilot}) versus adjusted (n = {n_adj}) 95% CI", size=12)
+    fig.tight_layout()
+    return fig
+
+
+def plot_effects(effects: pd.DataFrame, response: str, unit: str):
+    """Factorial effects of one response (rows of ``effects`` with that response), unit on the axis."""
+    if "response" in effects.columns:
+        effects = effects[effects["response"] == response]
+    fig = plot_factorial(effects)
+    fig.axes[0].set_xlabel(f"Effect on {response} in {unit} (high level minus low level)")
+    fig.tight_layout()
+    return fig
+
+
+def _level_order(values):
+    return sorted(values, key=lambda v: (isinstance(v, str), v))
+
+
+def plot_interactions(fact: pd.DataFrame,
+                      responses=(("avg_queue_delay", "Average queue delay (min)"),
+                                 ("abandonment_rate", "Abandonment rate (fraction)")),
+                      pairs=(("n_drivers", "demand_scale"), ("policy", "demand_scale"),
+                             ("n_drivers", "policy"))):
+    """Interaction plots of a 2^3 factorial: mean response per pair of factors (third one averaged)."""
+    _require_columns(fact, [c for r, _ in responses for c in (r,)] + sorted({f for p in pairs for f in p}),
+                     "fact")
+    with plt.rc_context(_RC):
+        fig, axes = plt.subplots(len(responses), len(pairs), figsize=(11, 3.1 * len(responses)),
+                                 sharey="row", squeeze=False)
+    colors = [BLUE, ORANGE]
+    for row, (resp, label) in enumerate(responses):
+        for col, (x, line) in enumerate(pairs):
+            ax = axes[row, col]
+            xs = _level_order(fact[x].unique())
+            for j, lv in enumerate(_level_order(fact[line].unique())):
+                ys = [fact[(fact[x] == xv) & (fact[line] == lv)][resp].mean() for xv in xs]
+                ax.plot(range(len(xs)), ys, marker="o", linewidth=2, color=colors[j % 2],
+                        label=f"{line} = {lv}")
+            ax.set_xticks(range(len(xs)))
+            ax.set_xticklabels([str(v) for v in xs])
+            ax.set_xlabel(x)
+            if col == 0:
+                ax.set_ylabel(label)
+            ax.legend(frameon=False, fontsize=9)
+    fig.suptitle("Factorial interaction plots (non-parallel lines mean an interaction)",
+                 fontweight="bold")
+    fig.tight_layout()
+    return fig
+
+
+def plot_policy_comparison(points: pd.DataFrame,
+                           measures=(("avg_queue_delay", "Average queue delay (min)"),
+                                     ("avg_rider_wait", "Average rider wait (min)"))):
+    """Random versus nearest at every (drivers, demand) pair of the factorial, mean with CI bars.
+
+    ``points`` is the design-point table written by ``tools/run_experiments.py``: columns
+    ``n_drivers, demand_scale, policy`` and ``<measure>_mean`` / ``<measure>_hw`` per measure.
+    """
+    _require_columns(points, ["n_drivers", "demand_scale", "policy"]
+                     + [f"{m}_{s}" for m, _ in measures for s in ("mean", "hw")], "points")
+    with plt.rc_context(_RC):
+        fig, axes = plt.subplots(1, len(measures), figsize=(5.5 * len(measures), 4.4))
+    groups = points[["n_drivers", "demand_scale"]].drop_duplicates().sort_values(["n_drivers", "demand_scale"])
+    labels = [f"{int(d)} drivers\ndemand ×{s}" for d, s in groups.itertuples(index=False)]
+    x = np.arange(len(groups))
+    for ax, (resp, ylabel) in zip(axes, measures, strict=True):
+        for k, (policy, color) in enumerate((("random", ORANGE), ("nearest", BLUE))):
+            vals, errs = [], []
+            for d, s in groups.itertuples(index=False):
+                r = points[(points.n_drivers == d) & (points.demand_scale == s)
+                           & (points.policy == policy)].iloc[0]
+                vals.append(r[f"{resp}_mean"])
+                errs.append(r[f"{resp}_hw"])
+            ax.bar(x + (k - 0.5) * 0.38, vals, 0.38, yerr=errs, capsize=3, color=color, label=policy)
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, fontsize=9)
+        ax.set_ylabel(ylabel)
+        ax.set_ylim(top=ax.get_ylim()[1] * 1.18)
+        ax.legend(title="policy", frameon=False, loc="upper center", ncol=2)
+        ax.set_axisbelow(True)
+    fig.suptitle("Dispatch policy comparison at the design points (95% CI)", fontweight="bold")
+    fig.tight_layout()
+    return fig
+
+
+def plot_fleet_sweep(sweep: pd.DataFrame, y: str, title: str, ylabel: str, hue: str = "policy"):
+    """``plot_sweep`` over the fleet size with one line per policy, custom title and y label."""
+    fig = plot_sweep(sweep, "n_drivers", y, hue=hue)
+    ax = fig.axes[0]
+    ax.set_xlabel("Number of drivers")
+    ax.set_ylabel(ylabel)
+    _title(ax, title)
+    ax.set_xticks(sorted(sweep["n_drivers"].unique()))
+    ax.set_ylim(bottom=0)
+    fig.tight_layout()
+    return fig

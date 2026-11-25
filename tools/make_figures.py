@@ -1,0 +1,92 @@
+"""Regenerate every figure into figures/ from results/ (PLAN.md T4.2).
+
+    python tools/make_figures.py [--no-gif]
+
+Fixed file names: q_t_base.png, b_t_base.png, l_t_base.png, hist_base.png, ci_pilot.png,
+factorial_effects.png, sweep_drivers.png, animation_base.gif, plus extras
+(factorial_interactions.png, policy_comparison.png, sweep_delay.png, sweep_utilization.png,
+factorial_effects_*.png). Needs results/ from ``tools/run_experiments.py``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pickle
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from ridesim import plots
+from ridesim.animation import animate
+
+RESULTS = ROOT / "results"
+FIGURES = ROOT / "figures"
+ANIMATION_MINUTES = 60.0       # PLAN T4.1: first hour of the shift
+
+
+def save(fig, name: str) -> None:
+    FIGURES.mkdir(exist_ok=True)
+    fig.savefig(FIGURES / name, dpi=150)
+    plt.close(fig)
+    print("wrote", FIGURES / name)
+
+
+def base_result():
+    with open(RESULTS / "base_replication.pkl", "rb") as fh:
+        return pickle.load(fh)
+
+
+UNITS = {"avg_queue_delay": "minutes", "avg_rider_wait": "minutes", "abandonment_rate": "fraction",
+         "utilization_trip": "fraction", "utilization_busy": "fraction", "avg_Q": "requests"}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-gif", action="store_true", help="skip the animation (slow)")
+    args = ap.parse_args()
+    summary = json.loads((RESULTS / "summary.json").read_text())
+
+    res = base_result()
+    t_end = res.cfg.horizon_min
+    save(plots.add_mean_line(plots.plot_queue(res), res.q_trace, t_end, "time-average Q"), "q_t_base.png")
+    save(plots.plot_busy(res), "b_t_base.png")
+    save(plots.add_mean_line(plots.plot_in_system(res), res.l_trace, t_end, "time-average L"), "l_t_base.png")
+    save(plots.plot_histograms(res), "hist_base.png")
+    save(plots.plot_ci_compare(pd.read_csv(RESULTS / "pilot_ci.csv"), pd.read_csv(RESULTS / "pilot_adjusted_ci.csv"),
+                               summary["pilot"]["beta_min"]), "ci_pilot.png")
+
+    effects = pd.read_csv(RESULTS / "exp_factorial_effects.csv")
+    save(plots.plot_effects(effects, "avg_queue_delay", UNITS["avg_queue_delay"]), "factorial_effects.png")
+    for resp in ("abandonment_rate", "avg_rider_wait", "avg_Q", "utilization_trip"):
+        save(plots.plot_effects(effects, resp, UNITS[resp]), f"factorial_effects_{resp}.png")
+    save(plots.plot_interactions(pd.read_csv(RESULTS / "exp_factorial.csv")), "factorial_interactions.png")
+    save(plots.plot_policy_comparison(pd.read_csv(RESULTS / "exp_factorial_points.csv")), "policy_comparison.png")
+
+    sweep = pd.read_csv(RESULTS / "exp_sweep.csv")
+    save(plots.plot_fleet_sweep(sweep, "abandonment_rate", "Abandonment rate versus fleet size",
+                                "Abandonment rate (mean, 95% CI)"), "sweep_drivers.png")
+    save(plots.plot_fleet_sweep(sweep, "avg_queue_delay", "Average queue delay versus fleet size",
+                                "Queue delay (min, mean, 95% CI)"), "sweep_delay.png")
+    save(plots.plot_fleet_sweep(sweep, "utilization_busy", "Driver utilization versus fleet size",
+                                "Utilization B(t)/N (mean, 95% CI)"), "sweep_utilization.png")
+
+    if not args.no_gif:
+        first_hour = SimpleNamespace(events=[e for e in res.events if e["t"] <= ANIMATION_MINUTES])
+        FIGURES.mkdir(exist_ok=True)
+        animate(first_hour, fps=20, minutes_per_frame=0.5, out_gif=str(FIGURES / "animation_base.gif"))
+        size = (FIGURES / "animation_base.gif").stat().st_size / 1e6
+        print(f"wrote {FIGURES / 'animation_base.gif'} ({size:.1f} MB)")
+
+
+if __name__ == "__main__":
+    main()
