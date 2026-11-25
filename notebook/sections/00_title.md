@@ -2,7 +2,7 @@
 
 **Course:** SENG 331, Fall 2026 (Discrete-Event Simulation with SimPy)
 **Project:** Project 9, Ride-Sharing Dispatch in a City Zone
-**Team:** Alparslan, Doruk, Yiğit
+**Team:** Alparslan, Doruk, Yiğit Burak
 **Date:** December 2026
 
 ## Abstract

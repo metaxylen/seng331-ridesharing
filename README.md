@@ -9,7 +9,7 @@ Discrete-event simulation of ride-hailing dispatch (Project 9 of the course desc
 ## Team
 - Alparslan (lead, model, integration)
 - Doruk (inputs, geometry, output analysis, experiments)
-- Yiğit (event graph, plots, animation, notebook text, slides)
+- Yiğit Burak (event graph, plots, animation, notebook text, slides)
 
 ## Setup
 ```bash
