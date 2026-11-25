@@ -1,0 +1,83 @@
+#!/bin/sh
+# Commit message hook: enforces the format in AGENTS.md section 2.
+# Usage: commit-msg <message-file>
+
+msgfile="$1"
+
+TEMPLATE='Expected format (AGENTS.md section 2):
+
+  <type>(<task-id>): <what changed, imperative, max 72 chars>
+
+  <why, and anything a reviewer must know: 1-5 lines>
+
+  Task: <task-id>
+  By: <person name exactly as in the identity table>
+
+  type    = feat | fix | test | docs | refactor | build | chore
+  task-id = Status Board ID (T2.1, T5.1D) or "repo"
+  Body is required for feat and fix.
+  Status-only commits: "plan: claim T2.1 (Name)". Merge/Revert commits are exempt.'
+
+fail() {
+  printf 'commit-msg hook: REJECTED - %s\n\n%s\n' "$1" "$TEMPLATE" >&2
+  exit 1
+}
+
+[ -n "$msgfile" ] && [ -f "$msgfile" ] || fail "no commit message file given"
+
+# Message without comment lines, as git does.
+clean=$(grep -v '^#' "$msgfile")
+subject=$(printf '%s\n' "$clean" | awk 'NF { print; exit }')
+
+case "$subject" in
+  "Merge "*|'Revert "'*) exit 0 ;;
+  "plan: "*) exit 0 ;;
+esac
+
+if ! printf '%s\n' "$subject" | grep -Eq '^(feat|fix|test|docs|refactor|build|chore)\((T[0-9]+\.[0-9]+[A-Z]?|repo)\): .+'; then
+  fail "subject does not match '<type>(<task-id>): <text>' (types: feat|fix|test|docs|refactor|build|chore; task-id like T2.1 or repo)"
+fi
+
+len=$(printf '%s' "$subject" | LC_ALL=en_US.UTF-8 awk '{ print length($0) }')
+if [ "$len" -gt 72 ]; then
+  fail "subject is $len characters, the limit is 72"
+fi
+
+scope=$(printf '%s\n' "$subject" | sed -E 's/^[a-z]+\(([^)]*)\).*/\1/')
+type=$(printf '%s\n' "$subject" | sed -E 's/^([a-z]+)\(.*/\1/')
+
+task=$(printf '%s\n' "$clean" | sed -n 's/^Task: *\(.*[^ ]\) *$/\1/p' | tail -n 1)
+by=$(printf '%s\n' "$clean" | sed -n 's/^By: *\(.*[^ ]\) *$/\1/p' | tail -n 1)
+
+[ -n "$task" ] || fail "missing 'Task: <task-id>' trailer"
+[ "$task" = "$scope" ] || fail "Task trailer '$task' does not match the subject scope '$scope'"
+[ -n "$by" ] || fail "missing 'By: <name>' trailer"
+
+if [ "$type" = "feat" ] || [ "$type" = "fix" ]; then
+  body=$(printf '%s\n' "$clean" | awk '
+    !seen && NF { seen = 1; next }
+    seen && NF && $0 !~ /^(Task|By): / { n++ }
+    END { print n + 0 }')
+  [ "$body" -gt 0 ] || fail "'$type' commits need a non-empty body (why, reviewer notes)"
+fi
+
+# Identity check against the table in AGENTS.md.
+root=$(git rev-parse --show-toplevel 2>/dev/null) || fail "not inside a git repository"
+agents="$root/AGENTS.md"
+[ -f "$agents" ] || fail "AGENTS.md not found at $agents"
+
+email=$(git var GIT_AUTHOR_IDENT 2>/dev/null | sed -n 's/.*<\(.*\)>.*/\1/p')
+[ -n "$email" ] || fail "cannot determine author email (set git config user.email)"
+
+person=$(awk -F'|' -v e="$email" '
+  function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+  /^\|/ {
+    p = trim($2); m = trim($4)
+    if (m ~ /^\(pending/) next
+    if (m == e && p != "Person") { print p; exit }
+  }' "$agents")
+
+[ -n "$person" ] || fail "author email '$email' is not in the identity table in AGENTS.md (pending rows do not count)"
+[ "$by" = "$person" ] || fail "'By: $by' does not match the person for $email, expected 'By: $person'"
+
+exit 0

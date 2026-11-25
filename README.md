@@ -17,5 +17,8 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 nbstripout --install
+git config core.hooksPath .githooks
 pytest -q
 ```
+
+Commit message format: AGENTS.md section 2.
