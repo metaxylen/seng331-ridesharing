@@ -39,6 +39,20 @@ _RC = {
 
 TIME_LABEL = "Simulation time (minutes)"
 
+# Human-readable names of the factors (main effects carry the high-vs-low levels of the design).
+FACTOR_NAMES = {"n_drivers": "Drivers", "policy": "Policy", "demand_scale": "Demand"}
+FACTOR_CONTRASTS = {"n_drivers": "Drivers (30 vs 20)", "policy": "Policy (nearest vs random)",
+                    "demand_scale": "Demand (×1.2 vs ×0.8)"}
+
+
+def effect_label(term: str) -> str:
+    """Readable label of a factorial term: ``n_drivers`` -> ``Drivers (30 vs 20)``,
+    ``n_drivers:policy`` -> ``Drivers × Policy``; unknown names are returned unchanged."""
+    parts = term.split(":")
+    if len(parts) == 1:
+        return FACTOR_CONTRASTS.get(term, term)
+    return " × ".join(FACTOR_NAMES.get(p, p) for p in parts)
+
 
 def _subplots(figsize=(8.0, 4.2)):
     with plt.rc_context(_RC):
@@ -212,28 +226,39 @@ def plot_factorial(effects: pd.DataFrame):
     """
     _require_columns(effects, ["effect", "mean", "low", "high"], "effects")
     n = len(effects)
-    fig, ax = _subplots(figsize=(8.0, max(3.0, 0.55 * n + 1.6)))
+    fig, ax = _subplots(figsize=(8.0, max(3.0, 0.6 * n + 2.4)))
     has_bonf = {"bonf_low", "bonf_high"} <= set(effects.columns)
     for i, row in enumerate(effects.itertuples(index=False)):
         sig = bool(row.low > 0 or row.high < 0)
         color = BLUE if sig else GREY
         if has_bonf:
             ax.errorbar(row.mean, i, xerr=[[row.mean - row.bonf_low], [row.bonf_high - row.mean]],
-                        fmt="none", ecolor=LIGHT_GREY, elinewidth=1.2, capsize=3, zorder=1)
+                        fmt="none", ecolor=LIGHT_GREY, elinewidth=2.0, capsize=7, capthick=2.0,
+                        zorder=1)
         ax.errorbar(row.mean, i, xerr=[[row.mean - row.low], [row.high - row.mean]],
-                    fmt="o", color=color, ecolor=color, elinewidth=2.4, capsize=5,
-                    markersize=7, zorder=2)
+                    fmt="o", color=color, ecolor=color, elinewidth=3.2, capsize=7, capthick=2.4,
+                    markersize=8, zorder=2)
     ax.axvline(0, color=RED, linestyle="--", linewidth=1.2)
     ax.set_yticks(np.arange(n))
-    ax.set_yticklabels(list(effects["effect"]))
-    ax.invert_yaxis()
+    ax.set_yticklabels([effect_label(t) for t in effects["effect"]])
+    ax.set_ylim(n - 0.4, -0.75)   # inverted axis, with room for the numbers above the first marker
     response = ""
     if "response" in effects.columns and effects["response"].nunique() == 1:
         response = f": {effects['response'].iloc[0]}"
     _title(ax, f"Factorial effects{response}")
-    ax.set_xlabel("Effect (high minus low level, same unit as the response, e.g. minutes)")
+    ax.set_xlabel("Effect (high minus low level, same unit as the response)")
     ax.grid(axis="y", visible=False)
+    # Numbers next to the markers: the intervals are often narrower than the marker itself.
+    for i, row in enumerate(effects.itertuples(index=False)):
+        ax.annotate(f"{row.mean:+.3g} ± {(row.high - row.low) / 2:.2g}", (row.mean, i), xytext=(0, 11),
+                    textcoords="offset points", ha="center", fontsize=8.5, color=GREY)
     fig.tight_layout()
+    fig.text(0.01, 0.01,
+             "Main effect = mean at high level minus mean at low level; interaction = half the difference of\n"
+             "the conditional effects (Yates). Thick bar: 95% CI; grey bar: Bonferroni CI over the 6 terms.\n"
+             "Blue = 95% CI excludes 0. A tiny effect can be 'significant' yet of no practical importance.",
+             fontsize=8, color=GREY, va="bottom", ha="left")
+    fig.subplots_adjust(bottom=max(fig.subplotpars.bottom, 0.24))
     return fig
 
 
@@ -279,6 +304,12 @@ def plot_sweep(df: pd.DataFrame, x: str, y: str, hue: str | None = None):
                 linewidth=2.0, label=label)
         ax.fill_between(s[x].to_numpy(), s["low"].to_numpy(), s["high"].to_numpy(),
                         color=color, alpha=0.2, linewidth=0)
+        # Error bars with caps, drawn as collections: a narrow band stays visible behind the markers.
+        xs = s[x].to_numpy(dtype=float)
+        cap = 0.012 * (xs.max() - xs.min() if len(xs) > 1 else 1.0)
+        ax.vlines(xs, s["low"].to_numpy(), s["high"].to_numpy(), color=color, linewidth=1.6, zorder=3)
+        for edge in ("low", "high"):
+            ax.hlines(s[edge].to_numpy(), xs - cap, xs + cap, color=color, linewidth=1.6, zorder=3)
     ax.set_xlabel(x)
     ax.set_ylabel(f"{y} (mean with 95% CI)")
     _title(ax, f"{y} versus {x}")
@@ -292,22 +323,22 @@ def plot_sweep(df: pd.DataFrame, x: str, y: str, hue: str | None = None):
 # ---------------------------------------------------------------------------------------
 
 
-def add_mean_line(fig, trace, t_end: float, label: str, color: str = RED):
+def add_mean_line(fig, trace, t_end: float, label: str, color: str = RED, loc: str = "upper center"):
     """Draw the time-weighted average of ``trace`` as a dotted horizontal line and add a legend."""
     from ridesim.stats import time_average
 
     ax = fig.axes[0]
     m = time_average(trace, t_end)
     ax.axhline(m, color=color, linestyle=":", linewidth=1.8, label=f"{label} = {m:.2f}")
-    ax.legend(frameon=False, loc="upper center", fontsize=9)
+    ax.legend(frameon=False, loc=loc, fontsize=9)
     fig.tight_layout()
     return fig
 
 
 def plot_ci_compare(pilot: pd.DataFrame, adjusted: pd.DataFrame, beta: float,
-                    headline: str = "avg_queue_delay",
-                    measures=(("avg_queue_delay", "queue delay D"),
-                              ("avg_time_in_queue_all", "time in queue (all riders)"))):
+                    headline: str = "avg_time_in_queue_all",
+                    measures=(("avg_time_in_queue_all", "delay in queue d(n), all riders"),
+                              ("avg_queue_delay", "queue delay, served riders"))):
     """Pilot versus adjusted 95% intervals for delay measures, with the headline mean +/- beta band.
 
     ``pilot`` and ``adjusted`` have the columns ``label, mean, low, high, n`` (one row per measure,
@@ -342,17 +373,21 @@ def plot_effects(effects: pd.DataFrame, response: str, unit: str):
     if "response" in effects.columns:
         effects = effects[effects["response"] == response]
     fig = plot_factorial(effects)
-    fig.axes[0].set_xlabel(f"Effect on {response} in {unit} (high level minus low level)")
-    fig.tight_layout()
+    fig.axes[0].set_xlabel(f"Effect ({unit}): mean at high level minus mean at low level")
+    fig.subplots_adjust(bottom=0.24)
     return fig
 
 
 def _level_order(values):
+    """Low level first, as in the design: random before nearest, numbers ascending."""
+    if set(values) == {"random", "nearest"}:
+        return ["random", "nearest"]
     return sorted(values, key=lambda v: (isinstance(v, str), v))
 
 
 def plot_interactions(fact: pd.DataFrame,
-                      responses=(("avg_queue_delay", "Average queue delay (min)"),
+                      responses=(("avg_time_in_queue_all", "Average time in queue (min)"),
+                                 ("avg_rider_wait", "Average rider wait (min)"),
                                  ("abandonment_rate", "Abandonment rate (fraction)")),
                       pairs=(("n_drivers", "demand_scale"), ("policy", "demand_scale"),
                              ("n_drivers", "policy"))):
@@ -360,7 +395,7 @@ def plot_interactions(fact: pd.DataFrame,
     _require_columns(fact, [c for r, _ in responses for c in (r,)] + sorted({f for p in pairs for f in p}),
                      "fact")
     with plt.rc_context(_RC):
-        fig, axes = plt.subplots(len(responses), len(pairs), figsize=(11, 3.1 * len(responses)),
+        fig, axes = plt.subplots(len(responses), len(pairs), figsize=(11, 3.0 * len(responses) + 0.6),
                                  sharey="row", squeeze=False)
     colors = [BLUE, ORANGE]
     for row, (resp, label) in enumerate(responses):
@@ -370,10 +405,10 @@ def plot_interactions(fact: pd.DataFrame,
             for j, lv in enumerate(_level_order(fact[line].unique())):
                 ys = [fact[(fact[x] == xv) & (fact[line] == lv)][resp].mean() for xv in xs]
                 ax.plot(range(len(xs)), ys, marker="o", linewidth=2, color=colors[j % 2],
-                        label=f"{line} = {lv}")
+                        label=f"{FACTOR_NAMES.get(line, line)} = {lv}")
             ax.set_xticks(range(len(xs)))
             ax.set_xticklabels([str(v) for v in xs])
-            ax.set_xlabel(x)
+            ax.set_xlabel(FACTOR_NAMES.get(x, x))
             if col == 0:
                 ax.set_ylabel(label)
             ax.legend(frameon=False, fontsize=9)

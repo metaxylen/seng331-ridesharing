@@ -16,37 +16,62 @@ Mapping from the event graph (section 2) to the code, in short:
 
 ### 4.2 `config.py`: all inputs in one place
 
-`SimConfig` is a frozen dataclass: one object holds every input of a replication (fleet size, demand scale, distributions, patience, policy, horizon, seed). Frozen means it cannot change during a run, so a configuration is also a safe record of what was simulated.
+* `SimConfig` is a frozen dataclass: one object holds every input of a replication (fleet size, demand scale, trip and patience distributions, pickup mode, policy, horizon, seed).
+* Frozen means it cannot change during a run, so a configuration is also a safe record of what was simulated.
+* `dataclasses.replace(cfg, n_drivers=20)` makes a changed copy; every experiment is a list of such copies.
 
 <!-- module: config -->
 
 ### 4.3 `distributions.py`: the six random streams
 
-`InputStreams` builds the six independent generators (D-12) and offers one method per random input. `lognormal_params` converts mean and standard deviation to the parameters NumPy expects (section 3).
+* `lognormal_params(mean, sd)` converts the mean and standard deviation of the trip time into the μ and σ of the underlying normal that NumPy expects (section 3.2).
+* `InputStreams(seed, replication)` builds the six independent generators (D-12) from `SeedSequence([seed, replication])`.
+* Its methods draw one random input each: `interarrival`, `trip_time`, `pickup_uniform`, `patience`, `location`, `choice` (random policy) and `initial_position`.
+* Because the streams are separate, changing the policy or the fleet size never shifts the numbers another input receives (common random numbers).
 
 <!-- module: distributions -->
 
 ### 4.4 `geometry.py`: distances, pickup time and the two dispatch policies
 
+* `distance(a, b)` is the Euclidean distance between two points of the unit square.
+* `pickup_time(d)` maps a distance onto the course range: 2 + 6 · d / √2 minutes (D-3).
+* `select_driver(free, rider, policy, streams)` picks one of the free drivers: the nearest one (ties go to the lowest id) or a uniformly random one.
+
 <!-- module: geometry -->
 
 ### 4.5 `model.py`: the discrete-event model
 
-`_Sim` holds the state (waiting list, free drivers, counters, traces); `run_replication` runs one 480-minute replication and returns the request records and the traces. Read `request_process`, `driver_service` and `release` next to the event graph.
+* `RequestRecord` stores everything about one rider (request, assignment, pickup, drop-off or abandonment times, positions, driver); `ReplicationResult` bundles the records and the step traces `q_trace`, `b_trace`, `trip_trace`, `l_trace`.
+* `_Sim.new_record` is the event **Arrival**: it draws every attribute of the rider at once (D-12) and counts the rider in the system.
+* `_Sim.request_process` is one rider's process: assigned at once if a driver is free, otherwise it joins the waiting list and waits with `yield got | env.timeout(patience)` (**Abandon** if the timeout wins).
+* `_Sim.assign`, `_Sim.driver_service` and `_Sim.release` are the events **Assign**, **Pickup** and **Dropoff**; `release` hands the freed driver to the head of the waiting list (the cancelling edge).
+* `_Sim.arrival_process` generates the exponential request stream until the horizon; `run_replication(cfg, r)` builds the environment, runs 480 minutes and returns the result.
 
 <!-- module: model -->
 
 ### 4.6 `stats.py`: output measures
 
-`time_average` is the area under a step function divided by the run length (never a plain mean of the trace values). `summarize` collects the performance measures of one replication; the definitions of every key are in its docstring.
+* `time_average(trace, t_end)` is the area under a step function divided by the run length (never a plain mean of the trace values).
+* `summarize(result)` collects the performance measures of one replication; the definition of every key is in its docstring and in the glossary of section 7.
+* Per-request averages use finished requests only; time averages use the whole run (D-11).
 
 <!-- module: stats -->
 
 ### 4.7 `analysis.py`: confidence intervals, number of replications, factorial design
 
+* `confidence_interval(x)` gives the Student-t interval of a sample (mean, sd, half-width, low, high).
+* `required_replications(x, beta)` is Law's n*(β) from a sample; `sequential_replications(...)` repeats it with all replications so far until every configuration meets β.
+* `run_replications(cfg, n, start)` runs replications `start .. start + n − 1` and returns one row per replication.
+* `factorial_points`, `stack_factorial`, `factorial_design` build the 2³ design with the same replication ids at every point; `factorial_effects` computes main effects and interactions (Yates convention) with ordinary and Bonferroni intervals.
+* `binned_averages` and `welch_moving_average` support the steady-state check of section 10.2.
+
 <!-- module: analysis -->
 
 ### 4.8 `plots.py` and `animation.py`: figures and the animation
+
+* `plots.py`: `plot_queue`, `plot_busy`, `plot_in_system` and `plot_histograms` draw one replication; `add_mean_line` adds the time average.
+* `plot_ci`, `plot_ci_compare`, `plot_factorial` / `plot_effects`, `plot_interactions`, `plot_policy_comparison` and `plot_fleet_sweep` draw the results of sections 7 and 8.
+* `animation.py`: `build_timeline` turns the event log into driver and rider positions over time, `frame_times` chooses the frames, `animate` draws them (optionally saving a GIF).
 
 <!-- module: plots -->
 
@@ -54,6 +79,6 @@ Mapping from the event graph (section 2) to the code, in short:
 
 ### 4.9 Experiment driver
 
-The last code cell is the program that produced all numbers of sections 5 to 8 (`tools/run_experiments.py` in the repository). It runs the pilot, the factorial design, the fleet sweep, the patience and literal-model runs and the verification numbers, and writes CSV files and `results/summary.json`. It only runs when `RUN_EXPERIMENTS` is `True` or when `results/` is missing; otherwise the notebook uses the saved files.
+The last code cell is the program that produced all numbers of sections 5 to 8 (`tools/run_experiments.py` in the repository). It runs the pilot, the sequential procedure for the base case, the factorial design, the fleet sweep, the patience and literal-model runs and the verification numbers, and writes CSV files and `results/summary.json`. It only runs when `RUN_EXPERIMENTS` is `True` or when `results/` is missing; otherwise the notebook uses the saved files.
 
 <!-- driver -->

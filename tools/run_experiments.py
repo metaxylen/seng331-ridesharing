@@ -5,12 +5,13 @@
 
 Steps (PLAN.md section 7, Phase 3):
   a. pilot: base case, n0 = 10 replications, 95% CIs for nine measures
-  b. beta (absolute, minutes) for avg_queue_delay, n*(beta) for the base case and for the
-     worst design point (20 drivers, demand 1.2, random policy), adjusted CI
-  c. 2^3 full factorial with common random numbers
-  d. fleet-size sweep 15..40 for both policies at demand 1.0
-  e. patience sensitivity (3, 5, 8 min)
-  f. literal-PDF run (pickup ~ U(2, 8)) next to the geometry model
+  b. beta (absolute, minutes) for the headline avg_time_in_queue_all (Law's d(n)), then the
+     SEQUENTIAL procedure for the base case: n*(beta) from the pilot, run up to n*, re-estimate S^2
+     from all replications, repeat until the half-width is <= beta
+  c. 2^3 full factorial with common random numbers; the same sequential procedure, one common n
+     for all eight design points (replication ids 0..n-1 everywhere)
+  d. fleet-size sweep 15..40 for both policies at demand 1.0 (sequential, common n)
+  e. patience sensitivity (3, 5, 8 min) and f. literal-PDF run (pickup ~ U(2, 8)), both sequential
   g. one recorded base-case replication (event log) saved with pickle
   h. verification numbers V1-V8 (results/verification.json) and long-run Little's law
 """
@@ -34,10 +35,11 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ridesim.analysis import (
     confidence_interval,
-    factorial_design,
     factorial_effects,
-    required_replications,
+    factorial_points,
     run_replications,
+    sequential_replications,
+    stack_factorial,
 )
 from ridesim.config import SimConfig
 from ridesim.model import run_replication
@@ -46,17 +48,21 @@ from ridesim.stats import summarize
 RESULTS = ROOT / "results"
 
 N0 = 10                      # pilot replications (course: "initial estimate")
-N_CAP = 200                  # cap on the number of replications per design point
-HEADLINE = "avg_queue_delay"  # D-15
+N_CAP = 2000                 # safety cap of the sequential procedure (never reached in practice)
+HEADLINE = "avg_time_in_queue_all"  # D-15: Law's d(n), zero delays and abandoners included
 PILOT_MEASURES = [
-    "avg_queue_delay", "avg_time_in_queue_all", "avg_rider_wait", "abandonment_rate",
+    "avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",
     "utilization_busy", "utilization_trip", "avg_Q", "avg_L", "avg_time_in_system",
 ]
 FACTORS = {"n_drivers": (20, 30), "policy": ("random", "nearest"), "demand_scale": (0.8, 1.2)}
-RESPONSES = ["avg_queue_delay", "avg_rider_wait", "abandonment_rate", "utilization_trip",
-             "avg_Q", "utilization_busy"]
+RESPONSES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",
+             "utilization_trip", "avg_Q", "utilization_busy"]
+SWEEP_MEASURES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",
+                  "utilization_busy", "utilization_trip", "avg_Q"]
+SWEEP_DRIVERS = (15, 20, 25, 30, 35, 40)
 BASE = SimConfig()
-WORST = dataclasses.replace(BASE, n_drivers=20, demand_scale=1.2, policy="random")
+LITERAL = dataclasses.replace(BASE, pickup_mode="uniform")
+V8_WARMUP_MIN = 2000.0       # minutes deleted at the start of each long M/M/c replication
 
 
 # ----------------------------------------------------------------------------------------
@@ -100,6 +106,50 @@ def summary_by(df: pd.DataFrame, keys: list[str], measures: list[str]) -> pd.Dat
 
 def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def mean_pickup_time(result) -> float:
+    """Mean pickup travel time of the requests of one replication that got a driver (minutes)."""
+    values = [r.pickup_min for r in result.requests if r.pickup_min is not None]
+    return float(np.mean(values)) if values else float("nan")
+
+
+def pickup_time_means(cfg: SimConfig, n: int, start: int = 0) -> list[float]:
+    """Mean pickup time of replications ``start .. start + n - 1`` (kept out of ``summarize``,
+    whose keys are frozen)."""
+    return [mean_pickup_time(run_replication(cfg, r)) for r in range(start, start + n)]
+
+
+def delay_after_warmup(result, warmup_min: float) -> float:
+    """Average queue delay (assign - request) of requests that arrived after ``warmup_min``.
+
+    Used for the long steady-state M/M/c run (V8): the start-up transient is deleted by request time.
+    Requests never assigned before the end of the run are left out.
+    """
+    delays = [r.t_assign - r.t_request for r in result.requests
+              if r.t_request >= warmup_min and r.t_assign is not None]
+    return float(np.mean(delays)) if delays else float("nan")
+
+
+def history_rows(seq: dict, group: str) -> pd.DataFrame:
+    """Sequential-procedure history with a ``group`` column (one CSV per experiment group)."""
+    return seq["history"].assign(group=group)
+
+
+def sequence_summary(seq: dict, beta: float) -> dict:
+    """What the report needs about one sequential run: common n, pilot n*, who drives n, worst half-width."""
+    hist = seq["history"]
+    first, last = hist[hist["iteration"] == 0], hist[hist["iteration"] == hist["iteration"].max()]
+    driver = first.sort_values("n_star", ascending=False).iloc[0]
+    worst = last.sort_values("half_width", ascending=False).iloc[0]
+    return {
+        "n": int(seq["n"]), "iterations": int(hist["iteration"].max()) + 1, "beta": beta,
+        "all_met": bool(all(seq["met"].values())),
+        "pilot_n_star_max": int(first["n_star"].max()), "pilot_n_star_min": int(first["n_star"].min()),
+        "n_driver_point": str(driver["point"]),
+        "worst_point": str(worst["point"]), "worst_half_width": float(worst["half_width"]),
+        "points": len(seq["met"]),
+    }
 
 
 # ----------------------------------------------------------------------------------------
@@ -182,17 +232,20 @@ def verification(quick: bool) -> dict:
                  "rel_error_L": abs(s7["avg_L"] - lam * s7["avg_time_in_system"]) / s7["avg_L"],
                  "avg_Q": s7["avg_Q"], "lambda_x_time_in_queue_all": lam * s7["avg_time_in_queue_all"],
                  "rel_error_Q": abs(s7["avg_Q"] - lam * s7["avg_time_in_queue_all"]) / s7["avg_Q"]}
-    # V8 M/M/c against Erlang C
+    # V8 M/M/c against Erlang C: long replications, first V8_WARMUP_MIN minutes deleted (steady state)
     c, lam8, mean_service = 5, 0.8, 5.0
     expected = erlang_c_wait(c, lam8, 1.0 / mean_service)
-    horizon8 = 2000.0 if quick else 20000.0
+    horizon8 = 3000.0 if quick else 20000.0
+    warmup8 = 300.0 if quick else V8_WARMUP_MIN
+    reps8 = 4 if quick else 20
     cfg8 = SimConfig(n_drivers=c, mean_interarrival_min=1.0 / lam8, trip_dist="exponential",
                      trip_mean_min=mean_service, pickup_mode="zero",
                      patience_mean_min=math.inf, horizon_min=horizon8)
-    delays = [_mmc_replication((cfg8, r)) for r in range(5)]
+    delays = [delay_after_warmup(run_replication(cfg8, r), warmup8) for r in range(reps8)]
     observed = float(np.mean(delays))
     out["V8"] = {"servers": c, "lambda_per_min": lam8, "mean_service_min": mean_service,
-                 "rho": lam8 * mean_service / c, "horizon_min": horizon8,
+                 "rho": lam8 * mean_service / c, "horizon_min": horizon8, "warmup_min": warmup8,
+                 "n_replications": reps8, "tolerance": 0.10,
                  "erlang_c_wq_min": expected, "simulated_wq_min": observed,
                  "rel_error": abs(observed - expected) / expected, "per_replication": delays}
     return out
@@ -228,99 +281,116 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    cap = 20 if args.quick else N_CAP
+    cap = 40 if args.quick else N_CAP
     t0 = time.perf_counter()
-    summary: dict = {"n0": N0, "n_cap": cap, "seed": BASE.seed, "quick": args.quick}
+    summary: dict = {"n0": N0, "n_cap": cap, "seed": BASE.seed, "quick": args.quick, "headline": HEADLINE}
+    histories: list[pd.DataFrame] = []
+    replications_run = 0
 
     # a. pilot ---------------------------------------------------------------------------
     log("a. pilot (base case, n0 = 10)")
+    t_pilot = time.perf_counter()
     pilot = run_replications(BASE, N0, start=0)
+    seconds_per_replication = (time.perf_counter() - t_pilot) / N0
     pilot.to_csv(out_dir / "pilot_base.csv", index=False)
     pilot_ci = ci_table(pilot, PILOT_MEASURES)
     pilot_ci.to_csv(out_dir / "pilot_ci.csv", index=False)
     pilot_mean = float(pilot[HEADLINE].mean())
 
-    # b. beta, n*, adjusted CI -----------------------------------------------------------
+    # b. beta, then the sequential procedure for the base case ---------------------------
     beta = clean_beta(0.10 * pilot_mean)
-    n_star_base = required_replications(pilot[HEADLINE], beta, n_max=cap)
-    worst_pilot = run_replications(WORST, N0, start=0)
-    worst_pilot.to_csv(out_dir / "pilot_worst.csv", index=False)
-    n_star_worst = required_replications(worst_pilot[HEADLINE], beta, n_max=cap)
-    n_star_worst_uncapped = required_replications(worst_pilot[HEADLINE], beta, n_max=1000)
-    n_final = min(max(n_star_base, n_star_worst), cap)
-    log(f"   beta = {beta} min, n*(base) = {n_star_base}, n*(worst) = {n_star_worst}, n = {n_final}")
-    extra = run_replications(BASE, n_final - N0, start=N0) if n_final > N0 else pilot.iloc[0:0]
-    adjusted = pd.concat([pilot, extra], ignore_index=True)
+    log(f"b. sequential procedure, base case: beta = {beta} min")
+    seq_base = sequential_replications({"base": BASE}, HEADLINE, beta, n0=N0, n_cap=cap)
+    adjusted = seq_base["frames"]["base"]
+    replications_run += len(adjusted)
     adjusted.to_csv(out_dir / "pilot_adjusted.csv", index=False)
     adjusted_ci = ci_table(adjusted, PILOT_MEASURES)
     adjusted_ci.to_csv(out_dir / "pilot_adjusted_ci.csv", index=False)
-    hw_adj = float(adjusted_ci.loc[adjusted_ci["label"] == HEADLINE, "half_width"].iloc[0])
+    histories.append(history_rows(seq_base, "base"))
+    hist = seq_base["history"]
+    pilot_n_star = int(hist.iloc[0]["n_star"])
+    at_n_star = hist[hist["n"] >= pilot_n_star].iloc[0]          # first look at (or just past) the pilot's n*
+    n_final = int(seq_base["n"])
+    ci_at_n_star = confidence_interval(adjusted[HEADLINE].iloc[: int(at_n_star["n"])])
+    hw_final = float(adjusted_ci.loc[adjusted_ci["label"] == HEADLINE, "half_width"].iloc[0])
+    log(f"   pilot n* = {pilot_n_star}, half-width at n = {int(at_n_star['n'])}: {ci_at_n_star['half_width']:.4f}, "
+        f"final n = {n_final}, half-width {hw_final:.4f}")
     summary["pilot"] = {
         "headline": HEADLINE, "pilot_mean": pilot_mean,
         "pilot_ci": pilot_ci.set_index("label").to_dict("index"),
-        "beta_rule": "about 10% of the pilot mean of avg_queue_delay, rounded to 1/2/5 x 10^k",
-        "beta_min": beta, "n_star_base": n_star_base, "n_star_worst": n_star_worst,
-        "n_star_worst_uncapped": n_star_worst_uncapped, "n_final": n_final,
+        "beta_rule": "about 10% of the pilot mean of avg_time_in_queue_all, rounded to 1/2/5 x 10^k",
+        "beta_min": beta, "n_star_pilot": pilot_n_star, "n_final": n_final,
         "pilot_half_width": float(pilot_ci.loc[pilot_ci["label"] == HEADLINE, "half_width"].iloc[0]),
+        "n_at_pilot_n_star": int(at_n_star["n"]), "ci_at_pilot_n_star": ci_at_n_star,
+        "iterations": int(hist["iteration"].max()) + 1,
         "adjusted_ci": adjusted_ci.set_index("label").to_dict("index"),
-        "adjusted_half_width": hw_adj, "adjusted_half_width_le_beta": hw_adj <= beta,
-        "worst_pilot_mean": float(worst_pilot[HEADLINE].mean()),
-        "worst_pilot_sd": float(worst_pilot[HEADLINE].std(ddof=1)),
-        "base_pilot_sd": float(pilot[HEADLINE].std(ddof=1)),
+        "adjusted_half_width": hw_final, "adjusted_half_width_le_beta": hw_final <= beta,
+        "met": bool(seq_base["met"]["base"]),
     }
+    summary["sequential_base"] = sequence_summary(seq_base, beta)
 
     # c. factorial -----------------------------------------------------------------------
-    log(f"c. 2^3 factorial, n = {n_final} per design point")
-    fact = factorial_design(BASE, FACTORS, n_final)
+    log("c. 2^3 factorial, sequential procedure with one common n")
+    points_cfg = {str(dp): cfg for dp, _, cfg in factorial_points(BASE, FACTORS)}
+    seq_fact = sequential_replications(points_cfg, HEADLINE, beta, n0=N0, n_cap=cap)
+    n_fact = int(seq_fact["n"])
+    fact = stack_factorial({int(k): v for k, v in seq_fact["frames"].items()}, FACTORS, BASE)
+    replications_run += len(fact)
     fact.to_csv(out_dir / "exp_factorial.csv", index=False)
+    histories.append(history_rows(seq_fact, "factorial"))
     points = summary_by(fact, ["design_point", "n_drivers", "policy", "demand_scale"], RESPONSES)
     points.to_csv(out_dir / "exp_factorial_points.csv", index=False)
     effects = pd.concat([factorial_effects(fact, list(FACTORS), r) for r in RESPONSES], ignore_index=True)
     effects.to_csv(out_dir / "exp_factorial_effects.csv", index=False)
-    worst_row = points[(points.n_drivers == 20) & (points.policy == "random") & (points.demand_scale == 1.2)]
-    hw_worst = float(worst_row[f"{HEADLINE}_hw"].iloc[0])
-    summary["factorial"] = {"n_per_point": n_final, "factors": {k: list(v) for k, v in FACTORS.items()},
-                            "worst_point_headline_half_width": hw_worst,
-                            "worst_point_half_width_le_beta": hw_worst <= beta}
+    summary["factorial"] = {"n_per_point": n_fact, "factors": {k: list(v) for k, v in FACTORS.items()},
+                            **sequence_summary(seq_fact, beta)}
+    log(f"   common n = {n_fact}, all points meet beta: {summary['factorial']['all_met']}")
 
     # d. fleet sweep ---------------------------------------------------------------------
-    log("d. fleet sweep 15..40, both policies, demand 1.0")
-    frames = []
-    for n_drv in (15, 20, 25, 30, 35, 40):
-        for policy in ("random", "nearest"):
-            frames.append(run_replications(dataclasses.replace(BASE, n_drivers=n_drv, policy=policy),
-                                           n_final, start=0))
-    sweep = pd.concat(frames, ignore_index=True)
+    log("d. fleet sweep 15..40, both policies, demand 1.0 (sequential, common n)")
+    sweep_cfg = {f"{n_drv}|{policy}": dataclasses.replace(BASE, n_drivers=n_drv, policy=policy)
+                 for n_drv in SWEEP_DRIVERS for policy in ("random", "nearest")}
+    seq_sweep = sequential_replications(sweep_cfg, HEADLINE, beta, n0=N0, n_cap=cap)
+    sweep = pd.concat([f for f in seq_sweep["frames"].values()], ignore_index=True)
+    replications_run += len(sweep)
     sweep.to_csv(out_dir / "exp_sweep.csv", index=False)
-    sweep_measures = ["avg_queue_delay", "avg_rider_wait", "abandonment_rate", "utilization_busy",
-                      "utilization_trip", "avg_Q"]
-    summary_by(sweep, ["n_drivers", "policy"], sweep_measures).to_csv(out_dir / "exp_sweep_summary.csv", index=False)
-    summary["sweep"] = {"n_per_point": n_final, "drivers": [15, 20, 25, 30, 35, 40]}
+    histories.append(history_rows(seq_sweep, "sweep"))
+    summary_by(sweep, ["n_drivers", "policy"], SWEEP_MEASURES).to_csv(out_dir / "exp_sweep_summary.csv", index=False)
+    summary["sweep"] = {"n_per_point": int(seq_sweep["n"]), "drivers": list(SWEEP_DRIVERS),
+                        **sequence_summary(seq_sweep, beta)}
+    log(f"   common n = {seq_sweep['n']}, all points meet beta: {summary['sweep']['all_met']}")
 
     # e. patience ------------------------------------------------------------------------
-    log("e. patience sensitivity (3, 5, 8 min)")
-    frames = [run_replications(dataclasses.replace(BASE, patience_mean_min=p), n_final, start=0)
-              for p in (3.0, 5.0, 8.0)]
-    patience = pd.concat(frames, ignore_index=True)
+    log("e. patience sensitivity (3, 5, 8 min; sequential, common n)")
+    pat_cfg = {str(p): dataclasses.replace(BASE, patience_mean_min=p) for p in (3.0, 5.0, 8.0)}
+    seq_pat = sequential_replications(pat_cfg, HEADLINE, beta, n0=N0, n_cap=cap)
+    patience = pd.concat(list(seq_pat["frames"].values()), ignore_index=True)
+    replications_run += len(patience)
     patience.to_csv(out_dir / "exp_patience.csv", index=False)
-    summary_by(patience, ["patience_mean_min"], sweep_measures).to_csv(
+    histories.append(history_rows(seq_pat, "patience"))
+    summary_by(patience, ["patience_mean_min"], SWEEP_MEASURES).to_csv(
         out_dir / "exp_patience_summary.csv", index=False)
+    summary["patience"] = {"n_per_point": int(seq_pat["n"]), **sequence_summary(seq_pat, beta)}
 
     # f. literal PDF model ---------------------------------------------------------------
-    log("f. literal-PDF run (pickup ~ U(2, 8))")
-    literal = run_replications(dataclasses.replace(BASE, pickup_mode="uniform"), n_final, start=0)
-    geom = adjusted.iloc[:n_final].copy()
-    literal.to_csv(out_dir / "exp_literal.csv", index=False)
-    both = pd.concat([geom.assign(pickup_mode="geometry"), literal.assign(pickup_mode="uniform")],
-                     ignore_index=True)
-    summary_by(both, ["pickup_mode"], sweep_measures).to_csv(out_dir / "exp_literal_summary.csv", index=False)
-    # mean pickup time actually used (geometry vs U(2,8)) from one replication each
+    log("f. literal-PDF run (pickup ~ U(2, 8); sequential, common n)")
+    seq_lit = sequential_replications({"geometry": BASE, "uniform": LITERAL}, HEADLINE, beta, n0=N0, n_cap=cap)
+    replications_run += 2 * int(seq_lit["n"])
+    histories.append(history_rows(seq_lit, "literal"))
+    both = pd.concat([seq_lit["frames"]["geometry"].assign(pickup_mode="geometry"),
+                      seq_lit["frames"]["uniform"].assign(pickup_mode="uniform")], ignore_index=True)
+    seq_lit["frames"]["uniform"].to_csv(out_dir / "exp_literal.csv", index=False)
+    summary_by(both, ["pickup_mode"], SWEEP_MEASURES).to_csv(out_dir / "exp_literal_summary.csv", index=False)
+    # mean pickup time actually used, averaged over ALL replications of each model
+    n_lit = int(seq_lit["n"])
     mean_pickup = {}
-    for mode in ("geometry", "uniform"):
-        r = run_replication(dataclasses.replace(BASE, pickup_mode=mode), 0)
-        mean_pickup[mode] = float(np.mean([x.pickup_min for x in r.requests if x.pickup_min is not None]))
-    summary["literal"] = {"mean_pickup_min_replication0": mean_pickup}
+    for mode, cfg in (("geometry", BASE), ("uniform", LITERAL)):
+        ci = confidence_interval(pickup_time_means(cfg, n_lit))
+        mean_pickup[mode] = {"mean": ci["mean"], "half_width": ci["half_width"], "n": n_lit}
+    summary["literal"] = {"n_per_point": n_lit, "mean_pickup_min": mean_pickup,
+                          **sequence_summary(seq_lit, beta)}
     summary["input_model"] = input_check()
+    pd.concat(histories, ignore_index=True).to_csv(out_dir / "sequential_history.csv", index=False)
 
     # g. recorded replication ------------------------------------------------------------
     log("g. recorded base replication (event log)")
@@ -337,6 +407,8 @@ def main(argv: list[str] | None = None) -> None:
     summary["verification_file"] = "verification.json"
 
     summary["runtime_seconds"] = time.perf_counter() - t0
+    summary["replications_run"] = replications_run
+    summary["ms_per_replication"] = 1000.0 * seconds_per_replication
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
     log(f"done in {summary['runtime_seconds']:.1f} s")
 

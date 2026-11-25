@@ -1,7 +1,8 @@
 # %%
 from ridesim.analysis import factorial_effects
 
-RESPONSES = ["avg_queue_delay", "avg_rider_wait", "abandonment_rate", "utilization_trip", "avg_Q", "utilization_busy"]
+RESPONSES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",
+             "utilization_trip", "avg_Q", "utilization_busy"]
 
 
 def pm(mean, hw, digits=3):
@@ -13,16 +14,25 @@ table = points[["design_point", "n_drivers", "policy", "demand_scale", "n"]].cop
 for r in RESPONSES:
     table[r] = [pm(m, h) for m, h in zip(points[f"{r}_mean"], points[f"{r}_hw"], strict=True)]
 print("Mean ± half-width of the 95% interval over the replications (same replication numbers at every point: CRN)")
-table.set_index("design_point")
+readable(table).rename(columns=LABELS).set_index("Design point")
 
 # %%
-# Effects: (average at the high level) - (average at the low level), per replication, then a t interval.
-# High levels: 30 drivers, nearest policy, demand x1.2. A star marks effects that stay significant after
-# the Bonferroni correction (six terms per response).
+# How many replications each design point needed (sequential procedure, one common n for all points).
+names = {int(r.design_point): f"{r.n_drivers} drivers, {r.policy}, demand x{r.demand_scale}" for r in points.itertuples()}
+point_table("factorial").rename(index=names)
+
+# %%
+# Effects: main effect = (mean at the high level) - (mean at the low level); interaction (Yates) = half the
+# difference of the conditional effects. Computed per replication, then a t interval over the replications.
+# High levels: 30 drivers, nearest policy, demand x1.2. A star marks effects that stay significant after the
+# Bonferroni correction (6 terms per response).
 effects = pd.read_csv(RESULTS_DIR / "exp_factorial_effects.csv")
+TERM_NAMES = {"n_drivers": "Drivers (30 vs 20)", "policy": "Policy (nearest vs random)",
+              "demand_scale": "Demand (x1.2 vs x0.8)", "n_drivers:policy": "Drivers x Policy",
+              "n_drivers:demand_scale": "Drivers x Demand", "policy:demand_scale": "Policy x Demand"}
 wide = {}
 for r in RESPONSES:
     e = effects[effects.response == r].set_index("effect")
-    wide[r] = [pm(e.loc[t, "mean"], e.loc[t, "half_width"]) + (" *" if e.loc[t, "bonf_significant"] else "")
-               for t in e.index]
-pd.DataFrame(wide, index=e.index)
+    wide[LABELS[r]] = [pm(e.loc[t, "mean"], e.loc[t, "half_width"]) + (" *" if e.loc[t, "bonf_significant"] else "")
+                       for t in e.index]
+pd.DataFrame(wide, index=[TERM_NAMES[t] for t in e.index])
