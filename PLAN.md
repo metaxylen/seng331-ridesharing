@@ -72,7 +72,7 @@ Allowed status values (exact spelling, so agents can parse them):
 | T3.3 | `analysis.py`: `factorial_design`, `factorial_effects` + tests | D | T3.1 | Dec 6 | R14, R16 | DONE (Alparslan, 2026-11-25, PR #3) |
 | T3.4 | Pilot study: n0 = 10 replications, choose β, compute n*, rerun, adjusted CIs; save `results/pilot_*.csv` | D | T3.2, T2.5 | Dec 8 | R12, R13 | DONE (Alparslan, 2026-11-25, PR #4) |
 | T3.5 | Experiments: 2^3 full factorial with CRN, fleet-size sweep 15-40, patience sensitivity; save `results/exp_*.csv` | D | T3.3, T3.4 | Dec 10 | R14, R16 | DONE (Alparslan, 2026-11-25, PR #4) |
-| T3.6 | Review all numbers (sanity table in section 8.3), sign off results | A | T3.5 | Dec 11 | R14 | IN PROGRESS (Alparslan, 2026-11-25) |
+| T3.6 | Review all numbers (sanity table in section 8.3), sign off results | A | T3.5 | Dec 11 | R14 | DONE (Alparslan, 2026-11-25, PR #6) |
 | T4.1 | `animation.py`: event-log replay animation (Matplotlib), GIF + inline HTML | Y | T1.1, T2.3(stub) | Dec 10 | R17 | DONE (Alparslan, 2026-11-25, PR #4) |
 | T4.2 | `tools/make_figures.py`: regenerate every figure into `figures/` from `results/` | Y | T2.6, T3.5 | Dec 11 | R10, R11, R14 | DONE (Alparslan, 2026-11-25, PR #4) |
 | T5.1A | Notebook text: sections 04, 05, 06 (implementation, V&V, single run) | A | T2.5 | Dec 12 | R3 | DONE (Alparslan, 2026-11-25, PR #4) |
@@ -83,9 +83,9 @@ Allowed status values (exact spelling, so agents can parse them):
 | T5.4 | Proofreading pass of the generated notebook (language, figure captions, units, every R-item visible); text fixes go into the section `.md` files | Y | T5.3 | Dec 15 (noon) | R3 | TODO |
 | T5.5 | Final rebuild + execute from a fresh clone after proofreading, export HTML, tag `v1.0-rc` | A | T5.4 | Dec 15 | R3 | TODO |
 | T6.1 | Submit the notebook (+ HTML export + figures zip) through the channel confirmed in T0.1 | A | T5.5 | Dec 16 | R3 | TODO |
-| T6.2Y | Slide deck skeleton + Yiğit Burak's slides (problem, event graph, animation) | Y | T5.3 | Dec 17 | R4 | TODO |
-| T6.2A | Alparslan's slides (SimPy design, V&V, conclusion) in the shared deck | A | T6.2Y(stub) | Dec 18 | R4 | TODO |
-| T6.2D | Doruk's slides (input modeling, output analysis, experiments) in the shared deck | D | T6.2Y(stub) | Dec 18 | R4 | TODO |
+| T6.2Y | Slide deck skeleton + Yiğit Burak's slides (problem, event graph, animation) | Y | T5.3 | Dec 17 | R4 | DONE (Alparslan, 2026-11-25, PR #5) |
+| T6.2A | Alparslan's slides (SimPy design, V&V, conclusion) in the shared deck | A | T6.2Y(stub) | Dec 18 | R4 | DONE (Alparslan, 2026-11-25, PR #5) |
+| T6.2D | Doruk's slides (input modeling, output analysis, experiments) in the shared deck | D | T6.2Y(stub) | Dec 18 | R4 | DONE (Alparslan, 2026-11-25, PR #5) |
 | T6.3A | Rehearsal attendance x2 + own Q&A answers (Alparslan) | A | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
 | T6.3D | Rehearsal attendance x2 + own Q&A answers (Doruk) | D | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
 | T6.3Y | Rehearsal attendance x2 + own Q&A answers (Yiğit Burak) | Y | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
