@@ -186,8 +186,8 @@ Nearest has lower busy utilization than random at the same load, because pickups
 | Event | State change | Schedules |
 |---|---|---|
 | Run (t = 0) | `Q = 0`, all N drivers free at random positions | Arrival (delay 0) |
-| Arrival(i) | record request time | Arrival(i+1) after `ta ~ Exp(0.75 / demand_scale)`; if `|F| > 0`: Assign(i) after 0; if `|F| = 0`: `Q += 1`, Abandon(i) after `patience ~ Exp(5)` |
-| Assign(i, k) | pick driver k by policy (nearest or random), remove k from F, record assignment time | Pickup(i, k) after pickup time from D-3 |
+| Arrival(i) | record request time | Arrival(i+1) after `ta ~ Exp(0.5 / demand_scale)`; if `|F| > 0`: Assign(i) after 0; if `|F| = 0`: `Q += 1`, Abandon(i) after `patience ~ Exp(5)` |
+| Assign(i, k) | pick driver k by policy (nearest or random); for a new request remove k from F (a driver coming from Dropoff was never in F); record assignment time | Pickup(i, k) after pickup time from D-3 |
 | Pickup(i, k) | record pickup time | Dropoff(i, k) after trip time ~ Lognormal (D-2) |
 | Dropoff(i, k) | `served += 1`, driver position = destination | if `Q > 0`: `Q -= 1`, Assign(head j, k) after 0 **and cancel Abandon(j)**; if `Q = 0`: add k to F |
 | Abandon(i) | `Q -= 1`, `abandoned += 1`, remove i from the list | - |
@@ -418,7 +418,7 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 | # | Section | Owner | Contains |
 |---|---|---|---|
 | 00 | Title, team, contribution table | Y | names, who did what (from Status Board) |
-| 01 | Problem and assumptions | Y | scenario, D-1..D-14 table |
+| 01 | Problem and assumptions | Y | scenario, D-1..D-15 table |
 | 02 | Event graph | Y | `event_graph.png`, state variables, event table, cancelling edge explanation |
 | 03 | Input modeling | D | from T1.4 |
 | 04 | SimPy implementation | A | code cells: config, distributions, geometry, model, stats (inlined source, each with a markdown explanation) |
