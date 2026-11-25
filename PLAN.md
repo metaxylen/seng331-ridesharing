@@ -53,38 +53,43 @@ Allowed status values (exact spelling, so agents can parse them):
 |---|---|---|---|---|---|---|
 | T0.1 | Send group + project title e-mail to both RAs, instructor in CC; ask to confirm the 2026 dates and the submission channel | A | - | Nov 26 | R18 | TODO |
 | T0.2 | Create private GitHub repo, add D and Y, push this scaffold | A | - | Nov 26 | - | IN PROGRESS (Alparslan, 2026-11-25) |
-| T0.3 | Repo scaffold: `requirements.txt`, `pytest.ini`, `.gitignore`, CI workflow, `CODEOWNERS`, PR template, `nbstripout` | A | T0.2 | Nov 26 | - | TODO |
+| T0.3 | Repo scaffold: `requirements.txt`, `pytest.ini`, `.gitignore`, CI workflow, status-guard workflow, `CODEOWNERS`, PR template, `nbstripout`, `docs/decisions.md`, `team/` folder | A | T0.2 | Nov 26 | - | TODO |
 | T0.4A | Alparslan local setup check (clone, venv, `pytest` green, git identity, agent reads `AGENTS.md`) | A | T0.3 | Nov 27 | - | TODO |
 | T0.4D | Doruk local setup check (same steps) | D | T0.3 | Nov 27 | - | TODO |
 | T0.4Y | Yiğit local setup check (same steps) | Y | T0.3 | Nov 27 | - | TODO |
 | T1.1 | Write interface stubs in `src/ridesim/` exactly as in section 6 (signatures, dataclasses, `NotImplementedError` bodies) + `config.py` complete | A | T0.3 | Nov 27 | - | TODO |
 | T1.2 | Event graph v1: `docs/event_graph/event_graph.drawio` + exported `event_graph.png` + `event_graph.dot` (Graphviz) | Y | T0.4Y | Nov 29 | R1 | TODO |
 | T1.3 | Review event graph against section 5 and the model; request fixes | A | T1.2 | Nov 30 | R1 | TODO |
-| T1.4 | Input modeling write-up `notebook/sections/03_input_modeling.md` (parameter table, lognormal conversion, geometry calibration) | D | T0.4D | Dec 1 | R2 | TODO |
+| T1.4 | Input modeling write-up `notebook/sections/03_input_modeling.md` (parameter table, lognormal conversion, geometry calibration) | D | T2.1, T2.2 | Dec 2 | R2 | TODO |
 | T2.1 | `distributions.py`: `InputStreams`, `lognormal_params` + tests | D | T1.1 | Nov 30 | R2 | TODO |
 | T2.2 | `geometry.py`: distance, pickup time, nearest/random selection + tests | D | T1.1 | Dec 1 | R2, R16 | TODO |
-| T2.3 | `model.py`: SimPy model (arrivals, patience/abandonment, dispatcher, driver service, traces, event log) | A | T1.1 (stubs ok), T2.1, T2.2 for final | Dec 4 | R2, R15 | TODO |
+| T2.3 | `model.py`: SimPy model (arrivals, patience/abandonment, dispatcher, driver service, traces, event log) | A | T1.1, T2.1(stub), T2.2(stub) | Dec 4 | R2, R15 | TODO |
 | T2.4 | `stats.py`: time-weighted averages + `summarize()` + tests | A | T1.1 | Dec 3 | R5-R9, R15 | TODO |
-| T2.5 | Verification and validation tests V1-V8 (section 8) | A | T2.3, T2.4 | Dec 5 | R2 | TODO |
-| T2.6 | `plots.py`: Q(t), B(t), L(t) step plots, histograms, CI plot, factorial plots + smoke tests (synthetic data) | Y | T1.1 | Dec 4 | R10, R11 | TODO |
+| T2.5 | Verification and validation tests V1-V8 (section 8), including an `erlang_c()` helper in `tests/` for V8 | A | T2.3, T2.4 | Dec 6 | R2 | TODO |
+| T2.6 | `plots.py`: Q(t), B(t), L(t) step plots, histograms, CI plot, factorial plots + smoke tests (synthetic data only; real data comes in T4.2) | Y | T1.1 | Dec 4 | R10, R11 | TODO |
 | T3.1 | `analysis.py`: `confidence_interval`, `required_replications` + tests against hand-computed values | D | T1.1 | Dec 3 | R12, R13 | TODO |
 | T3.2 | `analysis.py`: `run_replications` (DataFrame, CSV export) | D | T2.3, T2.4, T3.1 | Dec 6 | R12 | TODO |
 | T3.3 | `analysis.py`: `factorial_design`, `factorial_effects` + tests | D | T3.1 | Dec 6 | R14, R16 | TODO |
 | T3.4 | Pilot study: n0 = 10 replications, choose β, compute n*, rerun, adjusted CIs; save `results/pilot_*.csv` | D | T3.2, T2.5 | Dec 8 | R12, R13 | TODO |
 | T3.5 | Experiments: 2^3 full factorial with CRN, fleet-size sweep 15-40, patience sensitivity; save `results/exp_*.csv` | D | T3.3, T3.4 | Dec 10 | R14, R16 | TODO |
 | T3.6 | Review all numbers (sanity table in section 8.3), sign off results | A | T3.5 | Dec 11 | R14 | TODO |
-| T4.1 | `animation.py`: event-log replay animation (Matplotlib), GIF + inline HTML | Y | T1.1 (synthetic log), T2.3 for final | Dec 10 | R17 | TODO |
+| T4.1 | `animation.py`: event-log replay animation (Matplotlib), GIF + inline HTML | Y | T1.1, T2.3(stub) | Dec 10 | R17 | TODO |
 | T4.2 | `tools/make_figures.py`: regenerate every figure into `figures/` from `results/` | Y | T2.6, T3.5 | Dec 11 | R10, R11, R14 | TODO |
 | T5.1A | Notebook text: sections 04, 05, 06 (implementation, V&V, single run) | A | T2.5 | Dec 12 | R3 | TODO |
-| T5.1D | Notebook text: sections 07, 08 (replications/CI, experiments and interpretation) | D | T3.5 | Dec 12 | R3, R14 | TODO |
-| T5.1Y | Notebook text: sections 00, 01, 02, 09, 10, 11 (title, problem, event graph, animation, conclusions, references) | Y | T1.3 | Dec 12 | R3 | TODO |
+| T5.1D | Notebook text: sections 07, 08 (replications/CI, experiments and interpretation) | D | T3.6, T4.2 | Dec 12 | R3, R14 | TODO |
+| T5.1Y | Notebook text: sections 00, 01, 02, 09, 10, 11 (title, problem, event graph, animation, conclusions, references) | Y | T1.3, T4.1, T3.6 | Dec 12 | R3 | TODO |
 | T5.2 | `tools/build_notebook.py`: assemble `SENG331_RideSharing.ipynb` from section files + module source | A | T1.1 | Dec 9 | R3 | TODO |
-| T5.3 | **Code freeze** (Dec 13) + fresh-clone execution check: `jupyter nbconvert --execute` runs top to bottom with no error | A | T5.1A, T5.1D, T5.1Y, T5.2, T4.1, T4.2 | Dec 14 | R3 | TODO |
-| T5.4 | Proofreading pass of the generated notebook (language, figure captions, units, every R-item visible) | Y | T5.3 | Dec 15 | R3 | TODO |
-| T6.1 | Submit the notebook (+ HTML export + figures zip) through the channel confirmed in T0.1 | A | T5.4 | Dec 16 | R3 | TODO |
-| T6.2 | Slides (12-15 slides): Y builds the deck, each person fills their own slides | Y | T5.3 | Dec 18 | R4 | TODO |
-| T6.3 | Two timed rehearsals + Q&A list (section 11) | A, D, Y | T6.2 | Dec 20 | R4 | TODO |
-| T6.4 | Demo-day backup kit: offline notebook, pre-rendered GIF, PDF slides, laptop check | A | T6.2 | Dec 20 | R4, R17 | TODO |
+| T5.3 | **Code freeze** (Dec 13) + fresh-clone execution check: `jupyter nbconvert --execute` runs top to bottom with no error | A | T5.1A, T5.1D, T5.1Y, T5.2, T4.1, T4.2, T3.6 | Dec 14 | R3 | TODO |
+| T5.4 | Proofreading pass of the generated notebook (language, figure captions, units, every R-item visible); text fixes go into the section `.md` files | Y | T5.3 | Dec 15 (noon) | R3 | TODO |
+| T5.5 | Final rebuild + execute from a fresh clone after proofreading, export HTML, tag `v1.0-rc` | A | T5.4 | Dec 15 | R3 | TODO |
+| T6.1 | Submit the notebook (+ HTML export + figures zip) through the channel confirmed in T0.1 | A | T5.5 | Dec 16 | R3 | TODO |
+| T6.2Y | Slide deck skeleton + Yiğit's slides (problem, event graph, animation) | Y | T5.3 | Dec 17 | R4 | TODO |
+| T6.2A | Alparslan's slides (SimPy design, V&V, conclusion) in the shared deck | A | T6.2Y(stub) | Dec 18 | R4 | TODO |
+| T6.2D | Doruk's slides (input modeling, output analysis, experiments) in the shared deck | D | T6.2Y(stub) | Dec 18 | R4 | TODO |
+| T6.3A | Rehearsal attendance x2 + own Q&A answers (Alparslan) | A | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
+| T6.3D | Rehearsal attendance x2 + own Q&A answers (Doruk) | D | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
+| T6.3Y | Rehearsal attendance x2 + own Q&A answers (Yiğit) | Y | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
+| T6.4 | Demo-day backup kit: offline notebook, pre-rendered GIF, PDF slides, laptop check | A | T6.2A, T6.2D, T6.2Y | Dec 20 | R4, R17 | TODO |
 
 **Workload balance** (rough hours): A ≈ 30 h (core model, stats, V&V, integration, reviews), D ≈ 24 h (inputs, geometry, statistics, experiments), Y ≈ 24 h (event graph, plots, animation, notebook narrative, slides). Every person has visible commits in every week.
 
@@ -96,14 +101,17 @@ This is the part that stops two people from doing the same work. `AGENTS.md` rep
 
 1. **Pull first.** Before reading or editing `PLAN.md`: `git pull --rebase origin main`.
 2. **Know who you are working for.** Map `git config user.name` to A, D or Y. If it is unclear, ask the person. Never guess.
-3. **Claim before you start.** A task can be claimed only when its status is `TODO` and every task in "Depends on" is `DONE` (exception: a dependency marked "stubs ok" may be `IN PROGRESS`). Set it to `IN PROGRESS (Name, date)`, commit only `PLAN.md` with message `plan: claim T2.1 (Doruk)` and push to `main` right away.
+3. **Claim before you start.** "Depends on" is a comma-separated list of task IDs. A plain ID must be `DONE`. An ID with the suffix `(stub)` may be `IN PROGRESS` or `REVIEW` when you claim (you code against the frozen interface), but it must be `DONE` before your own task moves to `REVIEW`. A task can be claimed only when its status is `TODO` and its dependencies satisfy this rule. Set it to `IN PROGRESS (Name, date)`, commit only `PLAN.md` with message `plan: claim T2.1 (Doruk)` and push to `main` right away.
 4. **Push conflict means somebody was faster.** If the push is rejected: `git pull --rebase`, read the row again. If someone else claimed it, undo your claim and pick another task. Never overwrite another person's status.
-5. **Only your own rows.** Change the status of tasks whose Owner is you. Owners change only when Alparslan says so in writing.
-6. **Submit.** When the task's "Done when" list (section 9) passes locally, open a PR from `feat/<name>-<task-id>-<topic>` (example `feat/doruk-T2.1-distributions`), and set the row to `REVIEW (PR #n)`.
-7. **Done.** After Alparslan approves and the PR is merged, set `DONE (Name, date, PR #n)`. A task is never `DONE` before its PR is merged.
-8. **Blocked.** If you cannot continue, set `BLOCKED (reason)` and tell the team in the group chat with the task ID.
-9. **Status-only commits go straight to `main`.** A commit that touches only `PLAN.md` status cells may be pushed directly. Everything else goes through a PR.
-10. **Plan content changes** (new task, new due date, changed interface) are made only by Alparslan, through a PR titled `plan: ...`.
+5. **Only your own rows.** Change the status of tasks whose Owner is you. Two exceptions, both for Alparslan only: setting `DONE` on a merged PR whose owner forgot, and reassigning (rule 11).
+6. **Submit.** When the task's "Done when" list (section 9) passes locally, open a PR from `feat/<name>-<task-id>-<topic>` (example `feat/doruk-T2.1-distributions`). The status is **not** changed inside the PR. Right after opening it, push a separate status-only commit setting the row to `REVIEW (PR #n)`.
+7. **Approval.** Every PR needs one approval from someone other than its author, plus green CI. PRs by Doruk or Yiğit need Alparslan's approval. Alparslan's PRs are approved by Doruk (Yiğit if Doruk is unavailable for 24 h). GitHub does not allow approving your own PR.
+8. **Done.** After the PR is merged, push a status-only commit `DONE (Name, date, PR #n)`. A task is never `DONE` before its PR is merged.
+9. **Blocked and release.** Allowed transitions: `TODO → IN PROGRESS`, `IN PROGRESS → REVIEW`, `REVIEW → IN PROGRESS` (changes requested), `REVIEW → DONE`, `IN PROGRESS ↔ BLOCKED`, `IN PROGRESS → TODO` (the owner releases a task they will not do; close their branch). If you cannot continue, set `BLOCKED (reason)` and tell the team in the group chat with the task ID.
+10. **Status-only commits go straight to `main`.** A commit that touches only Status cells of `PLAN.md` may be pushed directly. Everything else goes through a PR. The status-guard CI job flags any direct push to `main` that touches another file.
+11. **Stale claims and reassignment.** A task that is `IN PROGRESS` with no commit on its branch for 3 days, or 2 days past due and not `REVIEW`, may be reset by Alparslan: commit `plan: reassign T2.1 from Doruk to Yiğit`, the old branch is closed (not merged), and the new owner claims it as usual.
+12. **Plan content changes** (new task, new due date, changed interface) are made only by Alparslan, through a PR titled `plan: ...`, approved by Doruk or Yiğit.
+13. **Shared files.** `docs/decisions.md` is append-only: anyone adds a dated line with their name, nobody edits old lines. `README.md` is owned by Alparslan. Each person's onboarding file is `team/<name>.md`.
 
 ---
 
@@ -140,7 +148,7 @@ Each decision has an ID so the notebook and slides can cite it. Changing one nee
 
 | ID | Decision | Reason |
 |---|---|---|
-| D-1 | Base case: 30 drivers, mean interarrival 45 s = 0.75 min, demand scale 1.0, patience mean 5 min, nearest-driver policy | Middle of the PDF ranges (30-60 s, 3-8 min, 20-40 drivers) |
+| D-1 | Base case: 30 drivers, mean interarrival 30 s = 0.5 min, demand scale 1.0, patience mean 5 min, nearest-driver policy | Inside the PDF ranges (30-60 s, 3-8 min, 20-40 drivers). The reviewer's prototype showed that 45 s leaves 30 drivers almost idle (delay ≈ 0.002 min, no abandonment), which makes the CI and β analysis meaningless. 30 s gives a congested but stable system |
 | D-2 | Trip time ~ Lognormal with mean 10 min and standard deviation 4 min. Underlying normal: σ = sqrt(ln(1 + (4/10)²)) = 0.3853, μ = ln(10) - σ²/2 = 2.2284. Call `rng.lognormal(mean=μ, sigma=σ)` | PDF fixes only the mean; SD 4 min gives a realistic right tail. NumPy's `mean` argument is μ of the underlying normal, not the trip mean (classic bug) |
 | D-3 | City zone = unit square. Rider origin, rider destination and initial driver positions are uniform in the square. Pickup time = 2 + 6 · d / √2, where d is the Euclidean distance driver→rider. This always lies in [2, 8] min | PDF says pickup ~ uniform(2, 8) "approximate distance". A geometry is needed, otherwise "nearest driver" and "random driver" are identical. Mapping distance linearly into [2, 8] keeps the PDF range |
 | D-4 | `pickup_mode="uniform"` keeps the literal PDF model (pickup ~ U(2, 8), positions ignored) for verification and for one comparison run | Shows we also ran the model exactly as written |
@@ -149,13 +157,23 @@ Each decision has an ID so the notebook and slides can cite it. Changing one nee
 | D-7 | Patience applies only while waiting for assignment. Once a driver is assigned, the rider does not cancel | PDF: abandonment when "waiting time exceeds their patience" in the waiting list |
 | D-8 | Queue delay D = assignment time - request time (0 if a driver was free), averaged over served requests (`avg_queue_delay`). Time in the waiting list including abandoned riders (abandon - request) is reported separately (`avg_time_in_queue_all`, used for Little's law). Rider waiting time W = pickup time - request time for served riders, abandonment time - request time for abandoned riders | D is the course's "delay in queue"; W is the PDF's "rider waiting time" |
 | D-9 | Time in system = drop-off - request (served), abandonment - request (abandoned). Reported for all requests and for served only | Course asks for time in system; abandoned riders also spent time in the system |
-| D-10 | One queue (the waiting list) and one service point (the driver fleet, N parallel servers). B(t) = number of busy drivers (pickup or trip). Utilization = time-average B(t) / N. Also report "trip-only" utilization (with a rider on board), since the PDF says "busy with trips" | Course asks utilization per service point; we report both definitions and say which is which |
+| D-10 | One queue (the waiting list) and one service point (the driver fleet, N parallel servers). B(t) = number of busy drivers (pickup or trip). Utilization = time-average B(t) / N. Also report "trip-only" utilization (with a rider on board), since the PDF says "busy with trips". Pickup and trip are phases of the same server, not separate service points | Course asks utilization per service point; we report both definitions and say which is which |
 | D-11 | Terminating simulation of one 8-hour shift (480 min). Starts empty with all drivers free. Requests still in the system at 480 min are excluded from per-request averages but counted in time averages and in a "still in system" column | Clear start/end, no warm-up debate. Optional extra: Welch plot for a steady-state variant |
-| D-12 | Six independent random streams per replication (interarrival, trip, pickup-uniform, patience, locations, random-policy choice), created by `SeedSequence([seed, replication]).spawn(6)` | Common random numbers: two policies see the same riders, so differences come from the policy, not from luck |
-| D-13 | Confidence level 95%, Student t intervals. β is chosen after the pilot (target: half-width ≤ 5% of the mean delay or an absolute value set in T3.4) | Course lets us pick the level |
+| D-12 | Six independent random streams per replication (interarrival, trip, pickup-uniform, patience, locations, random-policy choice), created by `SeedSequence([seed, replication]).spawn(6)`. **Every per-request attribute (interarrival, origin, destination, trip time, patience, uniform pickup time) is drawn at the request's arrival and stored in its record**, even if it is never used (a rider who is served immediately still gets a patience value). Only the random-policy driver choice is drawn at assignment | Common random numbers: two policies and two fleet sizes see exactly the same riders, so differences come from the system, not from luck. Drawing at assignment time would hand different values to different riders across configurations |
+| D-13 | Confidence level 95%, Student t intervals. β is an **absolute** half-width in minutes for the average queue delay, chosen after the pilot in T3.4 (for example 0.05 min) and written in `docs/decisions.md` | Course lets us pick the level; the n*(β) formula in T3.1 is the absolute-error version |
 | D-14 | Factor design: 2^3 full factorial, drivers {20, 30} × policy {random, nearest} × demand {0.8, 1.2}, same n replications per design point, CRN | Exactly the PDF factors; factorial gives main effects and interactions |
+| D-15 | Headline "delay in queue" for R5 and R12 is `avg_queue_delay` (served riders, zero delays included). CIs are also reported for `avg_time_in_queue_all` and `avg_rider_wait` | One clear headline number; the other two show the effect of abandonment |
 
-**Sanity expectation** (to catch bugs, not a result): arrival rate λ = 1/0.75 = 1.33 per min, mean service ≈ pickup (≈ 4-5 min) + trip (10 min) ≈ 15 min, so the offered load is ≈ 20 busy drivers. With 20 drivers the system is near or above capacity (long waits, high abandonment); with 30 drivers utilization should be roughly 0.6-0.7 and abandonment low. With demand × 1.2 and 20 drivers it must be clearly overloaded.
+**Sanity expectation** (to catch bugs, not a result). Numbers from the independent reviewer's prototype (SimPy, 20 replications per setting, 2026-11-25). Our model must land near them:
+
+| Setting | avg_queue_delay | abandonment | utilization_busy |
+|---|---|---|---|
+| 30 drivers, 0.5 min (base case) | ≈ 0.17 min | ≈ 3.8% | ≈ 0.84 |
+| 20 drivers, 0.5 min | ≈ 1.5 min | ≈ 29% | close to 1 |
+| 30 drivers, 0.75 min (old base) | ≈ 0.002 min | ≈ 0% | ≈ 0.56 |
+| 20 drivers, 0.75 min, nearest | ≈ 0.24 min | ≈ 6% | ≈ 0.83 |
+
+Nearest has lower busy utilization than random at the same load, because pickups are shorter.
 
 ---
 
@@ -218,7 +236,7 @@ seng331-ridesharing/
 @dataclass(frozen=True)
 class SimConfig:
     n_drivers: int = 30
-    mean_interarrival_min: float = 0.75   # 45 s
+    mean_interarrival_min: float = 0.5    # 30 s (D-1)
     demand_scale: float = 1.0             # 0.8 / 1.2 factor
     trip_mean_min: float = 10.0
     trip_sd_min: float = 4.0
@@ -259,8 +277,12 @@ class RequestRecord:
     t_dropoff: float | None = None
     t_abandon: float | None = None
     driver_id: int | None = None
-    pickup_min: float | None = None
-    trip_min: float | None = None
+    pickup_min: float | None = None       # set at assignment (geometry) or arrival (uniform mode)
+    trip_min: float | None = None         # drawn at arrival (D-12)
+    patience_min: float | None = None     # drawn at arrival (D-12)
+    pickup_uniform_min: float | None = None  # drawn at arrival, used only in uniform mode
+    origin: tuple[float, float] | None = None       # drawn at arrival
+    destination: tuple[float, float] | None = None  # drawn at arrival
 
 @dataclass
 class ReplicationResult:
@@ -323,9 +345,11 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
   - `pytest.ini`: `pythonpath = src`, `testpaths = tests`.
   - `.gitignore`: `.venv/`, `__pycache__/`, `.pytest_cache/`, `.ipynb_checkpoints/`, `.DS_Store`.
   - `.github/workflows/tests.yml`: on pull request and on push to main; Python 3.12; install dev requirements; `ruff check src tests`; `pytest -q`.
-  - `.github/CODEOWNERS`: `* @<alparslan>`; module lines adding the owner (`src/ridesim/distributions.py @<doruk>` etc.). Fill in real GitHub usernames.
+  - `.github/CODEOWNERS`: default `* @<alparslan>`; D's and Y's files list their owner and `@<alparslan>`; Alparslan's own files (`model.py`, `stats.py`, `config.py`, `tools/build_notebook.py`, `tests/test_model.py`, `tests/test_stats.py`) list `@<doruk> @<yigit>` so someone else reviews them (rule 7). Fill in real GitHub usernames.
   - PR template: Task ID, What changed, How tested (paste `pytest -q` output), Screenshots for figures, "I only edited files I own" checkbox.
   - `nbstripout --install` in each clone (T0.4).
+- **Status guard:** `.github/workflows/status-guard.yml` runs on push to `main`; for each non-merge commit it lists changed files and fails if anything other than `PLAN.md` changed. A failed run e-mails the repo owner.
+- **`docs/decisions.md`:** created with the D-table and an empty "Log" section (rule 13).
 - **T0.4 per person:** `git clone`, `python3.12 -m venv .venv`, `source .venv/bin/activate`, `pip install -r requirements-dev.txt`, `nbstripout --install`, `pytest -q` (green), `git config user.name/user.email` = own GitHub identity, open the repo with your agent and confirm it read `AGENTS.md` (ask it "what is my next task?"; it must answer from the Status Board).
 
 ### Phase 1: Design (Nov 27-Dec 1)
@@ -341,15 +365,17 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 
   ```python
   def request_process(env, i, sim):
-      rec = sim.new_record(i, env.now)
+      rec = sim.new_record(i, env.now)   # draws origin, destination, trip, patience, uniform pickup NOW (D-12)
       if sim.free:                                   # Arrival -> Assign
           sim.assign(rec, sim.pick_driver(rec))
       else:                                          # Arrival -> join queue + Abandon timer
           got = env.event()
           sim.waiting.append((rec, got))
           sim.trace_q()
-          patience = sim.streams.patience(sim.cfg.patience_mean_min)
-          yield got | env.timeout(patience)
+          if rec.patience_min == float("inf"):
+              yield got                              # nobody abandons (V&V); no infinite timeout
+          else:
+              yield got | env.timeout(rec.patience_min)
           if not got.triggered:                      # Abandon(i)
               sim.waiting.remove((rec, got))
               rec.t_abandon = env.now
@@ -373,8 +399,8 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 - **T3.1 confidence interval:** mean ± t_{n-1, 1-α/2} · S / √n with `scipy.stats.t.ppf`. Test against a hand-computed case (x = [1, 2, 3, 4, 5], 95% → mean 3, S = 1.5811, t_{4,0.975} = 2.7764, half-width = 1.9632).
 - **T3.1 required replications** (Law's approximate number of replications): starting from the pilot sample (n0 replications, sample variance S²(n0)), n*(β) = min { i ≥ n0 : t_{i-1, 1-α/2} · √(S²(n0) / i) ≤ β }. Test: with the sample above and β = 1.0, compute by hand and assert the same integer.
 - **T3.2 run_replications:** loop replication ids `start..start+n-1`, call `run_replication` and `summarize`, return a DataFrame with one row per replication plus config columns. Write `results/<name>.csv`.
-- **T3.3 factorial:** `factorial_design` runs all 2^k combinations with the same replication ids (CRN). `factorial_effects`: for each replication r compute main effects e_j(r) = (mean of response at + level) - (mean at - level) and two-factor interactions the same way with the product of signs; then a t confidence interval over r for each effect. An effect is significant when its interval does not contain 0. Test with a fabricated DataFrame where the response = 5·x1 exactly (effect of x1 = 10 for ±1 coding, others 0).
-- **T3.4 pilot:** base case (D-1), n0 = 10. CI for avg_queue_delay (the only queue, R12) and also for avg_rider_wait and abandonment_rate. Pick β (written in `docs/decisions.md` with reason). Compute n*, run the missing replications (`start = 10`), report the adjusted CI and check its half-width ≤ β. Repeat the n* calculation for the worst design point (20 drivers, demand 1.2), because its variance is the largest; use the larger n for all experiments.
+- **T3.3 factorial:** `factorial_design` runs all 2^k combinations with the same replication ids (CRN). `factorial_effects`: for each replication r compute main effects e_j(r) = (mean of response at + level) - (mean at - level) and two-factor interactions the same way with the product of signs; then a t confidence interval over r for each effect. An effect is significant when its interval does not contain 0. With 7 effects × 5 responses, also report the Bonferroni-adjusted intervals (level 1 - 0.05/7 per response) and say which effects survive. Test with a fabricated DataFrame where the response = 5·x1 exactly (effect of x1 = 10 for ±1 coding, others 0).
+- **T3.4 pilot:** base case (D-1), n0 = 10. CI for avg_queue_delay (the only queue, R12) and also for avg_rider_wait and abandonment_rate. Pick β (written in `docs/decisions.md` with reason). Compute n*, run the missing replications (`start = 10`), report the adjusted CI and check its half-width ≤ β. The base case (D-1) has a non-trivial delay, so its variance is meaningful. Repeat the n* calculation for the worst design point (20 drivers, demand 1.2), because its variance is the largest; use the larger n for all experiments.
 - **T3.5 experiments:**
   1. 2^3 factorial (D-14) with n replications per point: responses avg_queue_delay, avg_rider_wait, abandonment_rate, utilization_trip, avg_Q. Table of the 8 design points (mean ± half-width) + effects table + interaction plot.
   2. Fleet sweep: drivers 15, 20, 25, 30, 35, 40 at demand 1.0, both policies: curve of abandonment rate and utilization with CI bars. This answers "how many drivers are enough".
@@ -405,7 +431,7 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 | 11 | References | Y | SimPy docs, Law textbook, course PDF |
 
 - **T5.2 build_notebook:** uses `nbformat` to create markdown cells from section files and code cells from module source (strip the module docstring header, keep comments). Heavy experiments read the CSVs in `results/` by default, with a flag `RUN_EXPERIMENTS = False` at the top so the notebook runs in a few minutes; setting it to `True` reruns everything.
-- **T5.3 code freeze (Sun Dec 13 23:59):** after this only bug fixes approved by Alparslan. Fresh clone → setup → `python tools/build_notebook.py` → `jupyter nbconvert --to notebook --execute SENG331_RideSharing.ipynb --output SENG331_RideSharing.ipynb` → no error, all figures visible, runtime noted. Also export HTML (`--to html`) for the submission.
+- **T5.3 code freeze (Sun Dec 13 23:59):** after this only bug fixes approved by Alparslan and text fixes in `notebook/sections/*.md` (T5.4). Every change after the freeze is followed by the T5.5 rebuild. Fresh clone → setup → `python tools/build_notebook.py` → `jupyter nbconvert --to notebook --execute SENG331_RideSharing.ipynb --output SENG331_RideSharing.ipynb` → no error, all figures visible, runtime noted. Also export HTML (`--to html`) for the submission.
 - **T5.4 proofreading:** every R-item from the checklist is visibly answered in the notebook; units on every number; no "TODO" text; figure numbers match the text.
 
 ### Phase 6: Delivery and presentation (Dec 15-29)
@@ -424,9 +450,9 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 | V1 | Conservation | n_requests = n_served + n_abandoned + n_in_system_end |
 | V2 | Reproducibility | same cfg + replication → identical summary; different replication → different |
 | V3 | Invariant | at no traced time is a driver free while Q > 0 (checked in a debug run) |
-| V4 | Extreme patience | patience = inf → n_abandoned = 0; patience mean 0.01 with 5 drivers and high demand → abandonment rate > 0.5 |
+| V4 | Extreme patience | patience = inf → n_abandoned = 0 and no infinite timeout is created; patience mean 0.01 with 5 drivers and high demand → abandonment rate > 0.5 |
 | V5 | Huge fleet | 500 drivers → every queue delay = 0, utilization small |
-| V6 | CRN | changing the policy does not change any request arrival time |
+| V6 | CRN | changing the policy or the fleet size does not change any request's arrival time, origin, destination, trip time, patience or uniform pickup time (compare per request id) |
 | V7 | Little's law | avg_L ≈ λ · avg_time_in_system over all finished requests, within 5% (long run, 5,000 min) |
 | V8 | M/M/c validation | `trip_dist="exponential"`, `pickup_mode="zero"`, patience = inf, c = 5, λ = 0.8/min, mean service 5 min (ρ = 0.8): long-run average queue delay within 10% of the Erlang-C value Wq = C(c, a) / (cμ - λ), a = λ/μ = 4 (run 20,000 min, 5 replications averaged) |
 
@@ -441,11 +467,11 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 ### 8.3 Result sanity table (fill in during T3.6)
 | Check | Expected | Observed |
 |---|---|---|
-| Base case utilization_busy | ≈ 0.6-0.7 | |
+| Base case (30 drivers, 0.5 min) | delay ≈ 0.17 min, abandonment ≈ 4%, utilization_busy ≈ 0.84 | |
 | 20 drivers, demand 1.2 | abandonment clearly highest of all 8 points | |
 | Nearest vs random | nearest has lower rider wait and lower busy utilization at 30 drivers; difference shrinks when overloaded (few free drivers to choose from) | |
 | Demand 0.8 → 1.2 | delay and abandonment rise | |
-| avg_Q vs λ · avg_time_in_queue_all | Little's law holds within 5% | |
+| avg_Q vs λ · avg_time_in_queue_all | Little's law within 5%, checked only in V7's long runs (480-min runs start empty and drop unfinished requests, so they are biased) | |
 
 ---
 
@@ -455,14 +481,16 @@ A task is `DONE` only when all its items are true and its PR is merged.
 
 - **T0.1:** e-mail sent, reply (or "no reply yet" + date) recorded in `docs/decisions.md`.
 - **T0.2-T0.3:** repo exists, D and Y accepted invites, CI runs green on an empty test.
-- **T0.4x:** person's PR "add my name to README team list" is merged (proves clone, branch, commit, push, PR all work).
+- **T0.4x:** person's PR adding `team/<name>.md` (name, GitHub username, the exact `git config user.email`) is merged, and the email is added to the identity table in `AGENTS.md` by Alparslan. This proves clone, branch, commit, push and PR all work.
 - **T1.1:** all section 6 names importable (`python -c "from ridesim import config, distributions, geometry, model, stats, analysis, plots, animation"`), CI green.
 - **T1.2-T1.3:** PNG + drawio + dot in repo; Alparslan's approval comment on the PR.
 - **T1.4:** markdown section merged, histogram figure attached.
 - **T2.1, T2.2, T2.4, T3.1, T3.3:** functions implemented, tests from section 7 pass, CI green.
 - **T2.3:** base case runs in < 2 s per replication, V1-V3 pass.
 - **T2.5:** V1-V8 pass in CI (V7/V8 may be marked `slow` but must pass locally; paste output).
-- **T2.6, T4.1, T4.2:** figures produced from real data and attached to the PR as screenshots.
+- **T2.6:** every function works on synthetic traces, screenshots attached.
+- **T4.1, T4.2:** figures and animation produced from real model output, attached to the PR as screenshots.
+- **T5.5:** fresh clone → build → execute passes after the proofreading edits; `v1.0-rc` tag pushed.
 - **T3.2, T3.4, T3.5:** CSVs in `results/`, β and n written in `docs/decisions.md`.
 - **T3.6:** section 8.3 table filled in.
 - **T5.x:** fresh-clone execution passes, proofreading checklist ticked.
@@ -474,16 +502,16 @@ A task is `DONE` only when all its items are true and its PR is merged.
 
 | Week | Dates | Alparslan | Doruk | Yiğit |
 |---|---|---|---|---|
-| 1 | Wed Nov 25 - Tue Dec 1 | T0.1-T0.3, T1.1 stubs, start T2.4, T1.3 review | T0.4D, T2.1, T2.2, T1.4 | T0.4Y, T1.2 event graph, start T2.6 |
-| 2 | Wed Dec 2 - Tue Dec 8 | T2.3 model, T2.5 V&V, T5.2 builder | T3.1, T3.2, T3.3, T3.4 pilot | T2.6 plots, T4.1 animation on fake log |
-| 3 | Wed Dec 9 - Tue Dec 15 | T3.6, T5.1A, **T5.3 code freeze Sun Dec 13** | T3.5 experiments, T5.1D | T4.1 final, T4.2, T5.1Y, T5.4 |
+| 1 | Wed Nov 25 - Tue Dec 1 | T0.1-T0.3, T1.1 stubs, start T2.4, T1.3 review | T0.4D, T2.1, T2.2 | T0.4Y, T1.2 event graph, start T2.6 |
+| 2 | Wed Dec 2 - Tue Dec 8 | T2.3 model, T2.5 V&V, T5.2 builder, review D's and Y's PRs | T1.4, T3.1, T3.2, T3.3, T3.4 pilot, review A's PRs | T2.6 plots, T4.1 animation on fake log |
+| 3 | Wed Dec 9 - Tue Dec 15 | T3.6, T5.1A, **T5.3 code freeze Sun Dec 13**, T5.5 final rebuild Dec 15 | T3.5 experiments, T5.1D | T4.1 final, T4.2, T5.1Y, T5.4 |
 | Delivery | **Wed Dec 16** | T6.1 submit | | |
-| 4 | Thu Dec 17 - Sun Dec 20 | T6.4, T6.3 | T6.3 | T6.2 slides, T6.3 |
+| 4 | Thu Dec 17 - Sun Dec 20 | T6.2A, T6.4, T6.3A | T6.2D, T6.3D | T6.2Y, T6.3Y |
 | Demo | Dec 21-22 or 28-29 | present | present | present |
 
-**Milestones:** M1 Nov 27 interfaces frozen · M2 Dec 1 event graph approved + inputs/geometry merged · M3 Dec 5 model + V&V green · M4 Dec 8 pilot CI and n* done · M5 Dec 13 code freeze, all results in · M6 Dec 15 notebook runs from a fresh clone · M7 Dec 16 submitted · M8 Dec 20 rehearsed.
+**Milestones:** M1 Nov 27 interfaces frozen · M2 Dec 1 event graph approved + inputs/geometry merged · M3 Dec 6 model + V&V green · M4 Dec 8 pilot CI and n* done · M5 Dec 13 code freeze, all results in · M6 Dec 15 notebook runs from a fresh clone · M7 Dec 16 submitted · M8 Dec 20 rehearsed.
 
-**If someone falls behind:** a task that is 2 days past due and not `REVIEW` goes back to `TODO` and Alparslan may reassign it (rule 5). Stubs in T1.1 make sure nobody's lateness blocks the others.
+**If someone falls behind:** Alparslan resets and reassigns the task by rule 11. Stubs in T1.1 make sure nobody's lateness blocks the others.
 
 ---
 

@@ -4,16 +4,27 @@ Three people share this repo: Alparslan (lead, reviewer), Doruk, Yiğit. Each us
 
 ## Before any work
 1. Run `git pull --rebase origin main`.
-2. Find out who you work for: map `git config user.name` to Alparslan, Doruk or Yiğit. If it does not match, ask the person. Do not guess.
+2. Find out who you work for: look up `git config user.email` in the identity table below. If it is not there, ask the person. Do not guess.
 3. Read the Status Board in `PLAN.md`. When asked "what is my next task?", answer with the person's `TODO` tasks whose dependencies are all `DONE`, earliest due date first.
 
+## Identity table (filled in during T0.4)
+
+| Person | git user.email | GitHub username |
+|---|---|---|
+| Alparslan | alpxylene@gmail.com | metaxylen |
+| Doruk | (pending) | (pending) |
+| Yiğit | (pending) | (pending) |
+
 ## Claiming and updating a task
-- Claim only a task that is `TODO`, owned by your person, with every dependency `DONE` (a dependency marked "stubs ok" may be `IN PROGRESS`).
+- Claim only a task that is `TODO` and owned by your person. Every plain ID in "Depends on" must be `DONE`; an ID with `(stub)` may be `IN PROGRESS` or `REVIEW` at claim time but must be `DONE` before your task moves to `REVIEW`.
 - Claim: set the Status cell to `IN PROGRESS (Name, YYYY-MM-DD)`, commit only `PLAN.md` with `plan: claim <ID> (<Name>)`, push to `main` immediately.
 - Push rejected: `git pull --rebase`, read the row again. If someone else changed it, undo your edit and tell your person.
-- When the person says a task is finished: run that task's "Done when" checks from `PLAN.md` section 9, open a PR from `feat/<name>-<ID>-<topic>`, set the status to `REVIEW (PR #n)`.
-- After the PR is merged: set `DONE (Name, YYYY-MM-DD, PR #n)`.
-- Cannot continue: set `BLOCKED (reason)`.
+- When the person says a task is finished: run that task's "Done when" checks from `PLAN.md` section 9, open a PR from `feat/<name>-<ID>-<topic>` without touching `PLAN.md` in it, then push a separate status-only commit setting `REVIEW (PR #n)`.
+- Changes requested on the PR: set it back to `IN PROGRESS (...)`.
+- After the PR is merged: push a status-only commit `DONE (Name, YYYY-MM-DD, PR #n)`.
+- Cannot continue: set `BLOCKED (reason)`. The person will not do it after all: set `TODO` and close the branch.
+- Approvals: PRs by Doruk or Yiğit need Alparslan's approval; Alparslan's PRs need Doruk's (or Yiğit's). Never approve or merge your own PR.
+- Allowed transitions and the reassignment rule are in `PLAN.md` section 2.
 - Status values are exactly: `TODO`, `IN PROGRESS (...)`, `REVIEW (...)`, `DONE (...)`, `BLOCKED (...)`.
 - A commit that only changes Status cells in `PLAN.md` may be pushed straight to `main`. Every other change goes through a pull request.
 
