@@ -10,7 +10,6 @@ from __future__ import annotations
 import io
 import json
 import re
-import sys
 from pathlib import Path
 
 import pandas as pd
@@ -510,22 +509,7 @@ s = new_slide("Dispatch policy: nearest vs. random", "Doruk", (
     "the head of the list whatever the policy. "
     "On the right, the rider wait is clearly shorter with nearest dispatch, because the pickup drive is shorter. "
     "The gain is largest when there are several free drivers to choose from."))
-# The repo figure plots the served-rider delay; the deck uses the headline d(n), so draw it here.
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-
-sys.path.insert(0, str(ROOT / "src"))
-from ridesim import plots
-
-_fig = plots.plot_policy_comparison(
-    PTS, measures=((HL, "Delay in queue d(n) (min)"), ("avg_rider_wait", "Average rider wait (min)")))
-_buf = io.BytesIO()
-_fig.savefig(_buf, format="png", dpi=150)
-plt.close(_fig)
-_buf.seek(0)
-add_picture_fit(s, Image.open(_buf).convert("RGB"), MX, 1.5, SW - 2 * MX, 4.5)
+add_picture_fit(s, Image.open(FIG / "policy_comparison.png").convert("RGB"), MX, 1.5, SW - 2 * MX, 4.5)
 add_text(s, MX, 6.15, SW - 2 * MX, 0.7,
          [("At 30 drivers, base demand: ", True),
           ((f"rider wait {g('avg_rider_wait_mean', 'random'):.2f} → {g('avg_rider_wait_mean', 'nearest'):.2f} min, "

@@ -419,7 +419,7 @@ def plot_interactions(fact: pd.DataFrame,
 
 
 def plot_policy_comparison(points: pd.DataFrame,
-                           measures=(("avg_queue_delay", "Average queue delay (min)"),
+                           measures=(("avg_time_in_queue_all", "Delay in queue d(n) (min)"),
                                      ("avg_rider_wait", "Average rider wait (min)"))):
     """Random versus nearest at every (drivers, demand) pair of the factorial, mean with CI bars.
 
