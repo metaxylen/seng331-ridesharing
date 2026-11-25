@@ -33,6 +33,7 @@ class InputStreams:
     """Six independent random streams for one (seed, replication) pair."""
 
     def __init__(self, seed: int, replication: int):
+        self._seed, self._replication = seed, replication
         children = np.random.SeedSequence([seed, replication]).spawn(6)
         gens = [np.random.default_rng(c) for c in children]
         self._interarrival, self._trip, self._pickup, self._patience, self._location, self._choice = gens
@@ -68,3 +69,16 @@ class InputStreams:
     def choice(self, n: int) -> int:
         """Uniform index 0..n-1, used by the random dispatch policy."""
         return int(self._choice.integers(0, n))
+
+    def initial_position(self, driver_id: int) -> tuple[float, float]:
+        """Starting position of one driver, uniform in the unit square.
+
+        Each driver gets its own tiny generator (seed path [seed, replication, driver_id]),
+        separate from the six streams. Why: if starting positions came from the shared
+        ``location`` stream, a fleet of 20 would use fewer draws than a fleet of 30 and every
+        rider location after that would shift, breaking CRN across fleet sizes (V6).
+        Here driver k starts at the same place whatever the fleet size is.
+        """
+        rng = np.random.default_rng(np.random.SeedSequence([self._seed, self._replication, driver_id]))
+        x, y = rng.random(2)
+        return float(x), float(y)

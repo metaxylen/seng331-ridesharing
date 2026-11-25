@@ -106,3 +106,20 @@ def test_choice_covers_all_indices():
     seen = {s.choice(4) for _ in range(500)}
     assert seen == {0, 1, 2, 3}
     assert all(isinstance(s.choice(4), int) for _ in range(10))
+
+
+def test_initial_position_is_per_driver_reproducible_and_in_unit_square():
+    a, b = InputStreams(8, 2), InputStreams(8, 2)
+    assert [a.initial_position(k) for k in range(30)] == [b.initial_position(k) for k in range(30)]
+    pts = [a.initial_position(k) for k in range(30)]
+    assert len(set(pts)) == 30
+    assert all(0.0 <= x < 1.0 and 0.0 <= y < 1.0 for x, y in pts)
+    assert InputStreams(8, 3).initial_position(0) != a.initial_position(0)
+
+
+def test_initial_position_does_not_touch_the_six_streams():
+    """Fleet size must not shift rider locations (CRN across fleet sizes, V6)."""
+    a, b = InputStreams(8, 2), InputStreams(8, 2)
+    for k in range(500):
+        a.initial_position(k)
+    assert [a.location() for _ in range(10)] == [b.location() for _ in range(10)]
