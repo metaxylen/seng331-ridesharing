@@ -1,57 +1,54 @@
-// Event graph (Schruben style) of the ride-sharing dispatch model.
-// Source of truth: PLAN.md section 5. Render with:
-//   dot -Tpng -Gdpi=200 event_graph.dot -o event_graph.png
-//   dot -Tsvg event_graph.dot -o event_graph.svg
+// Event graph (Schruben style) of the ride-sharing dispatch model, two-row layout (aspect about 2:1).
+// Source of truth: PLAN.md section 5. Nodes are pinned, so render with neato:
+//   neato -Tpng -Gdpi=200 event_graph.dot -o event_graph.png
+//   neato -Tsvg event_graph.dot -o event_graph.svg
 digraph EventGraph {
-    graph [rankdir=LR, bgcolor="white", fontname="Helvetica", nodesep=0.5, ranksep=0.9,
-           pad=0.3, splines=true, labelloc=t, fontsize=22,
+    graph [layout=neato, bgcolor="white", fontname="Helvetica", pad=0.25, splines=true,
+           labelloc=t, fontsize=24,
            label="Event graph: ride-sharing dispatch (time unit: minutes)\n "];
-    node  [fontname="Helvetica", fontsize=16];
-    edge  [fontname="Helvetica", fontsize=13, color="#1f3b73", fontcolor="#1f3b73",
-           penwidth=1.8, arrowsize=0.9];
+    node  [fontname="Helvetica", fontsize=17];
+    edge  [fontname="Helvetica", fontsize=15, color="#1f3b73", fontcolor="#1f3b73",
+           penwidth=2.0, arrowsize=1.0];
 
-    // ---- event vertices: record nodes, event name on top, state change below ----
-    node [shape=Mrecord, style=filled, fillcolor="#dbe7ff", color="#1f3b73", penwidth=2, fontsize=15, margin="0.15,0.1"];
-    Run     [label="{Run  (t = 0)|Q = 0;  \|F\| = N\l(drivers at random positions)\l}"];
-    Arrival [label="{Arrival|Q += 1   if \|F\| = 0\l}"];
-    Assign  [label="{Assign|\|F\| -= 1  (new request only)\ldriver chosen by policy\l(nearest / random)\l}"];
-    Pickup  [label="{Pickup|record pickup time\l}"];
-    Dropoff [label="{Dropoff|served += 1\lif Q \> 0:  Q -= 1\lelse:  \|F\| += 1\l}"];
-    Abandon [label="{Abandon|Q -= 1\labandoned += 1\l}", fillcolor="#ffe3e0", color="#a3262a"];
-    End     [label="{End  (t = 480)|stop, collect statistics\l}", fillcolor="#e4e4e4", color="#444444"];
-
+    // ---- event vertices (top row: the ride; bottom row: end, abandonment, state) ----
+    node [shape=Mrecord, style=filled, fillcolor="#dbe7ff", color="#1f3b73", penwidth=2.2, fontsize=16, margin="0.18,0.12"];
+    Run     [pos="0.4,8.0!", label="{Run  (t = 0)|Q = 0,  n_trip = 0,  n_system = 0\l\|F\| = N  (random positions)\l}"];
+    Arrival [pos="5.6,8.0!", label="{Arrival|n_system += 1\lQ += 1   if \|F\| = 0\l}"];
+    Assign  [pos="11.2,8.0!", label="{Assign|choose driver by policy\l(nearest / random)\l\|F\| -= 1  (new request only)\l}"];
+    Pickup  [pos="16.8,8.0!", label="{Pickup|n_trip += 1\lrecord pickup time\l}"];
+    Dropoff [pos="16.8,4.4!", label="{Dropoff|n_trip -= 1,  n_system -= 1\lserved += 1\lif Q \> 0:  Q -= 1\lelse:  \|F\| += 1\l}"];
+    Abandon [pos="8.0,4.4!", label="{Abandon|Q -= 1,  n_system -= 1\labandoned += 1\l}", fillcolor="#ffe3e0", color="#a3262a"];
+    End     [pos="0.4,4.4!", label="{End  (t = 480)|stop: env.run(until=480)\lcollect statistics\l}", fillcolor="#e4e4e4", color="#444444"];
 
     // ---- scheduling edges (solid): label = "delay / condition" ----
     Run     -> Arrival [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>0</TD></TR></TABLE>>];
-    Arrival -> Arrival [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>t_a ~ Exp(0.5 / demand_scale)</TD></TR></TABLE>>, headport=n, tailport=n];
+    Arrival -> Arrival [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>t_a ~ Exp(mean_interarrival / demand_scale)</TD></TR><TR><TD>base: mean 0.5</TD></TR></TABLE>>, headport=n, tailport=n];
     Arrival -> Assign  [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>0  /  |F| &gt; 0</TD></TR></TABLE>>];
-    Arrival -> Abandon [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>patience ~ Exp(5)  /  |F| = 0</TD></TR></TABLE>>];
-    Assign  -> Pickup  [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>p  (D-3)</TD></TR></TABLE>>];
-    Pickup  -> Dropoff [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>T ~ Lognormal(mean 10, sd 4)</TD></TR></TABLE>>];
-    Dropoff -> Assign  [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>0  /  Q &gt; 0</TD></TR></TABLE>>, constraint=false, tailport=s, headport=s];
-    Run     -> End     [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>480</TD></TR></TABLE>>];
+    Arrival -> Abandon [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>patience ~ Exp(patience_mean), base 5</TD></TR><TR><TD>/  |F| = 0</TD></TR></TABLE>>];
+    Assign  -> Pickup  [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>p = 2 + 6 d / √2   (D-3)</TD></TR><TR><TD>d = driver-rider distance</TD></TR></TABLE>>];
+    Pickup  -> Dropoff [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD ALIGN="LEFT">T ~ Lognormal(trip_mean, trip_sd)</TD></TR><TR><TD ALIGN="LEFT">base: 10, 4</TD></TR></TABLE>>];
+    Dropoff -> Assign  [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>0  /  Q &gt; 0   (head of the list)</TD></TR></TABLE>>, constraint=false, tailport=w];
+    Run     -> End     [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>480 (horizon)</TD></TR></TABLE>>];
 
     // ---- cancelling edge (dashed) ----
-    Dropoff -> Abandon [style=dashed, color="#a3262a", fontcolor="#a3262a",
-                        label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>cancels Abandon of<BR/>head-of-queue rider</TD></TR></TABLE>>];
+    Dropoff -> Abandon [style=dashed, color="#a3262a", fontcolor="#a3262a",                         label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>cancels the Abandon of the</TD></TR><TR><TD>head-of-queue rider</TD></TR></TABLE>>];
 
     // ---- legend and state variables ----
-    node [shape=plaintext, style="", fontsize=14];
-    Legend [label=<
-      <TABLE BORDER="1" COLOR="#999999" CELLBORDER="0" CELLSPACING="3" CELLPADDING="3">
-        <TR><TD COLSPAN="2"><B>Legend</B></TD></TR>
-        <TR><TD ALIGN="LEFT"><FONT COLOR="#1f3b73">&#9472;&#9472;&#9472;&#9654;</FONT></TD><TD ALIGN="LEFT">solid = schedules the event it points to;<BR ALIGN="LEFT"/>label format: delay / condition</TD></TR>
-        <TR><TD ALIGN="LEFT"><FONT COLOR="#a3262a">- - -&#9654;</FONT></TD><TD ALIGN="LEFT">dashed = cancels a pending event</TD></TR>
-      </TABLE>>];
-    StateBox [label=<
-      <TABLE BORDER="1" COLOR="#999999" CELLBORDER="0" CELLSPACING="3" CELLPADDING="3">
+    node [shape=plaintext, style="", fontsize=15];
+    StateBox [pos="5.0,1.5!", label=<
+      <TABLE BORDER="1" COLOR="#999999" CELLBORDER="0" CELLSPACING="2" CELLPADDING="3">
         <TR><TD ALIGN="LEFT"><B>State variables</B></TD></TR>
-        <TR><TD ALIGN="LEFT">Q = number of waiting requests (FIFO)</TD></TR>
-        <TR><TD ALIGN="LEFT">F = set of free drivers, |F| = number free</TD></TR>
-        <TR><TD ALIGN="LEFT">B = N - |F| = busy drivers</TD></TR>
+        <TR><TD ALIGN="LEFT">Q = waiting requests (FIFO),  F = free drivers</TD></TR>
+        <TR><TD ALIGN="LEFT">B = N - |F| = busy drivers (pickup or trip)</TD></TR>
+        <TR><TD ALIGN="LEFT">n_trip = drivers with a rider on board</TD></TR>
+        <TR><TD ALIGN="LEFT">n_system = L = requests in the system</TD></TR>
         <TR><TD ALIGN="LEFT">served, abandoned = counters</TD></TR>
       </TABLE>>];
-    {rank=same; Legend; StateBox}
-    Dropoff -> StateBox [style=invis];
-    Pickup -> Legend [style=invis];
+    Legend [pos="13.5,1.5!", label=<
+      <TABLE BORDER="1" COLOR="#999999" CELLBORDER="0" CELLSPACING="2" CELLPADDING="3">
+        <TR><TD ALIGN="LEFT"><B>Legend</B></TD></TR>
+        <TR><TD ALIGN="LEFT"><FONT COLOR="#1f3b73">solid arrow</FONT>: schedules the event</TD></TR>
+        <TR><TD ALIGN="LEFT">label = delay / condition</TD></TR>
+        <TR><TD ALIGN="LEFT"><FONT COLOR="#a3262a">dashed arrow</FONT>: cancels a pending event</TD></TR>
+      </TABLE>>];
 }
