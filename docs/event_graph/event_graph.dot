@@ -2,6 +2,7 @@
 // Source of truth: PLAN.md section 5. Nodes are pinned, so render with neato:
 //   neato -Tpng -Gdpi=200 event_graph.dot -o event_graph.png
 //   neato -Tsvg event_graph.dot -o event_graph.svg
+// (the PNG is then reduced to a 64-colour palette with Pillow to keep the notebook small: Image.quantize(64))
 digraph EventGraph {
     graph [layout=neato, bgcolor="white", fontname="Helvetica", pad=0.25, splines=true,
            labelloc=t, fontsize=24,
