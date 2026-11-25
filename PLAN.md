@@ -52,9 +52,9 @@ Allowed status values (exact spelling, so agents can parse them):
 | ID | Task | Owner | Depends on | Due | Covers | Status |
 |---|---|---|---|---|---|---|
 | T0.1 | Send group + project title e-mail to both RAs, instructor in CC; ask to confirm the 2026 dates and the submission channel | A | - | Nov 26 | R18 | TODO |
-| T0.2 | Create private GitHub repo, add D and Y, push this scaffold | A | - | Nov 26 | - | IN PROGRESS (Alparslan, 2026-11-25) |
+| T0.2 | Create private GitHub repo, add D and Y, push this scaffold | A | - | Nov 26 | - | DONE (Alparslan, 2026-11-25, invites accepted) |
 | T0.3 | Repo scaffold: `requirements.txt`, `pytest.ini`, `.gitignore`, CI workflow, status-guard workflow, `CODEOWNERS`, PR template, `nbstripout`, `docs/decisions.md`, `team/` folder | A | T0.2 | Nov 26 | - | DONE (Alparslan, 2026-11-25, PR #2) |
-| T0.4A | Alparslan local setup check (clone, venv, `pytest` green, git identity, agent reads `AGENTS.md`) | A | T0.3 | Nov 27 | - | TODO |
+| T0.4A | Alparslan local setup check (clone, venv, `pytest` green, git identity, agent reads `AGENTS.md`) | A | T0.3 | Nov 27 | - | DONE (Alparslan, 2026-11-25, PR #2, PR #7) |
 | T0.4D | Doruk local setup check (same steps) | D | T0.3 | Nov 27 | - | TODO |
 | T0.4Y | Yiğit Burak local setup check (same steps) | Y | T0.3 | Nov 27 | - | TODO |
 | T1.1 | Write interface stubs in `src/ridesim/` exactly as in section 6 (signatures, dataclasses, `NotImplementedError` bodies) + `config.py` complete | A | T0.3 | Nov 27 | - | DONE (Alparslan, 2026-11-25, PR #2) |
@@ -90,6 +90,11 @@ Allowed status values (exact spelling, so agents can parse them):
 | T6.3D | Rehearsal attendance x2 + own Q&A answers (Doruk) | D | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
 | T6.3Y | Rehearsal attendance x2 + own Q&A answers (Yiğit Burak) | Y | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
 | T6.4 | Demo-day backup kit: offline notebook, pre-rendered GIF, PDF slides, laptop check | A | T6.2A, T6.2D, T6.2Y | Dec 20 | R4, R17 | TODO |
+| T7.1D | Independent re-run and review: fresh clone, full pipeline (`run_experiments`, `make_figures`, `build_notebook`, execute), compare every headline number with the notebook, review `model.py` and `stats.py` line by line; write `docs/review_doruk.md` | D | T0.4D | Dec 3 | R2, R12 | TODO |
+| T7.2D | Extension experiment: patience-mean sweep over the PDF range 3, 4, 5, 6, 7, 8 min × both policies at 30 drivers, sequential replications to β; new function in `tools/run_experiments.py`, figure `sweep_patience.png`, subsection in `notebook/sections/08_experiments.md` | D | T7.1D | Dec 8 | R14 | TODO |
+| T7.3Y | Event graph: open `docs/event_graph/event_graph.drawio` in diagrams.net, tidy edge routing so it matches `event_graph.png`, re-export; check section 02 text against the figure | Y | T0.4Y | Dec 2 | R1 | TODO |
+| T7.4Y | Animation extension: side-by-side GIF "random vs nearest" (same riders via CRN, same 60 minutes) in `animation.py` + `figures/animation_policy_compare.gif`, shown in notebook section 09 and on slide 13 | Y | T7.3Y | Dec 9 | R17 | TODO |
+| T7.5Y | Demo script `slides/demo_script.md`: 12-minute timeline, who says what per slide, live-demo steps, answers to the Q&A list in section 11 | Y | T7.4Y | Dec 17 | R4 | TODO |
 
 **Workload balance** (rough hours): A ≈ 30 h (core model, stats, V&V, integration, reviews), D ≈ 24 h (inputs, geometry, statistics, experiments), Y ≈ 24 h (event graph, plots, animation, notebook narrative, slides). Every person has visible commits in every week.
 
@@ -436,6 +441,9 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 - **T5.3 code freeze (Sun Dec 13 23:59):** after this only bug fixes approved by Alparslan and text fixes in `notebook/sections/*.md` (T5.4). Every change after the freeze is followed by the T5.5 rebuild. Fresh clone → setup → `python tools/build_notebook.py` → `jupyter nbconvert --to notebook --execute SENG331_RideSharing.ipynb --output SENG331_RideSharing.ipynb` → no error, all figures visible, runtime noted. Also export HTML (`--to html`) for the submission.
 - **T5.4 proofreading:** every R-item from the checklist is visibly answered in the notebook; units on every number; no "TODO" text; figure numbers match the text.
 
+### Phase 7: Team extensions (Doruk, Yiğit Burak)
+The core project was built end to end on 2026-11-25. These tasks give each teammate their own reviewable contribution: an independent re-run and review, one extension experiment, the editable event graph, a policy-comparison animation and the demo script. Each follows the normal flow: claim, branch `feat/<name>-<ID>-<topic>`, hook-compliant commits, PR reviewed by Alparslan.
+
 ### Phase 6: Delivery and presentation (Dec 15-29)
 - **T6.1 submit** by Dec 16 through the channel from T0.1: `.ipynb` (executed, with outputs), `.html` export, `figures/` zip, repo link if allowed. Tag the commit `v1.0-submission`.
 - **T6.2 slides** (12-15 slides, about 12 minutes): problem (Y), event graph (Y), input modeling (D), SimPy design (A), V&V (A), output analysis (D), experiments and findings (D), animation demo (Y), conclusion (A). Each person presents their own slides.
@@ -483,7 +491,12 @@ A task is `DONE` only when all its items are true and its PR is merged.
 
 - **T0.1:** e-mail sent, reply (or "no reply yet" + date) recorded in `docs/decisions.md`.
 - **T0.2-T0.3:** repo exists, D and Y accepted invites, CI runs green on an empty test.
-- **T0.4x:** person's PR adding `team/<name>.md` (name, GitHub username, the exact `git config user.email`) is merged, and the email is added to the identity table in `AGENTS.md` by Alparslan. This proves clone, branch, commit, push and PR all work.
+- **T0.4x:** person's first PR is merged. It adds `team/<name>.md` (name, GitHub username, the exact `git config user.email`) and writes that email into the person's own row of the identity table in `AGENTS.md` (the only `AGENTS.md` edit a teammate makes). Edit `AGENTS.md` before the first `git commit`: the commit hook reads the table from the working tree, so the first commit passes once the row is filled. This proves clone, branch, commit hook, push and PR all work.
+- **T7.1D:** `docs/review_doruk.md` lists every headline number with notebook value vs re-run value, and each finding as a GitHub issue or a fix PR.
+- **T7.2D:** every patience point meets β; figure and subsection merged; notebook rebuilt.
+- **T7.3Y:** draw.io export matches the PNG; screenshot in the PR.
+- **T7.4Y:** both halves use identical riders (same request times and origins), GIF under 15 MB, shown in notebook and slides.
+- **T7.5Y:** a timed run-through with the script fits in 12 minutes.
 - **T1.1:** all section 6 names importable (`python -c "from ridesim import config, distributions, geometry, model, stats, analysis, plots, animation"`), CI green.
 - **T1.2-T1.3:** PNG + drawio + dot in repo; Alparslan's approval comment on the PR.
 - **T1.4:** markdown section merged, histogram figure attached.
