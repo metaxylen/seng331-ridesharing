@@ -53,19 +53,19 @@ Allowed status values (exact spelling, so agents can parse them):
 |---|---|---|---|---|---|---|
 | T0.1 | Send group + project title e-mail to both RAs, instructor in CC; ask to confirm the 2026 dates and the submission channel | A | - | Nov 26 | R18 | TODO |
 | T0.2 | Create private GitHub repo, add D and Y, push this scaffold | A | - | Nov 26 | - | IN PROGRESS (Alparslan, 2026-11-25) |
-| T0.3 | Repo scaffold: `requirements.txt`, `pytest.ini`, `.gitignore`, CI workflow, status-guard workflow, `CODEOWNERS`, PR template, `nbstripout`, `docs/decisions.md`, `team/` folder | A | T0.2 | Nov 26 | - | TODO |
+| T0.3 | Repo scaffold: `requirements.txt`, `pytest.ini`, `.gitignore`, CI workflow, status-guard workflow, `CODEOWNERS`, PR template, `nbstripout`, `docs/decisions.md`, `team/` folder | A | T0.2 | Nov 26 | - | DONE (Alparslan, 2026-11-25, PR #2) |
 | T0.4A | Alparslan local setup check (clone, venv, `pytest` green, git identity, agent reads `AGENTS.md`) | A | T0.3 | Nov 27 | - | TODO |
 | T0.4D | Doruk local setup check (same steps) | D | T0.3 | Nov 27 | - | TODO |
 | T0.4Y | Yiğit local setup check (same steps) | Y | T0.3 | Nov 27 | - | TODO |
-| T1.1 | Write interface stubs in `src/ridesim/` exactly as in section 6 (signatures, dataclasses, `NotImplementedError` bodies) + `config.py` complete | A | T0.3 | Nov 27 | - | TODO |
-| T1.2 | Event graph v1: `docs/event_graph/event_graph.drawio` + exported `event_graph.png` + `event_graph.dot` (Graphviz) | Y | T0.4Y | Nov 29 | R1 | TODO |
-| T1.3 | Review event graph against section 5 and the model; request fixes | A | T1.2 | Nov 30 | R1 | TODO |
+| T1.1 | Write interface stubs in `src/ridesim/` exactly as in section 6 (signatures, dataclasses, `NotImplementedError` bodies) + `config.py` complete | A | T0.3 | Nov 27 | - | DONE (Alparslan, 2026-11-25, PR #2) |
+| T1.2 | Event graph v1: `docs/event_graph/event_graph.drawio` + exported `event_graph.png` + `event_graph.dot` (Graphviz) | Y | T0.4Y | Nov 29 | R1 | DONE (Alparslan, 2026-11-25, PR #1) |
+| T1.3 | Review event graph against section 5 and the model; request fixes | A | T1.2 | Nov 30 | R1 | DONE (Alparslan, 2026-11-25, PR #1) |
 | T1.4 | Input modeling write-up `notebook/sections/03_input_modeling.md` (parameter table, lognormal conversion, geometry calibration) | D | T2.1, T2.2 | Dec 2 | R2 | TODO |
-| T2.1 | `distributions.py`: `InputStreams`, `lognormal_params` + tests | D | T1.1 | Nov 30 | R2 | TODO |
-| T2.2 | `geometry.py`: distance, pickup time, nearest/random selection + tests | D | T1.1 | Dec 1 | R2, R16 | TODO |
-| T2.3 | `model.py`: SimPy model (arrivals, patience/abandonment, dispatcher, driver service, traces, event log) | A | T1.1, T2.1(stub), T2.2(stub) | Dec 4 | R2, R15 | TODO |
-| T2.4 | `stats.py`: time-weighted averages + `summarize()` + tests | A | T1.1 | Dec 3 | R5-R9, R15 | TODO |
-| T2.5 | Verification and validation tests V1-V8 (section 8), including an `erlang_c()` helper in `tests/` for V8 | A | T2.3, T2.4 | Dec 6 | R2 | TODO |
+| T2.1 | `distributions.py`: `InputStreams`, `lognormal_params` + tests | D | T1.1 | Nov 30 | R2 | DONE (Alparslan, 2026-11-25, PR #2) |
+| T2.2 | `geometry.py`: distance, pickup time, nearest/random selection + tests | D | T1.1 | Dec 1 | R2, R16 | DONE (Alparslan, 2026-11-25, PR #2) |
+| T2.3 | `model.py`: SimPy model (arrivals, patience/abandonment, dispatcher, driver service, traces, event log) | A | T1.1, T2.1(stub), T2.2(stub) | Dec 4 | R2, R15 | DONE (Alparslan, 2026-11-25, PR #2) |
+| T2.4 | `stats.py`: time-weighted averages + `summarize()` + tests | A | T1.1 | Dec 3 | R5-R9, R15 | DONE (Alparslan, 2026-11-25, PR #2) |
+| T2.5 | Verification and validation tests V1-V8 (section 8), including an `erlang_c()` helper in `tests/` for V8 | A | T2.3, T2.4 | Dec 6 | R2 | DONE (Alparslan, 2026-11-25, PR #2) |
 | T2.6 | `plots.py`: Q(t), B(t), L(t) step plots, histograms, CI plot, factorial plots + smoke tests (synthetic data only; real data comes in T4.2) | Y | T1.1 | Dec 4 | R10, R11 | TODO |
 | T3.1 | `analysis.py`: `confidence_interval`, `required_replications` + tests against hand-computed values | D | T1.1 | Dec 3 | R12, R13 | TODO |
 | T3.2 | `analysis.py`: `run_replications` (DataFrame, CSV export) | D | T2.3, T2.4, T3.1 | Dec 6 | R12 | TODO |
@@ -108,7 +108,8 @@ This is the part that stops two people from doing the same work. `AGENTS.md` rep
 7. **Approval.** Every PR needs one approval from someone other than its author, plus green CI. PRs by Doruk or Yiğit need Alparslan's approval. Alparslan's PRs are approved by Doruk (Yiğit if Doruk is unavailable for 24 h). GitHub does not allow approving your own PR.
 8. **Done.** After the PR is merged, push a status-only commit `DONE (Name, date, PR #n)`. A task is never `DONE` before its PR is merged.
 9. **Blocked and release.** Allowed transitions: `TODO → IN PROGRESS`, `IN PROGRESS → REVIEW`, `REVIEW → IN PROGRESS` (changes requested), `REVIEW → DONE`, `IN PROGRESS ↔ BLOCKED`, `IN PROGRESS → TODO` (the owner releases a task they will not do; close their branch). If you cannot continue, set `BLOCKED (reason)` and tell the team in the group chat with the task ID.
-10. **Status-only commits go straight to `main`.** A commit that touches only Status cells of `PLAN.md` may be pushed directly. Everything else goes through a PR. The status-guard CI job flags any direct push to `main` that touches another file.
+10. **Merge style.** Always merge PRs with "Create a merge commit" (never squash or rebase); the status-guard job treats a squashed commit as a direct push.
+10b. **Status-only commits go straight to `main`.** A commit that touches only Status cells of `PLAN.md` may be pushed directly. Everything else goes through a PR. The status-guard CI job flags any direct push to `main` that touches another file.
 11. **Stale claims and reassignment.** A task that is `IN PROGRESS` with no commit on its branch for 3 days, or 2 days past due and not `REVIEW`, may be reset by Alparslan: commit `plan: reassign T2.1 from Doruk to Yiğit`, the old branch is closed (not merged), and the new owner claims it as usual.
 12. **Plan content changes** (new task, new due date, changed interface) are made only by Alparslan, through a PR titled `plan: ...`, approved by Doruk or Yiğit.
 13. **Shared files.** `docs/decisions.md` is append-only: anyone adds a dated line with their name, nobody edits old lines. `README.md` is owned by Alparslan. Each person's onboarding file is `team/<name>.md`.
