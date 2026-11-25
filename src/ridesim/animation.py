@@ -1,0 +1,290 @@
+"""2D animation of a simulation run, replayed from the model's event log.
+
+The log format is the one in PLAN.md section 6: a ``{"kind": "init", "drivers": [(id, x, y), ...]}``
+event at t = 0, then ``request`` / ``assign`` / ``pickup`` / ``dropoff`` / ``abandon`` events with
+``t``, ``request_id``, ``driver_id``, ``x``, ``y`` (rider origin, or destination for ``dropoff``).
+All times are in minutes. The city is the unit square.
+
+Two layers:
+
+* :func:`build_timeline` turns the log into a :class:`Timeline` (pure Python, no matplotlib).
+  ``Timeline.at(t)`` returns driver positions and states, waiting riders and the counters.
+* :func:`animate` draws those snapshots with ``FuncAnimation`` and optionally saves a GIF.
+"""
+
+from __future__ import annotations
+
+import math
+from bisect import bisect_right
+from dataclasses import dataclass
+
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.animation import FuncAnimation, PillowWriter
+from matplotlib.colors import to_rgba
+from matplotlib.lines import Line2D
+
+from ridesim.plots import BLUE, GREEN, GREY, ORANGE, RED
+
+STATE_COLORS = {"free": GREEN, "pickup": ORANGE, "trip": BLUE}
+FADE_FRAMES = 6  # an abandoned rider fades out over this many frames
+INF = float("inf")
+
+
+@dataclass
+class _Segment:
+    """One stretch of driver movement: linear from p0 at t0 to p1 at t1."""
+
+    t0: float
+    t1: float
+    p0: tuple[float, float]
+    p1: tuple[float, float]
+    state: str  # "pickup" (driving to the rider) or "trip" (rider on board)
+
+
+class Timeline:
+    """Replayable state of a run: ``at(t)`` gives everything needed to draw time ``t``."""
+
+    def __init__(self, init_positions, segments, riders, t_end, fade_min):
+        self.init_positions = init_positions  # {driver_id: (x, y)}
+        self.segments = segments  # {driver_id: [_Segment, ...]} sorted by t0
+        self._starts = {k: [s.t0 for s in segs] for k, segs in segments.items()}
+        self.riders = riders  # {request_id: dict}
+        self.t_end = t_end
+        self.fade_min = fade_min
+        self._served_times = sorted(r["t_dropoff"] for r in riders.values() if r["t_dropoff"] is not None)
+        self._abandon_times = sorted(r["t_abandon"] for r in riders.values() if r["t_abandon"] is not None)
+
+    def _driver_at(self, k, t):
+        segs = self.segments[k]
+        i = bisect_right(self._starts[k], t) - 1
+        if i < 0:
+            return self.init_positions[k], "free"
+        s = segs[i]
+        if t < s.t1:
+            frac = 0.0 if math.isinf(s.t1) else (t - s.t0) / (s.t1 - s.t0)
+            pos = (s.p0[0] + frac * (s.p1[0] - s.p0[0]), s.p0[1] + frac * (s.p1[1] - s.p0[1]))
+            return pos, s.state
+        return s.p1, "free"
+
+    def at(self, t: float) -> dict:
+        """Snapshot at time ``t``.
+
+        Keys: ``t``; ``drivers`` = [(id, x, y, state)] with state "free" / "pickup" / "trip";
+        ``waiting`` = [(x, y)] riders in the waiting list; ``awaiting_pickup`` = [(x, y)] riders
+        assigned to a driver that has not reached them yet; ``fading`` = [(x, y, alpha)] riders
+        that just abandoned; ``counts`` = {"waiting", "busy", "served", "abandoned"}.
+        """
+        drivers = []
+        for k in sorted(self.init_positions):
+            (x, y), state = self._driver_at(k, t)
+            drivers.append((k, x, y, state))
+
+        waiting, awaiting, fading = [], [], []
+        for r in self.riders.values():
+            leave = r["t_assign"] if r["t_assign"] is not None else r["t_abandon"]
+            if leave is None:
+                leave = INF
+            if r["t_request"] <= t < leave:
+                waiting.append(r["origin"])
+            if r["t_assign"] is not None and r["t_assign"] <= t < (r["t_pickup"] if r["t_pickup"] is not None else INF):
+                awaiting.append(r["origin"])
+            if r["t_abandon"] is not None and r["t_abandon"] <= t < r["t_abandon"] + self.fade_min:
+                alpha = 1.0 - (t - r["t_abandon"]) / self.fade_min
+                fading.append((r["origin"][0], r["origin"][1], alpha))
+
+        counts = {
+            "waiting": len(waiting),
+            "busy": sum(1 for d in drivers if d[3] != "free"),
+            "served": bisect_right(self._served_times, t),
+            "abandoned": bisect_right(self._abandon_times, t),
+        }
+        return {
+            "t": t,
+            "drivers": drivers,
+            "waiting": waiting,
+            "awaiting_pickup": awaiting,
+            "fading": fading,
+            "counts": counts,
+        }
+
+
+def build_timeline(events: list[dict], fade_min: float = 3.0) -> Timeline:
+    """Build a :class:`Timeline` from an event log (needs the ``init`` event).
+
+    A driver drives linearly from where it is to the rider between ``assign`` and ``pickup``,
+    then linearly to the destination between ``pickup`` and ``dropoff``, and then waits at the
+    destination (decision D-5). If the log ends mid-way (the 480-minute horizon cuts it), the
+    driver simply stays where it was.
+    """
+    ordered = sorted(events, key=lambda e: e["t"])  # stable: keeps the log order for ties
+    init = next((e for e in ordered if e["kind"] == "init"), None)
+    if init is None:
+        raise ValueError("the event log has no 'init' event with the initial driver positions")
+
+    init_positions = {int(k): (float(x), float(y)) for k, x, y in init["drivers"]}
+    pos = dict(init_positions)
+    segments = {k: [] for k in init_positions}
+    pending_assign = {}  # driver -> (t_assign, start position, rider origin)
+    pending_trip = {}  # driver -> (t_pickup, rider origin)
+    riders = {}
+
+    def rider(rid):
+        return riders.setdefault(
+            rid,
+            {"origin": None, "t_request": None, "t_assign": None, "t_pickup": None,
+             "t_dropoff": None, "t_abandon": None},
+        )
+
+    for e in ordered:
+        kind, t = e["kind"], float(e["t"])
+        if kind == "init":
+            continue
+        rid, k = e["request_id"], e["driver_id"]
+        xy = (float(e["x"]), float(e["y"]))
+        if kind == "request":
+            r = rider(rid)
+            r["origin"], r["t_request"] = xy, t
+        elif kind == "assign":
+            r = rider(rid)
+            r["t_assign"] = t
+            if r["origin"] is None:
+                r["origin"], r["t_request"] = xy, t
+            pending_assign[k] = (t, pos.get(k, xy), xy)
+        elif kind == "pickup":
+            rider(rid)["t_pickup"] = t
+            if k in pending_assign:
+                t_assign, start, origin = pending_assign.pop(k)
+                segments[k].append(_Segment(t_assign, t, start, origin, "pickup"))
+            pending_trip[k] = (t, xy)
+            pos[k] = xy
+        elif kind == "dropoff":
+            rider(rid)["t_dropoff"] = t
+            if k in pending_trip:
+                t_pick, origin = pending_trip.pop(k)
+                segments[k].append(_Segment(t_pick, t, origin, xy, "trip"))
+            pos[k] = xy
+        elif kind == "abandon":
+            r = rider(rid)
+            r["t_abandon"] = t
+            if r["origin"] is None:
+                r["origin"], r["t_request"] = xy, t
+
+    # Unfinished movements at the end of the log: the driver holds its position.
+    for k, (t_assign, start, _origin) in pending_assign.items():
+        segments[k].append(_Segment(t_assign, INF, start, start, "pickup"))
+    for k, (t_pick, origin) in pending_trip.items():
+        segments[k].append(_Segment(t_pick, INF, origin, origin, "trip"))
+    for segs in segments.values():
+        segs.sort(key=lambda s: s.t0)
+
+    riders = {rid: r for rid, r in riders.items() if r["origin"] is not None}
+    t_end = max(float(e["t"]) for e in ordered)
+    return Timeline(init_positions, segments, riders, t_end, fade_min)
+
+
+def frame_times(t_end: float, minutes_per_frame: float = 0.5, max_frames: int = 600) -> np.ndarray:
+    """Simulation times of the animation frames, from 0 to ``t_end``.
+
+    Frames are ``minutes_per_frame`` apart. If that would exceed ``max_frames`` the frames are
+    spread evenly over ``[0, t_end]`` instead, so GIFs and HTML embeds stay small.
+    """
+    if minutes_per_frame <= 0:
+        raise ValueError("minutes_per_frame must be positive")
+    if max_frames < 2:
+        raise ValueError("max_frames must be at least 2")
+    n = math.ceil(t_end / minutes_per_frame - 1e-9) + 1
+    n = max(n, 1)
+    if n > max_frames:
+        return np.linspace(0.0, t_end, max_frames)
+    return np.minimum(np.arange(n) * minutes_per_frame, t_end)
+
+
+def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str | None = None,
+            max_frames: int = 600) -> FuncAnimation:
+    """Replay ``result.events`` as a 2D animation on the unit square.
+
+    Drivers are dots coloured by state (free green, driving to a pickup orange, on a trip blue)
+    and move linearly toward the rider / destination. Waiting riders are red crosses, riders
+    assigned but not yet picked up are hollow orange circles, abandoned riders fade out over a
+    few frames. The title shows the clock and the counters (waiting, busy, served, abandoned).
+
+    ``minutes_per_frame`` is simulated minutes per frame; at most ``max_frames`` frames are
+    drawn (default 600, which keeps GIFs well under 15 MB). If ``out_gif`` is given the
+    animation is saved there with ``PillowWriter``. The figure is closed so notebooks do not
+    also show a static copy: keep the returned animation object (or call :func:`to_html`).
+    """
+    events = result.events
+    t_end = max(float(e["t"]) for e in events) if events else 0.0
+    times = frame_times(t_end, minutes_per_frame, max_frames)
+    step = float(times[1] - times[0]) if len(times) > 1 else minutes_per_frame
+    timeline = build_timeline(events, fade_min=FADE_FRAMES * step)
+    n_drivers = len(timeline.init_positions)
+
+    fig, ax = plt.subplots(figsize=(6.0, 6.6), dpi=80)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_aspect("equal")
+    ax.set_facecolor("#FAFAFA")
+    ax.set_xlabel("x (city zone, unit square)")
+    ax.set_ylabel("y (city zone, unit square)")
+    ax.grid(color="#E3E3E3", linewidth=0.8)
+    ax.set_axisbelow(True)
+
+    drivers_sc = ax.scatter([], [], s=120, edgecolors="white", linewidths=1.2, zorder=4)
+    waiting_sc = ax.scatter([], [], marker="x", s=80, c=RED, linewidths=2.4, zorder=3)
+    assigned_sc = ax.scatter([], [], marker="o", s=70, facecolors="none", edgecolors=ORANGE,
+                             linewidths=1.6, zorder=3)
+    fading_sc = ax.scatter([], [], marker="x", s=80, linewidths=2.4, zorder=3)
+
+    handles = [
+        Line2D([], [], marker="o", linestyle="", color=STATE_COLORS["free"], markersize=9, label="Driver free"),
+        Line2D([], [], marker="o", linestyle="", color=STATE_COLORS["pickup"], markersize=9,
+               label="Driver to pickup"),
+        Line2D([], [], marker="o", linestyle="", color=STATE_COLORS["trip"], markersize=9,
+               label="Driver on trip"),
+        Line2D([], [], marker="x", linestyle="", color=RED, markersize=9, markeredgewidth=2.2,
+               label="Rider waiting"),
+        Line2D([], [], marker="o", linestyle="", markerfacecolor="none", markeredgecolor=ORANGE,
+               markersize=9, label="Rider awaiting pickup"),
+        Line2D([], [], marker="x", linestyle="", color=GREY, markersize=9, markeredgewidth=2.2,
+               label="Rider abandoned (fading)"),
+    ]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3,
+              frameon=False, fontsize=9)
+
+    def update(k):
+        snap = timeline.at(float(times[k]))
+        d = snap["drivers"]
+        drivers_sc.set_offsets(np.array([(x, y) for _, x, y, _ in d]).reshape(-1, 2))
+        drivers_sc.set_facecolors([to_rgba(STATE_COLORS[s]) for _, _, _, s in d])
+        waiting_sc.set_offsets(np.array(snap["waiting"], dtype=float).reshape(-1, 2))
+        assigned_sc.set_offsets(np.array(snap["awaiting_pickup"], dtype=float).reshape(-1, 2))
+        f = snap["fading"]
+        fading_sc.set_offsets(np.array([(x, y) for x, y, _ in f], dtype=float).reshape(-1, 2))
+        fading_sc.set_edgecolors([to_rgba(RED, a) for _, _, a in f] or "none")
+        c = snap["counts"]
+        ax.set_title(
+            f"Clock: {snap['t']:6.1f} min\n"
+            f"Waiting {c['waiting']}  |  Busy {c['busy']}/{n_drivers}  |  "
+            f"Served {c['served']}  |  Abandoned {c['abandoned']}",
+            fontsize=11,
+        )
+        return drivers_sc, waiting_sc, assigned_sc, fading_sc
+
+    fig.tight_layout()
+    anim = FuncAnimation(fig, update, frames=len(times), interval=1000.0 / fps, blit=False)
+    if out_gif is not None:
+        anim.save(out_gif, writer=PillowWriter(fps=fps), dpi=80)
+    plt.close(fig)
+    return anim
+
+
+def to_html(anim: FuncAnimation) -> str:
+    """Return the animation as an HTML/JS player (``anim.to_jshtml()``), e.g. for
+    ``IPython.display.HTML(to_html(anim))``.
+
+    Matplotlib truncates embeds above ``rcParams["animation.embed_limit"]`` (20 MB): for long
+    logs use a smaller ``max_frames`` in :func:`animate` or raise that limit.
+    """
+    return anim.to_jshtml()
