@@ -1,0 +1,57 @@
+// Event graph (Schruben style) of the ride-sharing dispatch model.
+// Source of truth: PLAN.md section 5. Render with:
+//   dot -Tpng -Gdpi=200 event_graph.dot -o event_graph.png
+//   dot -Tsvg event_graph.dot -o event_graph.svg
+digraph EventGraph {
+    graph [rankdir=LR, bgcolor="white", fontname="Helvetica", nodesep=0.5, ranksep=0.9,
+           pad=0.3, splines=true, labelloc=t, fontsize=22,
+           label="Event graph: ride-sharing dispatch (time unit: minutes)\n "];
+    node  [fontname="Helvetica", fontsize=16];
+    edge  [fontname="Helvetica", fontsize=13, color="#1f3b73", fontcolor="#1f3b73",
+           penwidth=1.8, arrowsize=0.9];
+
+    // ---- event vertices: record nodes, event name on top, state change below ----
+    node [shape=Mrecord, style=filled, fillcolor="#dbe7ff", color="#1f3b73", penwidth=2, fontsize=15, margin="0.15,0.1"];
+    Run     [label="{Run  (t = 0)|Q = 0;  \|F\| = N\l(drivers at random positions)\l}"];
+    Arrival [label="{Arrival|Q += 1   if \|F\| = 0\l}"];
+    Assign  [label="{Assign|\|F\| -= 1  (new request only)\ldriver chosen by policy\l(nearest / random)\l}"];
+    Pickup  [label="{Pickup|record pickup time\l}"];
+    Dropoff [label="{Dropoff|served += 1\lif Q \> 0:  Q -= 1\lelse:  \|F\| += 1\l}"];
+    Abandon [label="{Abandon|Q -= 1\labandoned += 1\l}", fillcolor="#ffe3e0", color="#a3262a"];
+    End     [label="{End  (t = 480)|stop, collect statistics\l}", fillcolor="#e4e4e4", color="#444444"];
+
+
+    // ---- scheduling edges (solid): label = "delay / condition" ----
+    Run     -> Arrival [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>0</TD></TR></TABLE>>];
+    Arrival -> Arrival [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>t_a ~ Exp(0.5 / demand_scale)</TD></TR></TABLE>>, headport=n, tailport=n];
+    Arrival -> Assign  [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>0  /  |F| &gt; 0</TD></TR></TABLE>>];
+    Arrival -> Abandon [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>patience ~ Exp(5)  /  |F| = 0</TD></TR></TABLE>>];
+    Assign  -> Pickup  [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>p  (D-3)</TD></TR></TABLE>>];
+    Pickup  -> Dropoff [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>T ~ Lognormal(mean 10, sd 4)</TD></TR></TABLE>>];
+    Dropoff -> Assign  [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>0  /  Q &gt; 0</TD></TR></TABLE>>, constraint=false, tailport=s, headport=s];
+    Run     -> End     [label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>480</TD></TR></TABLE>>];
+
+    // ---- cancelling edge (dashed) ----
+    Dropoff -> Abandon [style=dashed, color="#a3262a", fontcolor="#a3262a",
+                        label=<<TABLE BORDER="0" CELLBORDER="0" BGCOLOR="white" CELLPADDING="2"><TR><TD>cancels Abandon of<BR/>head-of-queue rider</TD></TR></TABLE>>];
+
+    // ---- legend and state variables ----
+    node [shape=plaintext, style="", fontsize=14];
+    Legend [label=<
+      <TABLE BORDER="1" COLOR="#999999" CELLBORDER="0" CELLSPACING="3" CELLPADDING="3">
+        <TR><TD COLSPAN="2"><B>Legend</B></TD></TR>
+        <TR><TD ALIGN="LEFT"><FONT COLOR="#1f3b73">&#9472;&#9472;&#9472;&#9654;</FONT></TD><TD ALIGN="LEFT">solid = schedules the event it points to;<BR ALIGN="LEFT"/>label format: delay / condition</TD></TR>
+        <TR><TD ALIGN="LEFT"><FONT COLOR="#a3262a">- - -&#9654;</FONT></TD><TD ALIGN="LEFT">dashed = cancels a pending event</TD></TR>
+      </TABLE>>];
+    StateBox [label=<
+      <TABLE BORDER="1" COLOR="#999999" CELLBORDER="0" CELLSPACING="3" CELLPADDING="3">
+        <TR><TD ALIGN="LEFT"><B>State variables</B></TD></TR>
+        <TR><TD ALIGN="LEFT">Q = number of waiting requests (FIFO)</TD></TR>
+        <TR><TD ALIGN="LEFT">F = set of free drivers, |F| = number free</TD></TR>
+        <TR><TD ALIGN="LEFT">B = N - |F| = busy drivers</TD></TR>
+        <TR><TD ALIGN="LEFT">served, abandoned = counters</TD></TR>
+      </TABLE>>];
+    {rank=same; Legend; StateBox}
+    Dropoff -> StateBox [style=invis];
+    Pickup -> Legend [style=invis];
+}
