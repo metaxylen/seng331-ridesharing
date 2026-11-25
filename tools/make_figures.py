@@ -34,9 +34,9 @@ FIGURES = ROOT / "figures"
 ANIMATION_MINUTES = 60.0       # PLAN T4.1: first hour of the shift
 
 
-def save(fig, name: str) -> None:
+def save(fig, name: str, **kwargs) -> None:
     FIGURES.mkdir(exist_ok=True)
-    fig.savefig(FIGURES / name, dpi=150)
+    fig.savefig(FIGURES / name, dpi=150, **kwargs)
     plt.close(fig)
     print("wrote", FIGURES / name)
 
@@ -63,7 +63,7 @@ def main() -> None:
     save(plots.add_mean_line(plots.plot_in_system(res), res.l_trace, t_end, "time-average L"), "l_t_base.png")
     save(plots.plot_histograms(res), "hist_base.png")
     save(plots.plot_ci_compare(pd.read_csv(RESULTS / "pilot_ci.csv"), pd.read_csv(RESULTS / "pilot_adjusted_ci.csv"),
-                               summary["pilot"]["beta_min"]), "ci_pilot.png")
+                               summary["pilot"]["beta_min"]), "ci_pilot.png", bbox_inches="tight")  # legend sits below the axes
 
     effects = pd.read_csv(RESULTS / "exp_factorial_effects.csv")
     save(plots.plot_effects(effects, "avg_time_in_queue_all", UNITS["avg_time_in_queue_all"]),
