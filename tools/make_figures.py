@@ -84,7 +84,7 @@ def main() -> None:
     if not args.no_gif:
         first_hour = SimpleNamespace(events=[e for e in res.events if e["t"] <= ANIMATION_MINUTES])
         FIGURES.mkdir(exist_ok=True)
-        animate(first_hour, fps=20, minutes_per_frame=0.5, out_gif=str(FIGURES / "animation_base.gif"))
+        animate(first_hour, fps=20, minutes_per_frame=0.75, out_gif=str(FIGURES / "animation_base.gif"))
         size = (FIGURES / "animation_base.gif").stat().st_size / 1e6
         print(f"wrote {FIGURES / 'animation_base.gif'} ({size:.1f} MB)")
 

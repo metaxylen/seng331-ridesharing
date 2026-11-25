@@ -17,8 +17,8 @@ meaning = {
     "n_abandoned": ("requests", "riders who left the waiting list"),
     "n_in_system_end": ("requests", "still in the system at 480 min (left out of per-request averages, D-11)"),
     "abandonment_rate": ("fraction", "abandoned / finished requests"),
-    "avg_queue_delay": ("min", "delay in the queue, served riders (headline, R5)"),
-    "avg_time_in_queue_all": ("min", "time in the waiting list, served and abandoned riders"),
+    "avg_time_in_queue_all": ("min", "delay in the queue d(n), all finished riders, zero delays and abandoners included (headline, R5)"),
+    "avg_queue_delay": ("min", "delay in the queue, served riders only (secondary)"),
     "avg_rider_wait": ("min", "request to pickup (served) or to abandonment"),
     "avg_time_in_system": ("min", "time in system, all finished requests (R6)"),
     "avg_time_in_system_served": ("min", "time in system, served riders only"),
@@ -29,8 +29,8 @@ meaning = {
     "max_Q": ("requests", "largest queue length"),
     "pct_wait_over_5min": ("percent", "finished riders with rider wait above 5 min"),
 }
-pd.DataFrame([(k, summary[k], *meaning[k]) for k in meaning], columns=["measure", "value", "unit", "meaning"]) \
-    .set_index("measure")
+pd.DataFrame([(k, summary[k], *meaning[k]) for k in meaning],
+             columns=["Identifier", "Value", "Unit", "Meaning"]).set_index("Identifier")
 
 # %%
 # The first requests of the replication, as the model stored them (all times in minutes).

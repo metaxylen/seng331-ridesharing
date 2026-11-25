@@ -265,3 +265,33 @@ def sequential_replications(
         n = target
         iteration += 1
     return {"frames": frames, "n": n, "met": met, "history": pd.DataFrame(rows)}
+
+
+def binned_averages(trace, t_end: float, width: float) -> np.ndarray:
+    """Time-weighted average of a step trace ``[(time, value), ...]`` in consecutive bins of ``width``."""
+    edges = np.arange(0.0, t_end + 1e-9, width)
+    times = [float(t) for t, _ in trace] + [float(t_end)]
+    values = [float(v) for _, v in trace]
+    out = np.zeros(len(edges) - 1)
+    for k, value in enumerate(values):
+        lo, hi = times[k], min(times[k + 1], t_end)
+        if hi <= lo:
+            continue
+        first, last = int(lo // width), min(int(np.ceil(hi / width)) - 1, len(out) - 1)
+        for b in range(first, last + 1):
+            out[b] += value * (min(hi, edges[b + 1]) - max(lo, edges[b]))
+    return out / width
+
+
+def welch_moving_average(curves: np.ndarray, w: int) -> np.ndarray:
+    """Welch's moving average of the across-replication mean of ``curves`` (replications x bins).
+
+    For bin i < w the window is the symmetric one of half-width i (it shrinks at the start); otherwise
+    bins i - w .. i + w are averaged. Bins that would need data beyond the end are not returned.
+    """
+    mean = np.asarray(curves, dtype=float).mean(axis=0)
+    out = []
+    for i in range(len(mean) - w):
+        half = min(i, w)
+        out.append(mean[i - half: i + half + 1].mean())
+    return np.array(out)

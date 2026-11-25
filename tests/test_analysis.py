@@ -306,3 +306,20 @@ def test_effects_follow_the_yates_convention():
     out = analysis.factorial_effects(pd.DataFrame(rows), ["A", "B"], "y").set_index("effect")
     assert out.loc["A", "mean"] == pytest.approx(3.5 + 0.0, abs=1e-6)
     assert out.loc["A:B", "mean"] == pytest.approx(0.5, abs=1e-6)
+
+
+# ------------------------------------------------------------------ Welch steady-state check
+def test_binned_averages_are_time_weighted_per_bin():
+    # step function: 0 on [0,2), 3 on [2,5), 1 on [5,10); bins of width 5 -> (0*2+3*3)/5 and 1
+    out = analysis.binned_averages([(0, 0), (2, 3), (5, 1)], t_end=10.0, width=5.0)
+    assert list(out) == pytest.approx([1.8, 1.0])
+
+
+def test_welch_moving_average_shrinks_the_window_at_the_start():
+    curves = np.array([[1.0, 2.0, 3.0, 4.0, 5.0], [3.0, 2.0, 3.0, 4.0, 5.0]])   # mean: 2,2,3,4,5
+    out = analysis.welch_moving_average(curves, w=1)
+    # 5 bins, w = 1 -> 4 outputs: i=0 uses [2]; i=1 uses [2,2,3]; i=2 uses [2,3,4]; i=3 uses [3,4,5]
+    assert out[0] == pytest.approx(2.0)
+    assert out[1] == pytest.approx(7 / 3)
+    assert out[2] == pytest.approx(3.0)
+    assert out[3] == pytest.approx(4.0)

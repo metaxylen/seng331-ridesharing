@@ -31,12 +31,13 @@ table = pd.DataFrame([
      v7["rel_error_L"] < 0.05 and v7["rel_error_Q"] < 0.05),
     ("V8", f"M/M/{v8['servers']} against the Erlang-C formula (within 10%)",
      f"rho = {v8['rho']:.1f}; Erlang C: Wq = {v8['erlang_c_wq_min']:.3f} min; simulation "
-     f"({v8['horizon_min']:.0f} min x 5 replications): {v8['simulated_wq_min']:.3f} min (error {100 * v8['rel_error']:.1f}%)",
+     f"({v8['n_replications']} replications of {v8['horizon_min']:.0f} min, first {v8['warmup_min']:.0f} min deleted "
+     f"as warm-up): {v8['simulated_wq_min']:.3f} min (error {100 * v8['rel_error']:.1f}%)",
      v8["rel_error"] < 0.10),
 ], columns=["ID", "Check", "Observed", "Passed"])
 table["Passed"] = table["Passed"].map({True: "yes", False: "NO"})
-pd.set_option("display.max_colwidth", 200)
-display(table.style.hide(axis="index").set_properties(**{"text-align": "left", "white-space": "pre-wrap"}))
+pd.set_option("display.max_colwidth", 400)
+table.set_index("ID")
 
 # %%
 # The same ideas, run live with the model defined in section 4.
@@ -54,6 +55,9 @@ huge = summarize(run_replication(SimConfig(n_drivers=500), 0))
 print("V5 500 drivers  : queue delay", huge["avg_queue_delay"], " abandoned", huge["n_abandoned"])
 
 # %%
-# Unit-test run (the tests live in the repository, tests/, and are not part of this notebook).
+# The unit tests live in the repository (tests/) and are not part of this notebook. This cell does NOT run
+# them: it prints the SAVED output of the last `pytest` run, which tools/build_notebook.py refreshes every
+# time the notebook is built.
 test_log = RESULTS_DIR / "pytest_output.txt"
+print("Saved output of the last pytest run (results/pytest_output.txt):")
 print(test_log.read_text() if test_log.exists() else "pytest output not available in this copy")

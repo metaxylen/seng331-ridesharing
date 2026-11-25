@@ -19,3 +19,28 @@ RESULTS_DIR = Path("results")
 pd.set_option("display.max_columns", 40)
 pd.set_option("display.width", 200)
 pd.set_option("display.float_format", lambda v: f"{v:,.4f}")
+
+
+# Human-readable names for the identifiers that appear in the result tables (the glossary of section 7
+# lists the definition of each one).
+LABELS = {
+    "avg_time_in_queue_all": "Delay in queue d(n), all riders (min)",
+    "avg_queue_delay": "Queue delay, served riders (min)",
+    "avg_rider_wait": "Rider wait (min)",
+    "abandonment_rate": "Abandonment rate",
+    "utilization_busy": "Utilization, busy B(t)/N",
+    "utilization_trip": "Utilization, rider on board",
+    "avg_Q": "Average number in queue Q",
+    "avg_L": "Average number in system L",
+    "avg_time_in_system": "Time in system, all finished (min)",
+    "avg_time_in_system_served": "Time in system, served (min)",
+    "n_drivers": "Drivers", "policy": "Policy", "demand_scale": "Demand scale",
+    "design_point": "Design point", "n": "Replications n", "patience_mean_min": "Mean patience (min)",
+    "pickup_mode": "Pickup model", "mean": "Mean", "sd": "Std. dev.", "half_width": "95% half-width",
+    "low": "95% low", "high": "95% high", "unit": "Unit", "label": "Measure",
+}
+
+
+def readable(df):
+    """Copy of a DataFrame with human-readable column names."""
+    return df.rename(columns=LABELS)

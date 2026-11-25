@@ -6,7 +6,11 @@ An event graph (Schruben, 1983) is a picture of a discrete-event model. Each **v
 
 ![Event graph](docs/event_graph/event_graph.png)
 
-*Figure 1. Event graph of the ride-sharing dispatch model (time unit: minutes). Solid arrows schedule events, the dashed arrow cancels one.*
+*Figure 1. Event graph of the ride-sharing dispatch model (time unit: minutes). Top row: the life of a ride (Run, Arrival, Assign, Pickup; Dropoff below Pickup). Bottom row: End, Abandon and the state variables. Solid arrows schedule events, the dashed arrow cancels one. Delays are written with the names of the model parameters and their base-case values. A rider who is not at the head of the waiting list keeps his or her own Abandon event: only the head of the list is taken at a Dropoff. End is `env.run(until=480)`: the run stops at 480 minutes, so no arrival is generated after that time. The same figure is stored as an editable SVG and draw.io file in `docs/event_graph/`.*
+
+![Event graph, vector version](docs/event_graph/event_graph.svg)
+
+*Figure 1b. The same event graph as an SVG (vector, zoomable).*
 
 ### 2.2 State variables
 
@@ -15,6 +19,8 @@ An event graph (Schruben, 1983) is a picture of a discrete-event model. Each **v
 | Q | number of waiting requests (FIFO waiting list) |
 | F | set of free drivers (with their positions); \|F\| is the number of free drivers |
 | B = N − \|F\| | number of busy drivers (on pickup or on a trip) |
+| n_trip | number of drivers with a rider on board (pickup done, trip not finished) |
+| n_system = L | number of requests in the system (waiting, or assigned and not yet dropped off) |
 | served | number of completed trips |
 | abandoned | number of riders who left the waiting list |
 
@@ -24,17 +30,17 @@ N is the fleet size.
 
 | Event | State change | Schedules | Delay | Condition |
 |---|---|---|---|---|
-| Run (t = 0) | Q = 0; all N drivers free at random positions | Arrival | 0 | always |
+| Run (t = 0) | Q = 0, n_trip = 0, n_system = 0; all N drivers free at random positions | Arrival | 0 | always |
 | | | End | 480 | always |
-| Arrival(i) | record request time; if \|F\| = 0 then Q += 1 | Arrival(i+1) | t_a ~ Exp(mean 0.5 / demand_scale) | always |
+| Arrival(i) | record request time; n_system += 1; if \|F\| = 0 then Q += 1 | Arrival(i+1) | t_a ~ Exp(mean_interarrival / demand_scale), base mean 0.5 | always |
 | | | Assign(i) | 0 | \|F\| > 0 |
-| | | Abandon(i) | patience ~ Exp(mean 5) | \|F\| = 0 |
+| | | Abandon(i) | patience ~ Exp(patience_mean), base 5 | \|F\| = 0 |
 | Assign(i, k) | choose driver k by policy (nearest or random), remove k from F if it was free, record assignment time | Pickup(i, k) | pickup time p = 2 + 6 · d / √2 (D-3) | always |
-| Pickup(i, k) | record pickup time | Dropoff(i, k) | trip time T ~ Lognormal(mean 10, sd 4) (D-2) | always |
-| Dropoff(i, k) | served += 1; driver k moves to the rider's destination; if Q = 0, add k to F | Assign(j, k), j = head of the waiting list | 0 | Q > 0 (then Q −= 1) |
+| Pickup(i, k) | record pickup time; n_trip += 1 | Dropoff(i, k) | trip time T ~ Lognormal(trip_mean, trip_sd), base 10 and 4 (D-2) | always |
+| Dropoff(i, k) | served += 1; n_trip -= 1; n_system -= 1; driver k moves to the rider's destination; if Q = 0, add k to F | Assign(j, k), j = head of the waiting list | 0 | Q > 0 (then Q −= 1) |
 | | | *cancels* Abandon(j) | immediate | Q > 0 |
-| Abandon(i) | Q −= 1; abandoned += 1; remove i from the list | none | | |
-| End (t = 480) | stop the run and collect statistics | none | | |
+| Abandon(i) | Q −= 1; n_system −= 1; abandoned += 1; remove i from the list | none | | |
+| End (t = 480) | stop the run (`env.run(until=480)`; arrivals stop with it) and collect statistics | none | | |
 
 The condition Q > 0 on the edge Dropoff → Assign means: a request is waiting, so the driver who just finished takes the head of the list at once (delay 0) and never becomes free. If Q = 0 there is no edge to follow; the driver simply joins F.
 
