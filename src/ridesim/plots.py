@@ -74,6 +74,7 @@ def plot_step(trace, title: str, ylabel: str, t_end: float, color: str = BLUE):
     ax.set_ylabel(ylabel)
     ax.set_xlim(0, t_end)
     ax.set_ylim(bottom=0)
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
     fig.tight_layout()
     return fig
 
@@ -117,6 +118,7 @@ def plot_busy(result):
     ax.set_ylabel("Drivers (count)")
     ax.set_xlim(0, t_end)
     ax.set_ylim(0, n * 1.08)
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
     ax.legend(loc="lower right", frameon=False)
     fig.tight_layout()
     return fig
