@@ -89,6 +89,37 @@ def run_replications(cfg, n: int, start: int = 0) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def factorial_points(base, factors: dict[str, tuple]) -> list[tuple[int, dict, object]]:
+    """The 2^k design points as ``(design_point, levels, config)``.
+
+    ``design_point`` runs 0 .. 2^k - 1; the first factor varies slowest, low level first.
+    """
+    names = list(factors)
+    points = []
+    for dp, combo in enumerate(itertools.product(*(factors[f] for f in names))):
+        levels = dict(zip(names, combo))
+        points.append((dp, levels, dataclasses.replace(base, **levels)))
+    return points
+
+
+def stack_factorial(frames: dict, factors: dict[str, tuple], base) -> pd.DataFrame:
+    """Stack per-design-point replication frames (keys = design point) into one design table.
+
+    Adds one column per factor (raw level) and ``design_point``; stores the (low, high) pairs in
+    ``df.attrs["factor_levels"]`` so ``factorial_effects`` knows which level is "+".
+    """
+    out = []
+    for dp, levels, _ in factorial_points(base, factors):
+        df = frames[dp].copy()
+        for name, value in levels.items():
+            df[name] = value
+        df["design_point"] = dp
+        out.append(df)
+    result = pd.concat(out, ignore_index=True)
+    result.attrs["factor_levels"] = {f: tuple(v) for f, v in factors.items()}
+    return result
+
+
 def factorial_design(base, factors: dict[str, tuple], n: int) -> pd.DataFrame:
     """Run every 2^k combination of ``factors`` with the same replication ids (CRN).
 
@@ -98,19 +129,9 @@ def factorial_design(base, factors: dict[str, tuple], n: int) -> pd.DataFrame:
     factor varies slowest, low level first). The (low, high) pairs are stored in
     ``df.attrs["factor_levels"]`` so ``factorial_effects`` knows which level is "+".
     """
-    names = list(factors)
-    frames = []
-    for dp, combo in enumerate(itertools.product(*(factors[f] for f in names))):
-        levels = dict(zip(names, combo))
-        cfg = dataclasses.replace(base, **levels)
-        df = run_replications(cfg, n, start=0)  # same ids for every point: CRN
-        for name, value in levels.items():
-            df[name] = value
-        df["design_point"] = dp
-        frames.append(df)
-    out = pd.concat(frames, ignore_index=True)
-    out.attrs["factor_levels"] = {f: tuple(factors[f]) for f in names}
-    return out
+    frames = {dp: run_replications(cfg, n, start=0)  # same ids for every point: CRN
+              for dp, _, cfg in factorial_points(base, factors)}
+    return stack_factorial(frames, factors, base)
 
 
 def _signs(df: pd.DataFrame, factor: str) -> np.ndarray:
