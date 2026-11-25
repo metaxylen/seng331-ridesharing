@@ -1,0 +1,38 @@
+name: status-guard
+
+# Direct pushes to main are allowed only for status-only commits (PLAN.md).
+# For every non-merge commit in the push, fail if it touched any other file.
+# Walking only the first-parent line skips commits that arrived through a merged
+# pull request (merge commit), so PRs must be merged with a merge commit, not squash.
+on:
+  push:
+    branches: [main]
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check direct commits in this push
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            commits=$(git rev-list --first-parent --no-merges "$AFTER")
+          else
+            commits=$(git rev-list --first-parent --no-merges "$BEFORE..$AFTER")
+          fi
+          bad=0
+          for c in $commits; do
+            other=$(git diff-tree --no-commit-id --name-only -r "$c" | grep -v '^PLAN.md$' || true)
+            if [ -n "$other" ]; then
+              echo "::error::Commit $c changed files other than PLAN.md:"
+              echo "$other"
+              bad=1
+            fi
+          done
+          exit $bad

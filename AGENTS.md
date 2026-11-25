@@ -1,6 +1,6 @@
 # Agent instructions: SENG 331 Ride-Sharing project
 
-Three people share this repo: Alparslan (lead, reviewer), Doruk, Yiğit. Each uses their own AI agent. These rules keep the agents from doing the same work twice or breaking each other's code. `PLAN.md` holds the full plan; its section 1 (Status Board) is the only place where task status lives.
+Three people share this repo: Alparslan (lead, reviewer), Doruk, Yiğit Burak. Each uses their own AI agent. These rules keep the agents from doing the same work twice or breaking each other's code. `PLAN.md` holds the full plan; its section 1 (Status Board) is the only place where task status lives.
 
 ## Before any work
 1. Run `git pull --rebase origin main`.
@@ -13,7 +13,7 @@ Three people share this repo: Alparslan (lead, reviewer), Doruk, Yiğit. Each us
 |---|---|---|
 | Alparslan | alpxylene@gmail.com | metaxylen |
 | Doruk | (pending, set in T0.4D) | DorukSanchezz |
-| Yiğit | (pending) | (pending) |
+| Yiğit Burak | (pending, set in T0.4Y) | yigitbc |
 
 ## Claiming and updating a task
 - Claim only a task that is `TODO` and owned by your person. Every plain ID in "Depends on" must be `DONE`; an ID with `(stub)` may be `IN PROGRESS` or `REVIEW` at claim time but must be `DONE` before your task moves to `REVIEW`.
@@ -23,7 +23,7 @@ Three people share this repo: Alparslan (lead, reviewer), Doruk, Yiğit. Each us
 - Changes requested on the PR: set it back to `IN PROGRESS (...)`.
 - After the PR is merged: push a status-only commit `DONE (Name, YYYY-MM-DD, PR #n)`.
 - Cannot continue: set `BLOCKED (reason)`. The person will not do it after all: set `TODO` and close the branch.
-- Approvals: PRs by Doruk or Yiğit need Alparslan's approval; Alparslan's PRs need Doruk's (or Yiğit's). Never approve or merge your own PR.
+- Approvals: PRs by Doruk or Yiğit Burak need Alparslan's approval; Alparslan's PRs need Doruk's (or Yiğit Burak's). Never approve or merge your own PR.
 - Allowed transitions and the reassignment rule are in `PLAN.md` section 2.
 - Status values are exactly: `TODO`, `IN PROGRESS (...)`, `REVIEW (...)`, `DONE (...)`, `BLOCKED (...)`.
 - A commit that only changes Status cells in `PLAN.md` may be pushed straight to `main`. Every other change goes through a pull request.

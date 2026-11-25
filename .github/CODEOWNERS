@@ -1,0 +1,32 @@
+# Default owner
+*                          @metaxylen
+
+# Doruk's files (reviewed by Alparslan too)
+src/ridesim/distributions.py   @DorukSanchezz @metaxylen
+src/ridesim/geometry.py        @DorukSanchezz @metaxylen
+src/ridesim/analysis.py        @DorukSanchezz @metaxylen
+tests/test_distributions.py    @DorukSanchezz @metaxylen
+tests/test_geometry.py         @DorukSanchezz @metaxylen
+tests/test_analysis.py         @DorukSanchezz @metaxylen
+notebook/sections/03_input_modeling.md @DorukSanchezz @metaxylen
+notebook/sections/07_*.md      @DorukSanchezz @metaxylen
+notebook/sections/08_*.md      @DorukSanchezz @metaxylen
+team/doruk.md                  @DorukSanchezz @metaxylen
+
+# Yiğit Burak's files
+src/ridesim/plots.py           @yigitbc @metaxylen
+src/ridesim/animation.py       @yigitbc @metaxylen
+tests/test_plots.py            @yigitbc @metaxylen
+tests/test_animation.py        @yigitbc @metaxylen
+tools/make_figures.py          @yigitbc @metaxylen
+docs/event_graph/              @yigitbc @metaxylen
+team/yigit.md                  @yigitbc @metaxylen
+
+# Alparslan's own files: someone else must review them (rule 7)
+src/ridesim/model.py           @DorukSanchezz @yigitbc
+src/ridesim/stats.py           @DorukSanchezz @yigitbc
+src/ridesim/config.py          @DorukSanchezz @yigitbc
+tools/build_notebook.py        @DorukSanchezz @yigitbc
+tests/test_model.py            @DorukSanchezz @yigitbc
+tests/test_stats.py            @DorukSanchezz @yigitbc
+team/alparslan.md              @DorukSanchezz @yigitbc

@@ -2,7 +2,7 @@
 
 > **Single source of truth.** The **Status Board** (section 1) is the only place where task status lives. Every person and every AI agent working in this repo reads it before starting work and updates it when claiming, submitting or finishing a task. The rules for doing that are in section 2 and in `AGENTS.md`. Never mark a task in two places.
 
-**Team:** Alparslan (A, lead + integrator + reviewer), Doruk (D), Yiğit (Y).
+**Team:** Alparslan (A, lead + integrator + reviewer), Doruk (D, GitHub `DorukSanchezz`), Yiğit Burak (Y, GitHub `yigitbc`).
 **Course deliverable:** one Jupyter notebook (event graph + SimPy code + explanations + results), a class presentation, 10% bonus for an animation.
 **Project:** Project 9 in `SENG 331 - Fall2026-Term Project Description.pdf` (pages 9-10).
 
@@ -53,19 +53,19 @@ Allowed status values (exact spelling, so agents can parse them):
 |---|---|---|---|---|---|---|
 | T0.1 | Send group + project title e-mail to both RAs, instructor in CC; ask to confirm the 2026 dates and the submission channel | A | - | Nov 26 | R18 | TODO |
 | T0.2 | Create private GitHub repo, add D and Y, push this scaffold | A | - | Nov 26 | - | IN PROGRESS (Alparslan, 2026-11-25) |
-| T0.3 | Repo scaffold: `requirements.txt`, `pytest.ini`, `.gitignore`, CI workflow, status-guard workflow, `CODEOWNERS`, PR template, `nbstripout`, `docs/decisions.md`, `team/` folder | A | T0.2 | Nov 26 | - | TODO |
+| T0.3 | Repo scaffold: `requirements.txt`, `pytest.ini`, `.gitignore`, CI workflow, status-guard workflow, `CODEOWNERS`, PR template, `nbstripout`, `docs/decisions.md`, `team/` folder | A | T0.2 | Nov 26 | - | DONE (Alparslan, 2026-11-25, PR #2) |
 | T0.4A | Alparslan local setup check (clone, venv, `pytest` green, git identity, agent reads `AGENTS.md`) | A | T0.3 | Nov 27 | - | TODO |
 | T0.4D | Doruk local setup check (same steps) | D | T0.3 | Nov 27 | - | TODO |
-| T0.4Y | Yiğit local setup check (same steps) | Y | T0.3 | Nov 27 | - | TODO |
-| T1.1 | Write interface stubs in `src/ridesim/` exactly as in section 6 (signatures, dataclasses, `NotImplementedError` bodies) + `config.py` complete | A | T0.3 | Nov 27 | - | TODO |
-| T1.2 | Event graph v1: `docs/event_graph/event_graph.drawio` + exported `event_graph.png` + `event_graph.dot` (Graphviz) | Y | T0.4Y | Nov 29 | R1 | TODO |
-| T1.3 | Review event graph against section 5 and the model; request fixes | A | T1.2 | Nov 30 | R1 | TODO |
+| T0.4Y | Yiğit Burak local setup check (same steps) | Y | T0.3 | Nov 27 | - | TODO |
+| T1.1 | Write interface stubs in `src/ridesim/` exactly as in section 6 (signatures, dataclasses, `NotImplementedError` bodies) + `config.py` complete | A | T0.3 | Nov 27 | - | DONE (Alparslan, 2026-11-25, PR #2) |
+| T1.2 | Event graph v1: `docs/event_graph/event_graph.drawio` + exported `event_graph.png` + `event_graph.dot` (Graphviz) | Y | T0.4Y | Nov 29 | R1 | DONE (Alparslan, 2026-11-25, PR #1) |
+| T1.3 | Review event graph against section 5 and the model; request fixes | A | T1.2 | Nov 30 | R1 | DONE (Alparslan, 2026-11-25, PR #1) |
 | T1.4 | Input modeling write-up `notebook/sections/03_input_modeling.md` (parameter table, lognormal conversion, geometry calibration) | D | T2.1, T2.2 | Dec 2 | R2 | TODO |
-| T2.1 | `distributions.py`: `InputStreams`, `lognormal_params` + tests | D | T1.1 | Nov 30 | R2 | TODO |
-| T2.2 | `geometry.py`: distance, pickup time, nearest/random selection + tests | D | T1.1 | Dec 1 | R2, R16 | TODO |
-| T2.3 | `model.py`: SimPy model (arrivals, patience/abandonment, dispatcher, driver service, traces, event log) | A | T1.1, T2.1(stub), T2.2(stub) | Dec 4 | R2, R15 | TODO |
-| T2.4 | `stats.py`: time-weighted averages + `summarize()` + tests | A | T1.1 | Dec 3 | R5-R9, R15 | TODO |
-| T2.5 | Verification and validation tests V1-V8 (section 8), including an `erlang_c()` helper in `tests/` for V8 | A | T2.3, T2.4 | Dec 6 | R2 | TODO |
+| T2.1 | `distributions.py`: `InputStreams`, `lognormal_params` + tests | D | T1.1 | Nov 30 | R2 | DONE (Alparslan, 2026-11-25, PR #2) |
+| T2.2 | `geometry.py`: distance, pickup time, nearest/random selection + tests | D | T1.1 | Dec 1 | R2, R16 | DONE (Alparslan, 2026-11-25, PR #2) |
+| T2.3 | `model.py`: SimPy model (arrivals, patience/abandonment, dispatcher, driver service, traces, event log) | A | T1.1, T2.1(stub), T2.2(stub) | Dec 4 | R2, R15 | DONE (Alparslan, 2026-11-25, PR #2) |
+| T2.4 | `stats.py`: time-weighted averages + `summarize()` + tests | A | T1.1 | Dec 3 | R5-R9, R15 | DONE (Alparslan, 2026-11-25, PR #2) |
+| T2.5 | Verification and validation tests V1-V8 (section 8), including an `erlang_c()` helper in `tests/` for V8 | A | T2.3, T2.4 | Dec 6 | R2 | DONE (Alparslan, 2026-11-25, PR #2) |
 | T2.6 | `plots.py`: Q(t), B(t), L(t) step plots, histograms, CI plot, factorial plots + smoke tests (synthetic data only; real data comes in T4.2) | Y | T1.1 | Dec 4 | R10, R11 | TODO |
 | T3.1 | `analysis.py`: `confidence_interval`, `required_replications` + tests against hand-computed values | D | T1.1 | Dec 3 | R12, R13 | TODO |
 | T3.2 | `analysis.py`: `run_replications` (DataFrame, CSV export) | D | T2.3, T2.4, T3.1 | Dec 6 | R12 | TODO |
@@ -83,12 +83,12 @@ Allowed status values (exact spelling, so agents can parse them):
 | T5.4 | Proofreading pass of the generated notebook (language, figure captions, units, every R-item visible); text fixes go into the section `.md` files | Y | T5.3 | Dec 15 (noon) | R3 | TODO |
 | T5.5 | Final rebuild + execute from a fresh clone after proofreading, export HTML, tag `v1.0-rc` | A | T5.4 | Dec 15 | R3 | TODO |
 | T6.1 | Submit the notebook (+ HTML export + figures zip) through the channel confirmed in T0.1 | A | T5.5 | Dec 16 | R3 | TODO |
-| T6.2Y | Slide deck skeleton + Yiğit's slides (problem, event graph, animation) | Y | T5.3 | Dec 17 | R4 | TODO |
+| T6.2Y | Slide deck skeleton + Yiğit Burak's slides (problem, event graph, animation) | Y | T5.3 | Dec 17 | R4 | TODO |
 | T6.2A | Alparslan's slides (SimPy design, V&V, conclusion) in the shared deck | A | T6.2Y(stub) | Dec 18 | R4 | TODO |
 | T6.2D | Doruk's slides (input modeling, output analysis, experiments) in the shared deck | D | T6.2Y(stub) | Dec 18 | R4 | TODO |
 | T6.3A | Rehearsal attendance x2 + own Q&A answers (Alparslan) | A | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
 | T6.3D | Rehearsal attendance x2 + own Q&A answers (Doruk) | D | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
-| T6.3Y | Rehearsal attendance x2 + own Q&A answers (Yiğit) | Y | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
+| T6.3Y | Rehearsal attendance x2 + own Q&A answers (Yiğit Burak) | Y | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
 | T6.4 | Demo-day backup kit: offline notebook, pre-rendered GIF, PDF slides, laptop check | A | T6.2A, T6.2D, T6.2Y | Dec 20 | R4, R17 | TODO |
 
 **Workload balance** (rough hours): A ≈ 30 h (core model, stats, V&V, integration, reviews), D ≈ 24 h (inputs, geometry, statistics, experiments), Y ≈ 24 h (event graph, plots, animation, notebook narrative, slides). Every person has visible commits in every week.
@@ -105,12 +105,13 @@ This is the part that stops two people from doing the same work. `AGENTS.md` rep
 4. **Push conflict means somebody was faster.** If the push is rejected: `git pull --rebase`, read the row again. If someone else claimed it, undo your claim and pick another task. Never overwrite another person's status.
 5. **Only your own rows.** Change the status of tasks whose Owner is you. Two exceptions, both for Alparslan only: setting `DONE` on a merged PR whose owner forgot, and reassigning (rule 11).
 6. **Submit.** When the task's "Done when" list (section 9) passes locally, open a PR from `feat/<name>-<task-id>-<topic>` (example `feat/doruk-T2.1-distributions`). The status is **not** changed inside the PR. Right after opening it, push a separate status-only commit setting the row to `REVIEW (PR #n)`.
-7. **Approval.** Every PR needs one approval from someone other than its author, plus green CI. PRs by Doruk or Yiğit need Alparslan's approval. Alparslan's PRs are approved by Doruk (Yiğit if Doruk is unavailable for 24 h). GitHub does not allow approving your own PR.
+7. **Approval.** Every PR needs one approval from someone other than its author, plus green CI. PRs by Doruk or Yiğit Burak need Alparslan's approval. Alparslan's PRs are approved by Doruk (Yiğit Burak if Doruk is unavailable for 24 h). GitHub does not allow approving your own PR.
 8. **Done.** After the PR is merged, push a status-only commit `DONE (Name, date, PR #n)`. A task is never `DONE` before its PR is merged.
 9. **Blocked and release.** Allowed transitions: `TODO → IN PROGRESS`, `IN PROGRESS → REVIEW`, `REVIEW → IN PROGRESS` (changes requested), `REVIEW → DONE`, `IN PROGRESS ↔ BLOCKED`, `IN PROGRESS → TODO` (the owner releases a task they will not do; close their branch). If you cannot continue, set `BLOCKED (reason)` and tell the team in the group chat with the task ID.
-10. **Status-only commits go straight to `main`.** A commit that touches only Status cells of `PLAN.md` may be pushed directly. Everything else goes through a PR. The status-guard CI job flags any direct push to `main` that touches another file.
-11. **Stale claims and reassignment.** A task that is `IN PROGRESS` with no commit on its branch for 3 days, or 2 days past due and not `REVIEW`, may be reset by Alparslan: commit `plan: reassign T2.1 from Doruk to Yiğit`, the old branch is closed (not merged), and the new owner claims it as usual.
-12. **Plan content changes** (new task, new due date, changed interface) are made only by Alparslan, through a PR titled `plan: ...`, approved by Doruk or Yiğit.
+10. **Merge style.** Always merge PRs with "Create a merge commit" (never squash or rebase); the status-guard job treats a squashed commit as a direct push.
+10b. **Status-only commits go straight to `main`.** A commit that touches only Status cells of `PLAN.md` may be pushed directly. Everything else goes through a PR. The status-guard CI job flags any direct push to `main` that touches another file.
+11. **Stale claims and reassignment.** A task that is `IN PROGRESS` with no commit on its branch for 3 days, or 2 days past due and not `REVIEW`, may be reset by Alparslan: commit `plan: reassign T2.1 from Doruk to Yiğit Burak`, the old branch is closed (not merged), and the new owner claims it as usual.
+12. **Plan content changes** (new task, new due date, changed interface) are made only by Alparslan, through a PR titled `plan: ...`, approved by Doruk or Yiğit Burak.
 13. **Shared files.** `docs/decisions.md` is append-only: anyone adds a dated line with their name, nobody edits old lines. `README.md` is owned by Alparslan. Each person's onboarding file is `team/<name>.md`.
 
 ---
@@ -186,8 +187,8 @@ Nearest has lower busy utilization than random at the same load, because pickups
 | Event | State change | Schedules |
 |---|---|---|
 | Run (t = 0) | `Q = 0`, all N drivers free at random positions | Arrival (delay 0) |
-| Arrival(i) | record request time | Arrival(i+1) after `ta ~ Exp(0.75 / demand_scale)`; if `|F| > 0`: Assign(i) after 0; if `|F| = 0`: `Q += 1`, Abandon(i) after `patience ~ Exp(5)` |
-| Assign(i, k) | pick driver k by policy (nearest or random), remove k from F, record assignment time | Pickup(i, k) after pickup time from D-3 |
+| Arrival(i) | record request time | Arrival(i+1) after `ta ~ Exp(0.5 / demand_scale)`; if `|F| > 0`: Assign(i) after 0; if `|F| = 0`: `Q += 1`, Abandon(i) after `patience ~ Exp(5)` |
+| Assign(i, k) | pick driver k by policy (nearest or random); for a new request remove k from F (a driver coming from Dropoff was never in F); record assignment time | Pickup(i, k) after pickup time from D-3 |
 | Pickup(i, k) | record pickup time | Dropoff(i, k) after trip time ~ Lognormal (D-2) |
 | Dropoff(i, k) | `served += 1`, driver position = destination | if `Q > 0`: `Q -= 1`, Assign(head j, k) after 0 **and cancel Abandon(j)**; if `Q = 0`: add k to F |
 | Abandon(i) | `Q -= 1`, `abandoned += 1`, remove i from the list | - |
@@ -338,7 +339,7 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 
 ### Phase 0: Setup (Nov 25-27)
 - **T0.1 e-mail** to Emine Yıldırım and Mehmet Emin Çetinkaya, instructor in CC: group members, project title "Project 9: Ride-Sharing Dispatch in a City Zone", and two questions: (1) is the delivery 16 Dec 2026 and are the demos 21-22 / 28-29 Dec 2026, (2) how do we submit (e-mail, LMS, link). Paste the reply into `docs/decisions.md`.
-- **T0.2 repo:** https://github.com/metaxylen/seng331-ridesharing (created 2026-11-25, private, plan pushed). Doruk (`DorukSanchezz`) invited with write access on 2026-11-25, invite pending acceptance. Remaining: invite Y once the GitHub username is known (`gh api -X PUT repos/metaxylen/seng331-ridesharing/collaborators/<username> -f permission=push`). Name `seng331-ridesharing`, private, collaborators D and Y with write access. Keep branch protection off for `main` so status-only pushes work (rule 9); the PR rule is enforced by the team rules, `CODEOWNERS` and CI. Tradeoff: GitHub cannot stop a direct code push without also blocking status pushes, so Alparslan checks `git log --first-parent main` weekly for code commits that skipped a PR.
+- **T0.2 repo:** https://github.com/metaxylen/seng331-ridesharing (created 2026-11-25, private, plan pushed). Doruk (`DorukSanchezz`) invited with write access on 2026-11-25, invite pending acceptance. Yiğit Burak (`yigitbc`) invited with write access on 2026-11-25, invite pending acceptance. Name `seng331-ridesharing`, private, collaborators D and Y with write access. Keep branch protection off for `main` so status-only pushes work (rule 9); the PR rule is enforced by the team rules, `CODEOWNERS` and CI. Tradeoff: GitHub cannot stop a direct code push without also blocking status pushes, so Alparslan checks `git log --first-parent main` weekly for code commits that skipped a PR.
 - **T0.3 scaffold:**
   - `requirements.txt`: `simpy==4.1.2`, `numpy`, `scipy`, `pandas`, `matplotlib`, `pillow`, `jupyter`, `nbformat`, `nbconvert`.
   - `requirements-dev.txt`: `-r requirements.txt`, `pytest`, `ruff`, `nbstripout`.
@@ -418,7 +419,7 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 | # | Section | Owner | Contains |
 |---|---|---|---|
 | 00 | Title, team, contribution table | Y | names, who did what (from Status Board) |
-| 01 | Problem and assumptions | Y | scenario, D-1..D-14 table |
+| 01 | Problem and assumptions | Y | scenario, D-1..D-15 table |
 | 02 | Event graph | Y | `event_graph.png`, state variables, event table, cancelling edge explanation |
 | 03 | Input modeling | D | from T1.4 |
 | 04 | SimPy implementation | A | code cells: config, distributions, geometry, model, stats (inlined source, each with a markdown explanation) |
@@ -500,7 +501,7 @@ A task is `DONE` only when all its items are true and its PR is merged.
 
 ## 10. Calendar
 
-| Week | Dates | Alparslan | Doruk | Yiğit |
+| Week | Dates | Alparslan | Doruk | Yiğit Burak |
 |---|---|---|---|---|
 | 1 | Wed Nov 25 - Tue Dec 1 | T0.1-T0.3, T1.1 stubs, start T2.4, T1.3 review | T0.4D, T2.1, T2.2 | T0.4Y, T1.2 event graph, start T2.6 |
 | 2 | Wed Dec 2 - Tue Dec 8 | T2.3 model, T2.5 V&V, T5.2 builder, review D's and Y's PRs | T1.4, T3.1, T3.2, T3.3, T3.4 pilot, review A's PRs | T2.6 plots, T4.1 animation on fake log |
