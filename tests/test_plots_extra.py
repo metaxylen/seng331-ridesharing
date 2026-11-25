@@ -24,7 +24,7 @@ def _close_figures():
 
 def _ci_rows(n):
     return pd.DataFrame({
-        "label": ["avg_queue_delay", "avg_time_in_queue_all"],
+        "label": ["avg_time_in_queue_all", "avg_queue_delay"],
         "mean": [0.18, 0.21], "low": [0.17, 0.20], "high": [0.19, 0.22], "n": [n, n],
     })
 
@@ -57,7 +57,9 @@ def _effects():
 
 def test_plot_effects_states_the_unit_on_the_axis():
     fig = plots.plot_effects(_effects(), "r", "minutes")
-    assert "minutes" in fig.axes[0].get_xlabel()
+    assert fig.axes[0].get_xlabel().startswith("Effect (minutes)")
+    # unknown factor names pass through (interactions are joined with ×)
+    assert [t.get_text() for t in fig.axes[0].get_yticklabels()] == ["a", "b", "a × b"]
 
 
 def _factorial_raw():
@@ -70,9 +72,13 @@ def _factorial_raw():
     return pd.DataFrame(rows)
 
 
-def test_plot_interactions_has_two_rows_of_three_panels(tmp_path):
-    fig = plots.plot_interactions(_factorial_raw())
-    assert len(fig.axes) == 6
+def test_plot_interactions_has_a_row_per_response_including_rider_wait(tmp_path):
+    raw = _factorial_raw()
+    raw["avg_rider_wait"] = raw["avg_queue_delay"] + 3
+    raw["avg_time_in_queue_all"] = raw["avg_queue_delay"]
+    fig = plots.plot_interactions(raw)
+    assert len(fig.axes) == 9
+    assert any("rider wait" in ax.get_ylabel().lower() for ax in fig.axes)
     fig.savefig(tmp_path / "x.png")
 
 

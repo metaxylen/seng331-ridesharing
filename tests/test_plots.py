@@ -163,9 +163,21 @@ def test_plot_factorial_has_zero_line_and_error_bars(tmp_path):
     zero = [ln for ln in ax.lines if list(ln.get_xdata()) == [0, 0]]
     assert zero, "expected a vertical zero line"
     assert len(ax.containers) >= 1
-    assert [t.get_text() for t in ax.get_yticklabels()] == list(_effects()["effect"])
+    assert [t.get_text() for t in ax.get_yticklabels()] == [
+        "Drivers (30 vs 20)", "Policy (nearest vs random)", "Drivers × Policy"]
     assert "avg_queue_delay" in ax.get_title()
     _save(fig, tmp_path)
+
+
+def test_plot_factorial_error_bars_are_thick_with_caps_and_a_definition_note():
+    fig = plots.plot_factorial(_effects())
+    ax = fig.axes[0]
+    main = ax.containers[-1]
+    assert main.lines[1], "expected caps"
+    assert all(float(c.get_markeredgewidth()) >= 2 for c in main.lines[1])
+    assert all(float(b.get_linewidth()[0]) >= 2.5 for b in main.lines[2])
+    text = " ".join(t.get_text() for t in fig.texts)
+    assert "Yates" in text and "practical" in text
 
 
 def test_plot_factorial_works_without_optional_columns(tmp_path):
