@@ -1,0 +1,33 @@
+# Default owner
+*                          @metaxylen
+
+# Doruk's files (reviewed by Alparslan too)
+src/ridesim/distributions.py   @DorukSanchezz @metaxylen
+src/ridesim/geometry.py        @DorukSanchezz @metaxylen
+src/ridesim/analysis.py        @DorukSanchezz @metaxylen
+tests/test_distributions.py    @DorukSanchezz @metaxylen
+tests/test_geometry.py         @DorukSanchezz @metaxylen
+tests/test_analysis.py         @DorukSanchezz @metaxylen
+notebook/sections/03_input_modeling.md @DorukSanchezz @metaxylen
+notebook/sections/07_*.md      @DorukSanchezz @metaxylen
+notebook/sections/08_*.md      @DorukSanchezz @metaxylen
+team/doruk.md                  @DorukSanchezz @metaxylen
+
+# Yigit's files
+# TODO: Yigit username (replace @metaxylen below once the GitHub name is known)
+src/ridesim/plots.py           @metaxylen
+src/ridesim/animation.py       @metaxylen
+tests/test_plots.py            @metaxylen
+tests/test_animation.py        @metaxylen
+tools/make_figures.py          @metaxylen
+docs/event_graph/              @metaxylen
+team/yigit.md                  @metaxylen
+
+# Alparslan's own files: someone else must review them (rule 7)
+src/ridesim/model.py           @DorukSanchezz
+src/ridesim/stats.py           @DorukSanchezz
+src/ridesim/config.py          @DorukSanchezz
+tools/build_notebook.py        @DorukSanchezz
+tests/test_model.py            @DorukSanchezz
+tests/test_stats.py            @DorukSanchezz
+team/alparslan.md              @DorukSanchezz
