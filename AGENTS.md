@@ -12,7 +12,7 @@ Three people share this repo: Alparslan (lead, reviewer), Doruk, Yiğit. Each us
 | Person | git user.email | GitHub username |
 |---|---|---|
 | Alparslan | alpxylene@gmail.com | metaxylen |
-| Doruk | (pending) | (pending) |
+| Doruk | (pending, set in T0.4D) | DorukSanchezz |
 | Yiğit | (pending) | (pending) |
 
 ## Claiming and updating a task
