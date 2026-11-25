@@ -1,0 +1,106 @@
+{
+  "V1": [
+    {
+      "replication": 0,
+      "n_requests": 956,
+      "n_served": 903,
+      "n_abandoned": 28,
+      "n_in_system_end": 25,
+      "balanced": true
+    },
+    {
+      "replication": 1,
+      "n_requests": 960,
+      "n_served": 890,
+      "n_abandoned": 47,
+      "n_in_system_end": 23,
+      "balanced": true
+    },
+    {
+      "replication": 2,
+      "n_requests": 890,
+      "n_served": 845,
+      "n_abandoned": 18,
+      "n_in_system_end": 27,
+      "balanced": true
+    },
+    {
+      "replication": 3,
+      "n_requests": 931,
+      "n_served": 881,
+      "n_abandoned": 35,
+      "n_in_system_end": 15,
+      "balanced": true
+    },
+    {
+      "replication": 4,
+      "n_requests": 977,
+      "n_served": 906,
+      "n_abandoned": 39,
+      "n_in_system_end": 32,
+      "balanced": true
+    }
+  ],
+  "V2": {
+    "same_replication_identical": true,
+    "other_replication_differs": true,
+    "avg_queue_delay_rep3": 0.1791832991548548,
+    "avg_queue_delay_rep4": 0.2373511801682594
+  },
+  "V3": {
+    "time_points_with_waiting_request": 1354,
+    "violations": 0
+  },
+  "V4": {
+    "inf_patience_abandoned": 0,
+    "inf_patience_avg_queue_delay": 107.07145203269684,
+    "tiny_patience_abandonment_rate": 0.9168831168831169
+  },
+  "V5": {
+    "avg_queue_delay": 0.0,
+    "n_abandoned": 0,
+    "max_Q": 0,
+    "utilization_busy": 0.04736962579591639
+  },
+  "V6": {
+    "policy=random": {
+      "requests_compared": 890,
+      "all_identical": true
+    },
+    "n_drivers=20": {
+      "requests_compared": 890,
+      "all_identical": true
+    },
+    "n_drivers=45,policy=random": {
+      "requests_compared": 890,
+      "all_identical": true
+    }
+  },
+  "V7": {
+    "horizon_min": 5000.0,
+    "lambda_per_min": 2.0272,
+    "avg_L": 26.764722811980935,
+    "lambda_x_time_in_system": 26.802092021997655,
+    "rel_error_L": 0.0013962113592296396,
+    "avg_Q": 0.5096119087899389,
+    "lambda_x_time_in_queue_all": 0.5101707564939362,
+    "rel_error_Q": 0.0010966142948351592
+  },
+  "V8": {
+    "servers": 5,
+    "lambda_per_min": 0.8,
+    "mean_service_min": 5.0,
+    "rho": 0.8,
+    "horizon_min": 20000.0,
+    "erlang_c_wq_min": 2.7705627705627713,
+    "simulated_wq_min": 2.606848184604589,
+    "rel_error": 0.0590907333692815,
+    "per_replication": [
+      2.910118806259793,
+      2.6186885975127043,
+      2.7948571213480755,
+      2.381536521333317,
+      2.329039876569055
+    ]
+  }
+}
