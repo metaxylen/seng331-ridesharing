@@ -18,7 +18,7 @@ from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
-from pptx.util import Emu, Inches, Pt
+from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "results"
@@ -480,7 +480,7 @@ add_text(s, MX + 0.3, 5.45, SW - 2 * MX - 0.6, 1.3,
          size=20, anchor=MSO_ANCHOR.MIDDLE)
 
 # ================================================================ 12. Policy comparison
-g = lambda col, pol: sweep(30, pol, col)  # noqa: E731
+g = lambda col, pol: sweep(30, pol, col)
 s = new_slide("Dispatch policy: nearest vs. random", "Doruk", (
     "These bars compare the two policies at the four design points. "
     "The nearest policy is never worse than random. "
@@ -491,10 +491,10 @@ s = new_slide("Dispatch policy: nearest vs. random", "Doruk", (
 add_picture_fit(s, FIG / "policy_comparison.png", MX, 1.5, SW - 2 * MX, 4.5)
 add_text(s, MX, 6.15, SW - 2 * MX, 0.7,
          [("At 30 drivers, base demand: ", True),
-          (f"rider wait {g('avg_rider_wait_mean', 'random'):.2f} → {g('avg_rider_wait_mean', 'nearest'):.2f} min, "
+          ((f"rider wait {g('avg_rider_wait_mean', 'random'):.2f} → {g('avg_rider_wait_mean', 'nearest'):.2f} min, "
            f"abandonment {g('abandonment_rate_mean', 'random'):.1%} → {g('abandonment_rate_mean', 'nearest'):.1%}, "
            f"queue delay {g('avg_queue_delay_mean', 'random'):.2f} → {g('avg_queue_delay_mean', 'nearest'):.2f} min "
-           "(random → nearest).", False)], size=18)
+           "(random → nearest)."), False)], size=18)
 
 # ================================================================ 13. Animation
 gif = Image.open(FIG / "animation_base.gif")
@@ -515,8 +515,8 @@ add_bullets(s, 6.6, 1.7, 6.1, 3.2, [
 ], size=20, gap=12)
 add_card(s, 6.6, 4.3, 6.1, 1.6, fill=ACCENT)
 add_text(s, 6.9, 4.3, 5.5, 1.6,
-         [("Live demo in the notebook", True), (" (section 9). It replays the event log of replication 0; "
-                                                "backup: figures/animation_base.gif", False)],
+         [("Live demo in the notebook", True), ((" (section 9). It replays the event log of replication 0; "
+                                                 "backup: figures/animation_base.gif"), False)],
          size=18, color=WHITE, anchor=MSO_ANCHOR.MIDDLE)
 
 # ================================================================ 14. Conclusions
@@ -530,8 +530,8 @@ s = new_slide("Conclusions", "Alparslan", (
 add_bullets(s, MX, 1.6, SW - 2 * MX, 5.2, [
     ("Model is checked: ", f"all V1 to V8 pass; Little's law {v7['rel_error_L']:.2%} off, Erlang-C {v8['rel_error']:.1%} off"),
     ("Base case is busy but stable: ",
-     f"utilization {ADJ['utilization_busy']['mean']:.0%}, rider wait {ADJ['avg_rider_wait']['mean']:.1f} min, "
-     f"queue delay {q['mean']:.2f} ± {q['half_width']:.3f} min, {ADJ['abandonment_rate']['mean']:.1%} abandon"),
+     (f"utilization {ADJ['utilization_busy']['mean']:.0%}, rider wait {ADJ['avg_rider_wait']['mean']:.1f} min, "
+     f"queue delay {q['mean']:.2f} ± {q['half_width']:.3f} min, {ADJ['abandonment_rate']['mean']:.1%} abandon")),
     ("How many drivers? ", "30 with nearest dispatch, 35 with random; 30 are not enough at demand ×1.2"),
     ("Which policy? ", f"nearest: never worse, rider wait {abs(p_w):.2f} min shorter on average"),
     ("Limits: ", "unit-square city, constant demand, assumed (not fitted) distributions"),
