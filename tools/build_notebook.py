@@ -20,10 +20,12 @@ it readable without the repository.
 
 from __future__ import annotations
 
+import argparse
 import ast
 import base64
 import mimetypes
 import re
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -161,7 +163,27 @@ def build(ctx: dict):
     return nb
 
 
-def main() -> None:
+def refresh_pytest_output(root: Path = ROOT) -> bool:
+    """Run ``pytest -q`` and save its output to results/pytest_output.txt (shown by the notebook).
+
+    Returns True when every test passed. The notebook never runs the tests itself: it prints this file.
+    """
+    proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], cwd=root, check=False,
+                          capture_output=True, text=True)
+    text = proc.stdout.strip() or proc.stderr.strip()
+    (root / "results" / "pytest_output.txt").write_text(text + "\n")
+    return proc.returncode == 0
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-tests", action="store_true", help="do not run pytest (keep results/pytest_output.txt)")
+    args = parser.parse_args(argv)
+    if not args.no_tests:
+        print("running pytest to refresh results/pytest_output.txt ...", flush=True)
+        if not refresh_pytest_output():
+            raise SystemExit("pytest failed: fix the tests before building the notebook "
+                             "(see results/pytest_output.txt)")
     ctx = report_context.load_context(ROOT / "results")
     nb = build(ctx)
     nbformat.validate(nb)

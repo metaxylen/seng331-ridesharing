@@ -93,3 +93,49 @@ def test_sanity_review_fills_every_row_of_the_8_3_table_from_results():
     assert len(rows) == 5
     assert all(len(r.split("|")) == 6 for r in rows)          # check, expected, observed, verdict
     assert "{{" not in text and "TODO" not in text
+
+
+# ---- review fixes: text equals what the cells print, no Styler, no run-time argument ---------------
+
+
+def test_numbers_quoted_for_the_input_cells_equal_what_those_cells_print():
+    import contextlib
+    import io
+    import math
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    ctx = rc.load_context(ROOT / "results")["cell"]
+    source = (ROOT / "notebook" / "cells" / "03_input.py").read_text()
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        exec(source, {"math": math, "np": np, "plt": plt, "display": lambda fig: None})  # noqa: S102
+    printed = out.getvalue()
+    for key, fmt in (("sigma", ".4f"), ("mu", ".4f"), ("trip_mean", ".3f"), ("trip_sd", ".3f"),
+                     ("pickup_min", ".2f"), ("pickup_max", ".2f"), ("pickup_mean", ".3f"),
+                     ("pickup_analytic", ".3f")):
+        assert format(ctx[key], fmt) in printed, key
+    plt.close("all")
+
+
+def test_notebook_has_no_styler_no_run_time_argument_and_no_unfilled_placeholder():
+    nb = bn.build(rc.load_context(ROOT / "results"))
+    text = "\n".join(c.source for c in nb.cells)
+    assert ".style" not in "\n".join(c.source for c in nb.cells if c.cell_type == "code"
+                                     and "RUN_EXPERIMENTS or not" not in c.source and "def " not in c.source[:5])
+    assert "for run time" not in text.lower()
+    assert "{{" not in text
+    assert "to_html" not in "\n".join(c.source for c in nb.cells if c.cell_type == "code"
+                                      and "animation_base" in c.source)
+
+
+def test_differences_of_rates_are_quoted_in_percentage_points():
+    ctx = rc.load_context(ROOT / "results")
+    pp = ctx["D"]["pp"]["abandonment_rate"]["demand_scale"]
+    assert pp == pytest.approx(100.0 * ctx["eff"]["abandonment_rate"]["demand_scale"]["mean"])
+    text = (ROOT / "notebook" / "sections" / "08_experiments.md").read_text()
+    assert "demand_scale.mean:+.1%" not in text and "n_drivers.mean:+.1%" not in text

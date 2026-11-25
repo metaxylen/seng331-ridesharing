@@ -89,6 +89,37 @@ def run_replications(cfg, n: int, start: int = 0) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def factorial_points(base, factors: dict[str, tuple]) -> list[tuple[int, dict, object]]:
+    """The 2^k design points as ``(design_point, levels, config)``.
+
+    ``design_point`` runs 0 .. 2^k - 1; the first factor varies slowest, low level first.
+    """
+    names = list(factors)
+    points = []
+    for dp, combo in enumerate(itertools.product(*(factors[f] for f in names))):
+        levels = dict(zip(names, combo))
+        points.append((dp, levels, dataclasses.replace(base, **levels)))
+    return points
+
+
+def stack_factorial(frames: dict, factors: dict[str, tuple], base) -> pd.DataFrame:
+    """Stack per-design-point replication frames (keys = design point) into one design table.
+
+    Adds one column per factor (raw level) and ``design_point``; stores the (low, high) pairs in
+    ``df.attrs["factor_levels"]`` so ``factorial_effects`` knows which level is "+".
+    """
+    out = []
+    for dp, levels, _ in factorial_points(base, factors):
+        df = frames[dp].copy()
+        for name, value in levels.items():
+            df[name] = value
+        df["design_point"] = dp
+        out.append(df)
+    result = pd.concat(out, ignore_index=True)
+    result.attrs["factor_levels"] = {f: tuple(v) for f, v in factors.items()}
+    return result
+
+
 def factorial_design(base, factors: dict[str, tuple], n: int) -> pd.DataFrame:
     """Run every 2^k combination of ``factors`` with the same replication ids (CRN).
 
@@ -98,19 +129,9 @@ def factorial_design(base, factors: dict[str, tuple], n: int) -> pd.DataFrame:
     factor varies slowest, low level first). The (low, high) pairs are stored in
     ``df.attrs["factor_levels"]`` so ``factorial_effects`` knows which level is "+".
     """
-    names = list(factors)
-    frames = []
-    for dp, combo in enumerate(itertools.product(*(factors[f] for f in names))):
-        levels = dict(zip(names, combo))
-        cfg = dataclasses.replace(base, **levels)
-        df = run_replications(cfg, n, start=0)  # same ids for every point: CRN
-        for name, value in levels.items():
-            df[name] = value
-        df["design_point"] = dp
-        frames.append(df)
-    out = pd.concat(frames, ignore_index=True)
-    out.attrs["factor_levels"] = {f: tuple(factors[f]) for f in names}
-    return out
+    frames = {dp: run_replications(cfg, n, start=0)  # same ids for every point: CRN
+              for dp, _, cfg in factorial_points(base, factors)}
+    return stack_factorial(frames, factors, base)
 
 
 def _signs(df: pd.DataFrame, factor: str) -> np.ndarray:
@@ -133,10 +154,18 @@ def factorial_effects(
 ) -> pd.DataFrame:
     """Main effects and all two-factor interactions of a 2^k design, with t intervals.
 
-    For each replication r (column ``replication``) the effect of a term is
-    ``mean(response where sign = +1) - mean(response where sign = -1)``, where the
-    sign is the +/-1 coding of the factor (or the product of two codings for an
-    interaction). A t interval over the replications is built for each term.
+    Definitions (Yates convention). For each replication r (column ``replication``):
+
+    * main effect of A = mean(response at A high) - mean(response at A low);
+    * two-factor interaction A:B = half the difference of the conditional effects of A,
+      ``((y++ - y-+) - (y+- - y--)) / 2``. This equals
+      ``mean(response where sign_A * sign_B = +1) - mean(response where sign_A * sign_B = -1)``,
+      which is how it is computed (the sign is the +/-1 coding of the factor, or the product of
+      two codings for an interaction).
+
+    A t interval over the replications is built for each term. The Bonferroni intervals are
+    per response: with k factors there are m = k + k(k-1)/2 terms (6 for k = 3) and each term
+    uses level ``1 - (1 - level) / m``.
 
     Returns one row per term: ``effect`` (term name, e.g. ``"n_drivers"`` or
     ``"n_drivers:policy"``), ``response``, ``mean`` (average effect over
@@ -181,3 +210,88 @@ def factorial_effects(
             }
         )
     return pd.DataFrame(rows)
+
+
+def sequential_replications(
+    cfgs: dict,
+    measure: str,
+    beta: float,
+    n0: int = 10,
+    level: float = 0.95,
+    n_cap: int = 2000,
+    runner=None,
+) -> dict:
+    """Sequential procedure for the number of replications (Law, 5th ed., section 9.4.1).
+
+    Every configuration in ``cfgs`` (name -> config) starts with ``n0`` replications (ids 0..n0-1).
+    Then, repeatedly:
+
+    1. compute the 95% half-width of ``measure`` and Law's estimate
+       n*(beta) = min { i >= n : t_{i-1} * sqrt(S^2(n) / i) <= beta } from *all* replications so far
+       (so S^2 is re-estimated at every step; a pilot of 10 usually underestimates it);
+    2. stop if every configuration has half-width <= ``beta`` (or ``n_cap`` is reached);
+    3. otherwise run replications up to the largest n* of the unmet configurations.
+
+    All configurations always hold the same replication ids 0..n-1 (a common n; with common random
+    numbers this keeps paired comparisons valid). ``runner(cfg, n, start)`` returns a DataFrame with
+    one row per replication (default: ``run_replications``).
+
+    Returns ``{"frames": {name: DataFrame}, "n": common n, "met": {name: bool},
+    "history": DataFrame}``. The history has one row per iteration and configuration
+    (``iteration, point, n, mean, half_width, n_star, met``).
+    """
+    runner = runner or run_replications
+    frames = {name: runner(cfg, n0, 0) for name, cfg in cfgs.items()}
+    n = n0
+    rows: list[dict] = []
+    iteration = 0
+    while True:
+        unmet_stars = []
+        met = {}
+        for name, frame in frames.items():
+            ci = confidence_interval(frame[measure], level)
+            n_star = required_replications(frame[measure], beta, level, n_max=n_cap)
+            met[name] = bool(ci["half_width"] <= beta)
+            rows.append({"iteration": iteration, "point": name, "n": n, "mean": ci["mean"],
+                         "half_width": ci["half_width"], "n_star": n_star, "met": met[name]})
+            if not met[name]:
+                unmet_stars.append(n_star)
+        if not unmet_stars or n >= n_cap:
+            break
+        target = min(max(n + 1, max(unmet_stars)), n_cap)
+        for name, cfg in cfgs.items():
+            extra = runner(cfg, target - n, n)
+            frames[name] = pd.concat([frames[name], extra], ignore_index=True)
+        n = target
+        iteration += 1
+    return {"frames": frames, "n": n, "met": met, "history": pd.DataFrame(rows)}
+
+
+def binned_averages(trace, t_end: float, width: float) -> np.ndarray:
+    """Time-weighted average of a step trace ``[(time, value), ...]`` in consecutive bins of ``width``."""
+    edges = np.arange(0.0, t_end + 1e-9, width)
+    times = [float(t) for t, _ in trace] + [float(t_end)]
+    values = [float(v) for _, v in trace]
+    out = np.zeros(len(edges) - 1)
+    for k, value in enumerate(values):
+        lo, hi = times[k], min(times[k + 1], t_end)
+        if hi <= lo:
+            continue
+        first, last = int(lo // width), min(int(np.ceil(hi / width)) - 1, len(out) - 1)
+        for b in range(first, last + 1):
+            out[b] += value * (min(hi, edges[b + 1]) - max(lo, edges[b]))
+    return out / width
+
+
+def welch_moving_average(curves: np.ndarray, w: int) -> np.ndarray:
+    """Welch's moving average of the across-replication mean of ``curves`` (replications x bins).
+
+    For bin i < w the window is the symmetric one of half-width i (it shrinks at the start); otherwise
+    bins i - w .. i + w are averaged. Bins that would need data beyond the end are not returned.
+    """
+    mean = np.asarray(curves, dtype=float).mean(axis=0)
+    out = []
+    for i in range(len(mean) - w):
+        half = min(i, w)
+        out.append(mean[i - half: i + half + 1].mean())
+    return np.array(out)

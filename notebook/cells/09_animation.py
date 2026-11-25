@@ -2,7 +2,7 @@
 import dataclasses
 from types import SimpleNamespace
 
-from ridesim.animation import animate, to_html
+from ridesim.animation import animate
 from ridesim.config import SimConfig
 from ridesim.model import run_replication
 
@@ -10,12 +10,10 @@ from ridesim.model import run_replication
 logged = run_replication(dataclasses.replace(SimConfig(), record_events=True), 0)
 first_hour = SimpleNamespace(events=[e for e in logged.events if e["t"] <= 60.0])
 Path("figures").mkdir(exist_ok=True)
-anim = animate(first_hour, fps=20, minutes_per_frame=0.5, out_gif="figures/animation_base.gif")
-print(f"{len(logged.events)} events logged in 480 min; the animation shows the first 60 minutes")
-display(Image(filename="figures/animation_base.gif"))
-
-# %%
-# The same animation as an HTML player (play, pause and step through the frames); one frame per
-# simulated minute keeps the notebook small.
-player = animate(first_hour, fps=10, minutes_per_frame=1.0)
-display(HTML(to_html(player)))
+gif_path = Path("figures/animation_base.gif")
+animate(first_hour, fps=20, minutes_per_frame=0.75, out_gif=str(gif_path))
+plt.close("all")   # animate() leaves its figure open; close it so only the GIF is shown
+print(f"{len(logged.events)} events logged in 480 min; the animation shows the first 60 minutes "
+      f"({gif_path.stat().st_size / 1e6:.1f} MB GIF, embedded once)")
+# One embedded copy only: the GIF bytes as an image output (it plays in the notebook and in the HTML export).
+display(Image(data=gif_path.read_bytes(), format="gif"))

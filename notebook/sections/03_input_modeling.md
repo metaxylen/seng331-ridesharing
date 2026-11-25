@@ -21,7 +21,7 @@ The course gives only the mean (about 10 min). We add a standard deviation of 4 
 
 σ² = ln(1 + (sd / mean)²), μ = ln(mean) − σ² / 2.
 
-With mean 10 and sd 4 this gives σ = {{S.input_model.sigma:.4f}} and μ = {{S.input_model.mu:.4f}}. The model's own random stream, sampled {{S.input_model.n_trips}} times, gives a mean of {{S.input_model.trip_mean_sample:.3f}} min and a standard deviation of {{S.input_model.trip_sd_sample:.3f}} min, so the conversion is right. The cell below repeats the check with a separate generator.
+With mean 10 and sd 4 this gives σ = {{cell.sigma:.4f}} and μ = {{cell.mu:.4f}}. The cell below samples {{cell.n_trips}} trip times with NumPy's `lognormal` and prints a mean of {{cell.trip_mean:.3f}} min and a standard deviation of {{cell.trip_sd:.3f}} min (targets 10 and 4), so the conversion is right. (The model's own random stream, sampled the same number of times, gives {{S.input_model.trip_mean_sample:.3f}} min and {{S.input_model.trip_sd_sample:.3f}} min, recorded by `tools/run_experiments.py`.)
 
 <!-- cells: 03_input -->
 
@@ -29,7 +29,7 @@ With mean 10 and sd 4 this gives σ = {{S.input_model.sigma:.4f}} and μ = {{S.i
 
 The course says the pickup travel time is "uniform(2, 8) minutes (approximate distance)". If the pickup time were a plain random number, a driver's position would mean nothing and the two dispatch policies, "nearest free driver" and "random free driver", would be the same policy. The project asks us to compare them, so the model needs positions.
 
-We put the city zone in the unit square and map the distance linearly onto the course range: pickup time = 2 + 6 · d / √2, where √2 is the longest possible distance in the square. The pickup time therefore always lies between 2 and 8 min, as in the course description. For a random driver the distribution is not flat: short distances are more likely than long ones, so the mean is {{S.input_model.pickup_mean_sample:.3f}} min in {{S.input_model.n_pickups}} samples (analytic value {{S.input_model.pickup_mean_analytic:.3f}} min), lower than the {{S.input_model.pickup_mean_literal:.1f}} min of a literal uniform(2, 8). We state this difference openly and keep the literal model as a switch (`pickup_mode="uniform"`, D-4): section 8 repeats the base case with it.
+We put the city zone in the unit square and map the distance linearly onto the course range: pickup time = 2 + 6 · d / √2, where √2 is the longest possible distance in the square. The pickup time therefore always lies between 2 and 8 min, as in the course description. For a random driver the distribution is not flat: short distances are more likely than long ones. The second cell below samples {{cell.n_pickups}} pairs of random points and prints pickup times between {{cell.pickup_min:.2f}} and {{cell.pickup_max:.2f}} min with a mean of {{cell.pickup_mean:.3f}} min (analytic value {{cell.pickup_analytic:.3f}} min), lower than the {{S.input_model.pickup_mean_literal:.1f}} min of a literal uniform(2, 8). We state this difference openly and keep the literal model as a switch (`pickup_mode="uniform"`, D-4): section 8 repeats the base case with it.
 
 ### 3.4 Random streams
 

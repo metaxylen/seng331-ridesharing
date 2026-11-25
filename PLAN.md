@@ -60,7 +60,7 @@ Allowed status values (exact spelling, so agents can parse them):
 | T1.1 | Write interface stubs in `src/ridesim/` exactly as in section 6 (signatures, dataclasses, `NotImplementedError` bodies) + `config.py` complete | A | T0.3 | Nov 27 | - | DONE (Alparslan, 2026-11-25, PR #2) |
 | T1.2 | Event graph v1: `docs/event_graph/event_graph.drawio` + exported `event_graph.png` + `event_graph.dot` (Graphviz) | Y | T0.4Y | Nov 29 | R1 | DONE (Alparslan, 2026-11-25, PR #1) |
 | T1.3 | Review event graph against section 5 and the model; request fixes | A | T1.2 | Nov 30 | R1 | DONE (Alparslan, 2026-11-25, PR #1) |
-| T1.4 | Input modeling write-up `notebook/sections/03_input_modeling.md` (parameter table, lognormal conversion, geometry calibration) | D | T2.1, T2.2 | Dec 2 | R2 | TODO |
+| T1.4 | Input modeling write-up `notebook/sections/03_input_modeling.md` (parameter table, lognormal conversion, geometry calibration) | D | T2.1, T2.2 | Dec 2 | R2 | DONE (Alparslan, 2026-11-25, PR #4) |
 | T2.1 | `distributions.py`: `InputStreams`, `lognormal_params` + tests | D | T1.1 | Nov 30 | R2 | DONE (Alparslan, 2026-11-25, PR #2) |
 | T2.2 | `geometry.py`: distance, pickup time, nearest/random selection + tests | D | T1.1 | Dec 1 | R2, R16 | DONE (Alparslan, 2026-11-25, PR #2) |
 | T2.3 | `model.py`: SimPy model (arrivals, patience/abandonment, dispatcher, driver service, traces, event log) | A | T1.1, T2.1(stub), T2.2(stub) | Dec 4 | R2, R15 | DONE (Alparslan, 2026-11-25, PR #2) |
@@ -70,15 +70,15 @@ Allowed status values (exact spelling, so agents can parse them):
 | T3.1 | `analysis.py`: `confidence_interval`, `required_replications` + tests against hand-computed values | D | T1.1 | Dec 3 | R12, R13 | DONE (Alparslan, 2026-11-25, PR #3) |
 | T3.2 | `analysis.py`: `run_replications` (DataFrame, CSV export) | D | T2.3, T2.4, T3.1 | Dec 6 | R12 | DONE (Alparslan, 2026-11-25, PR #3) |
 | T3.3 | `analysis.py`: `factorial_design`, `factorial_effects` + tests | D | T3.1 | Dec 6 | R14, R16 | DONE (Alparslan, 2026-11-25, PR #3) |
-| T3.4 | Pilot study: n0 = 10 replications, choose β, compute n*, rerun, adjusted CIs; save `results/pilot_*.csv` | D | T3.2, T2.5 | Dec 8 | R12, R13 | TODO |
-| T3.5 | Experiments: 2^3 full factorial with CRN, fleet-size sweep 15-40, patience sensitivity; save `results/exp_*.csv` | D | T3.3, T3.4 | Dec 10 | R14, R16 | TODO |
-| T3.6 | Review all numbers (sanity table in section 8.3), sign off results | A | T3.5 | Dec 11 | R14 | TODO |
-| T4.1 | `animation.py`: event-log replay animation (Matplotlib), GIF + inline HTML | Y | T1.1, T2.3(stub) | Dec 10 | R17 | IN PROGRESS (Alparslan, 2026-11-25) |
-| T4.2 | `tools/make_figures.py`: regenerate every figure into `figures/` from `results/` | Y | T2.6, T3.5 | Dec 11 | R10, R11, R14 | TODO |
-| T5.1A | Notebook text: sections 04, 05, 06 (implementation, V&V, single run) | A | T2.5 | Dec 12 | R3 | TODO |
-| T5.1D | Notebook text: sections 07, 08 (replications/CI, experiments and interpretation) | D | T3.6, T4.2 | Dec 12 | R3, R14 | TODO |
-| T5.1Y | Notebook text: sections 00, 01, 02, 09, 10, 11 (title, problem, event graph, animation, conclusions, references) | Y | T1.3, T4.1, T3.6 | Dec 12 | R3 | TODO |
-| T5.2 | `tools/build_notebook.py`: assemble `SENG331_RideSharing.ipynb` from section files + module source | A | T1.1 | Dec 9 | R3 | TODO |
+| T3.4 | Pilot study: n0 = 10 replications, choose β, compute n*, rerun, adjusted CIs; save `results/pilot_*.csv` | D | T3.2, T2.5 | Dec 8 | R12, R13 | DONE (Alparslan, 2026-11-25, PR #4) |
+| T3.5 | Experiments: 2^3 full factorial with CRN, fleet-size sweep 15-40, patience sensitivity; save `results/exp_*.csv` | D | T3.3, T3.4 | Dec 10 | R14, R16 | DONE (Alparslan, 2026-11-25, PR #4) |
+| T3.6 | Review all numbers (sanity table in section 8.3), sign off results | A | T3.5 | Dec 11 | R14 | IN PROGRESS (Alparslan, 2026-11-25) |
+| T4.1 | `animation.py`: event-log replay animation (Matplotlib), GIF + inline HTML | Y | T1.1, T2.3(stub) | Dec 10 | R17 | DONE (Alparslan, 2026-11-25, PR #4) |
+| T4.2 | `tools/make_figures.py`: regenerate every figure into `figures/` from `results/` | Y | T2.6, T3.5 | Dec 11 | R10, R11, R14 | DONE (Alparslan, 2026-11-25, PR #4) |
+| T5.1A | Notebook text: sections 04, 05, 06 (implementation, V&V, single run) | A | T2.5 | Dec 12 | R3 | DONE (Alparslan, 2026-11-25, PR #4) |
+| T5.1D | Notebook text: sections 07, 08 (replications/CI, experiments and interpretation) | D | T3.6, T4.2 | Dec 12 | R3, R14 | DONE (Alparslan, 2026-11-25, PR #4) |
+| T5.1Y | Notebook text: sections 00, 01, 02, 09, 10, 11 (title, problem, event graph, animation, conclusions, references) | Y | T1.3, T4.1, T3.6 | Dec 12 | R3 | DONE (Alparslan, 2026-11-25, PR #1, PR #4) |
+| T5.2 | `tools/build_notebook.py`: assemble `SENG331_RideSharing.ipynb` from section files + module source | A | T1.1 | Dec 9 | R3 | DONE (Alparslan, 2026-11-25, PR #4) |
 | T5.3 | **Code freeze** (Dec 13) + fresh-clone execution check: `jupyter nbconvert --execute` runs top to bottom with no error | A | T5.1A, T5.1D, T5.1Y, T5.2, T4.1, T4.2, T3.6 | Dec 14 | R3 | TODO |
 | T5.4 | Proofreading pass of the generated notebook (language, figure captions, units, every R-item visible); text fixes go into the section `.md` files | Y | T5.3 | Dec 15 (noon) | R3 | TODO |
 | T5.5 | Final rebuild + execute from a fresh clone after proofreading, export HTML, tag `v1.0-rc` | A | T5.4 | Dec 15 | R3 | TODO |
@@ -161,9 +161,9 @@ Each decision has an ID so the notebook and slides can cite it. Changing one nee
 | D-10 | One queue (the waiting list) and one service point (the driver fleet, N parallel servers). B(t) = number of busy drivers (pickup or trip). Utilization = time-average B(t) / N. Also report "trip-only" utilization (with a rider on board), since the PDF says "busy with trips". Pickup and trip are phases of the same server, not separate service points | Course asks utilization per service point; we report both definitions and say which is which |
 | D-11 | Terminating simulation of one 8-hour shift (480 min). Starts empty with all drivers free. Requests still in the system at 480 min are excluded from per-request averages but counted in time averages and in a "still in system" column | Clear start/end, no warm-up debate. Optional extra: Welch plot for a steady-state variant |
 | D-12 | Six independent random streams per replication (interarrival, trip, pickup-uniform, patience, locations, random-policy choice), created by `SeedSequence([seed, replication]).spawn(6)`. **Every per-request attribute (interarrival, origin, destination, trip time, patience, uniform pickup time) is drawn at the request's arrival and stored in its record**, even if it is never used (a rider who is served immediately still gets a patience value). Only the random-policy driver choice is drawn at assignment | Common random numbers: two policies and two fleet sizes see exactly the same riders, so differences come from the system, not from luck. Drawing at assignment time would hand different values to different riders across configurations |
-| D-13 | Confidence level 95%, Student t intervals. β is an **absolute** half-width in minutes for the average queue delay, chosen after the pilot in T3.4 (for example 0.05 min) and written in `docs/decisions.md` | Course lets us pick the level; the n*(β) formula in T3.1 is the absolute-error version |
+| D-13 | Confidence level 95%, Student t intervals. β is an **absolute** half-width in minutes for the headline delay (D-15), about 10% of its pilot mean, chosen after the pilot in T3.4. Replications are added sequentially (re-estimate S² and extend until the half-width ≤ β) because the pilot variance can underestimate S² and written in `docs/decisions.md` | Course lets us pick the level; the n*(β) formula in T3.1 is the absolute-error version |
 | D-14 | Factor design: 2^3 full factorial, drivers {20, 30} × policy {random, nearest} × demand {0.8, 1.2}, same n replications per design point, CRN | Exactly the PDF factors; factorial gives main effects and interactions |
-| D-15 | Headline "delay in queue" for R5 and R12 is `avg_queue_delay` (served riders, zero delays included). CIs are also reported for `avg_time_in_queue_all` and `avg_rider_wait` | One clear headline number; the other two show the effect of abandonment |
+| D-15 | Headline "delay in queue" for R5 and R12 is `avg_time_in_queue_all` (Law's d(n): every rider who entered the system, zero delays included, abandoners counted with their time until abandonment). `avg_queue_delay` (served riders only) and `avg_rider_wait` get CIs as secondary metrics | Matches the textbook definition of average delay in queue; the served-only average is biased low because it drops the riders who waited longest (changed 2026-11-25 after the independent review) |
 
 **Sanity expectation** (to catch bugs, not a result). Numbers from the independent reviewer's prototype (SimPy, 20 replications per setting, 2026-11-25). Our model must land near them:
 
