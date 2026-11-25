@@ -66,14 +66,14 @@ Allowed status values (exact spelling, so agents can parse them):
 | T2.3 | `model.py`: SimPy model (arrivals, patience/abandonment, dispatcher, driver service, traces, event log) | A | T1.1, T2.1(stub), T2.2(stub) | Dec 4 | R2, R15 | DONE (Alparslan, 2026-11-25, PR #2) |
 | T2.4 | `stats.py`: time-weighted averages + `summarize()` + tests | A | T1.1 | Dec 3 | R5-R9, R15 | DONE (Alparslan, 2026-11-25, PR #2) |
 | T2.5 | Verification and validation tests V1-V8 (section 8), including an `erlang_c()` helper in `tests/` for V8 | A | T2.3, T2.4 | Dec 6 | R2 | DONE (Alparslan, 2026-11-25, PR #2) |
-| T2.6 | `plots.py`: Q(t), B(t), L(t) step plots, histograms, CI plot, factorial plots + smoke tests (synthetic data only; real data comes in T4.2) | Y | T1.1 | Dec 4 | R10, R11 | TODO |
-| T3.1 | `analysis.py`: `confidence_interval`, `required_replications` + tests against hand-computed values | D | T1.1 | Dec 3 | R12, R13 | TODO |
-| T3.2 | `analysis.py`: `run_replications` (DataFrame, CSV export) | D | T2.3, T2.4, T3.1 | Dec 6 | R12 | TODO |
-| T3.3 | `analysis.py`: `factorial_design`, `factorial_effects` + tests | D | T3.1 | Dec 6 | R14, R16 | TODO |
+| T2.6 | `plots.py`: Q(t), B(t), L(t) step plots, histograms, CI plot, factorial plots + smoke tests (synthetic data only; real data comes in T4.2) | Y | T1.1 | Dec 4 | R10, R11 | DONE (Alparslan, 2026-11-25, PR #3) |
+| T3.1 | `analysis.py`: `confidence_interval`, `required_replications` + tests against hand-computed values | D | T1.1 | Dec 3 | R12, R13 | DONE (Alparslan, 2026-11-25, PR #3) |
+| T3.2 | `analysis.py`: `run_replications` (DataFrame, CSV export) | D | T2.3, T2.4, T3.1 | Dec 6 | R12 | DONE (Alparslan, 2026-11-25, PR #3) |
+| T3.3 | `analysis.py`: `factorial_design`, `factorial_effects` + tests | D | T3.1 | Dec 6 | R14, R16 | DONE (Alparslan, 2026-11-25, PR #3) |
 | T3.4 | Pilot study: n0 = 10 replications, choose β, compute n*, rerun, adjusted CIs; save `results/pilot_*.csv` | D | T3.2, T2.5 | Dec 8 | R12, R13 | TODO |
 | T3.5 | Experiments: 2^3 full factorial with CRN, fleet-size sweep 15-40, patience sensitivity; save `results/exp_*.csv` | D | T3.3, T3.4 | Dec 10 | R14, R16 | TODO |
 | T3.6 | Review all numbers (sanity table in section 8.3), sign off results | A | T3.5 | Dec 11 | R14 | TODO |
-| T4.1 | `animation.py`: event-log replay animation (Matplotlib), GIF + inline HTML | Y | T1.1, T2.3(stub) | Dec 10 | R17 | TODO |
+| T4.1 | `animation.py`: event-log replay animation (Matplotlib), GIF + inline HTML | Y | T1.1, T2.3(stub) | Dec 10 | R17 | IN PROGRESS (Alparslan, 2026-11-25) |
 | T4.2 | `tools/make_figures.py`: regenerate every figure into `figures/` from `results/` | Y | T2.6, T3.5 | Dec 11 | R10, R11, R14 | TODO |
 | T5.1A | Notebook text: sections 04, 05, 06 (implementation, V&V, single run) | A | T2.5 | Dec 12 | R3 | TODO |
 | T5.1D | Notebook text: sections 07, 08 (replications/CI, experiments and interpretation) | D | T3.6, T4.2 | Dec 12 | R3, R14 | TODO |
