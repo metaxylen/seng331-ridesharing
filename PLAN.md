@@ -52,7 +52,7 @@ Allowed status values (exact spelling, so agents can parse them):
 | ID | Task | Owner | Depends on | Due | Covers | Status |
 |---|---|---|---|---|---|---|
 | T0.1 | Send group + project title e-mail to both RAs, instructor in CC; ask to confirm the 2026 dates and the submission channel | A | - | Nov 26 | R18 | TODO |
-| T0.2 | Create private GitHub repo, add D and Y, push this scaffold | A | - | Nov 26 | - | TODO |
+| T0.2 | Create private GitHub repo, add D and Y, push this scaffold | A | - | Nov 26 | - | IN PROGRESS (Alparslan, 2026-11-25) |
 | T0.3 | Repo scaffold: `requirements.txt`, `pytest.ini`, `.gitignore`, CI workflow, `CODEOWNERS`, PR template, `nbstripout` | A | T0.2 | Nov 26 | - | TODO |
 | T0.4A | Alparslan local setup check (clone, venv, `pytest` green, git identity, agent reads `AGENTS.md`) | A | T0.3 | Nov 27 | - | TODO |
 | T0.4D | Doruk local setup check (same steps) | D | T0.3 | Nov 27 | - | TODO |
@@ -316,7 +316,7 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
 
 ### Phase 0: Setup (Nov 25-27)
 - **T0.1 e-mail** to Emine Yıldırım and Mehmet Emin Çetinkaya, instructor in CC: group members, project title "Project 9: Ride-Sharing Dispatch in a City Zone", and two questions: (1) is the delivery 16 Dec 2026 and are the demos 21-22 / 28-29 Dec 2026, (2) how do we submit (e-mail, LMS, link). Paste the reply into `docs/decisions.md`.
-- **T0.2 repo:** name `seng331-ridesharing`, private, collaborators D and Y with write access. Keep branch protection off for `main` so status-only pushes work (rule 9); the PR rule is enforced by the team rules, `CODEOWNERS` and CI. Tradeoff: GitHub cannot stop a direct code push without also blocking status pushes, so Alparslan checks `git log --first-parent main` weekly for code commits that skipped a PR.
+- **T0.2 repo:** https://github.com/metaxylen/seng331-ridesharing (created 2026-11-25, private, plan pushed). Remaining: invite D and Y once their GitHub usernames are known (`gh api -X PUT repos/metaxylen/seng331-ridesharing/collaborators/<username> -f permission=push`). Name `seng331-ridesharing`, private, collaborators D and Y with write access. Keep branch protection off for `main` so status-only pushes work (rule 9); the PR rule is enforced by the team rules, `CODEOWNERS` and CI. Tradeoff: GitHub cannot stop a direct code push without also blocking status pushes, so Alparslan checks `git log --first-parent main` weekly for code commits that skipped a PR.
 - **T0.3 scaffold:**
   - `requirements.txt`: `simpy==4.1.2`, `numpy`, `scipy`, `pandas`, `matplotlib`, `pillow`, `jupyter`, `nbformat`, `nbconvert`.
   - `requirements-dev.txt`: `-r requirements.txt`, `pytest`, `ruff`, `nbstripout`.
