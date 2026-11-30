@@ -23,7 +23,7 @@ Claude Code runs steps 1-2 automatically through `.claude/settings.json` (Sessio
 |---|---|---|---|
 | Alparslan | Alparslan | alpxylene@gmail.com | metaxylen |
 | Doruk | Doruk | (pending, set in T0.4D) | DorukSanchezz |
-| Yiğit Burak | Yiğit Burak | (pending, set in T0.4Y) | yigitbc |
+| Yiğit Burak | Yiğit Burak | yigitbc04@gmail.com | yigitbc |
 
 Each person sets both values in their clone: `git config user.name "<git user.name>"` and `git config user.email "<their email>"`, then writes that email into their own row above before their first commit (task T0.4, the only edit a teammate makes in this file). The commit hook reads this table from the working tree and rejects commits from an email that is not in it.
 
