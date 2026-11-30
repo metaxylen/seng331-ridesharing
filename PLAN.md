@@ -56,7 +56,7 @@ Allowed status values (exact spelling, so agents can parse them):
 | T0.3 | Repo scaffold: `requirements.txt`, `pytest.ini`, `.gitignore`, CI workflow, status-guard workflow, `CODEOWNERS`, PR template, `nbstripout`, `docs/decisions.md`, `team/` folder | A | T0.2 | Nov 26 | - | DONE (Alparslan, 2026-11-25, PR #2) |
 | T0.4A | Alparslan local setup check (clone, venv, `pytest` green, git identity, agent reads `AGENTS.md`) | A | T0.3 | Nov 27 | - | DONE (Alparslan, 2026-11-25, PR #2, PR #7) |
 | T0.4D | Doruk local setup check (same steps) | D | T0.3 | Nov 27 | - | TODO |
-| T0.4Y | Yiğit Burak local setup check (same steps) | Y | T0.3 | Nov 27 | - | TODO |
+| T0.4Y | Yiğit Burak local setup check (same steps) | Y | T0.3 | Nov 27 | - | IN PROGRESS (Yiğit Burak, 2026-11-30) |
 | T1.1 | Write interface stubs in `src/ridesim/` exactly as in section 6 (signatures, dataclasses, `NotImplementedError` bodies) + `config.py` complete | A | T0.3 | Nov 27 | - | DONE (Alparslan, 2026-11-25, PR #2) |
 | T1.2 | Event graph v1: `docs/event_graph/event_graph.drawio` + exported `event_graph.png` + `event_graph.dot` (Graphviz) | Y | T0.4Y | Nov 29 | R1 | DONE (Alparslan, 2026-11-25, PR #1) |
 | T1.3 | Review event graph against section 5 and the model; request fixes | A | T1.2 | Nov 30 | R1 | DONE (Alparslan, 2026-11-25, PR #1) |
