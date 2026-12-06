@@ -17,3 +17,18 @@ print(f"{len(logged.events)} events logged in 480 min; the animation shows the f
       f"({gif_path.stat().st_size / 1e6:.1f} MB GIF, embedded once)")
 # One embedded copy only: the GIF bytes as an image output (it plays in the notebook and in the HTML export).
 display(Image(data=gif_path.read_bytes(), format="gif"))
+
+# %%
+from ridesim.animation import animate_compare, request_events
+
+# Same seed and replication 0, only the dispatch policy changed. Every rider's attributes are drawn when
+# the request arrives (CRN, D-12), so both halves show the same riders; differences come from the policy.
+logged_random = run_replication(dataclasses.replace(SimConfig(), record_events=True, policy="random"), 0)
+first_hour_random = SimpleNamespace(events=[e for e in logged_random.events if e["t"] <= 60.0])
+compare_path = Path("figures/animation_policy_compare.gif")
+animate_compare(first_hour_random, first_hour, fps=20, minutes_per_frame=0.75, out_gif=str(compare_path))
+plt.close("all")
+same = request_events(first_hour_random.events) == request_events(first_hour.events)
+print(f"same riders in both halves: {same} ({len(request_events(first_hour.events))} requests in the first hour); "
+      f"{compare_path.stat().st_size / 1e6:.1f} MB GIF")
+display(Image(data=compare_path.read_bytes(), format="gif"))
