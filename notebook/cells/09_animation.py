@@ -26,7 +26,7 @@ from ridesim.animation import animate_compare, request_events
 logged_random = run_replication(dataclasses.replace(SimConfig(), record_events=True, policy="random"), 0)
 first_hour_random = SimpleNamespace(events=[e for e in logged_random.events if e["t"] <= 60.0])
 compare_path = Path("figures/animation_policy_compare.gif")
-animate_compare(first_hour_random, first_hour, fps=20, minutes_per_frame=0.75, out_gif=str(compare_path))
+animate_compare(first_hour_random, first_hour, fps=10, minutes_per_frame=1.5, out_gif=str(compare_path))
 plt.close("all")
 same = request_events(first_hour_random.events) == request_events(first_hour.events)
 print(f"same riders in both halves: {same} ({len(request_events(first_hour.events))} requests in the first hour); "

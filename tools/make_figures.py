@@ -51,7 +51,7 @@ def policy_compare_gif() -> None:
     left, right = (run_replication(dataclasses.replace(cfg, policy=p), 0) for p in ("random", "nearest"))
     FIGURES.mkdir(exist_ok=True)
     out = FIGURES / "animation_policy_compare.gif"
-    animate_compare(left, right, fps=20, minutes_per_frame=0.75, out_gif=str(out))
+    animate_compare(left, right, fps=10, minutes_per_frame=1.5, out_gif=str(out))
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
 
 

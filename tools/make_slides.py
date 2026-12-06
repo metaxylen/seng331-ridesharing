@@ -519,7 +519,7 @@ add_text(s, MX, 6.15, SW - 2 * MX, 0.7,
 
 # ================================================================ 13. Animation
 gif = Image.open(FIG / "animation_policy_compare.gif")
-gif.seek(60)  # minute 45: random has twice the abandonments of nearest
+gif.seek(30)  # 1.5 min per frame, so minute 45: random has twice the abandonments of nearest
 frame = gif.convert("RGB")
 s = new_slide("Animation (bonus)", "Yiğit Burak", (
     "We also built a two-dimensional animation of the first sixty simulated minutes of the base case. "
