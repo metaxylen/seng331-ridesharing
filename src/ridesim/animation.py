@@ -22,14 +22,44 @@ from dataclasses import dataclass
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation, PillowWriter
-from matplotlib.colors import to_rgba
+from matplotlib.colors import to_rgb, to_rgba
 from matplotlib.lines import Line2D
+
+# Not "Image": the notebook inlines this module next to IPython's Image.
+from PIL import Image as PILImage
 
 from ridesim.plots import BLUE, GREEN, GREY, ORANGE, RED
 
 STATE_COLORS = {"free": GREEN, "pickup": ORANGE, "trip": BLUE}
 FADE_FRAMES = 6  # an abandoned rider fades out over this many frames
 INF = float("inf")
+
+
+def _gif_palette() -> PILImage.Image:
+    """A fixed 27-colour palette: the backgrounds, plus black and every marker colour mixed
+    with 0, 25, 50 and 75 percent white (anti-aliased edges and the fading crosses)."""
+    colors = [(1.0, 1.0, 1.0), to_rgb("#FAFAFA"), to_rgb("#E3E3E3")]
+    for ink in ((0.0, 0.0, 0.0), *(to_rgb(c) for c in (BLUE, GREEN, ORANGE, RED, GREY))):
+        colors += [tuple(c * (1 - w) + w for c in ink) for w in (0.0, 0.25, 0.5, 0.75)]
+    flat = [round(v * 255) for rgb in colors for v in rgb]
+    palette = PILImage.new("P", (1, 1))
+    palette.putpalette(flat + [0] * (768 - len(flat)))
+    return palette
+
+
+class _SmallGifWriter(PillowWriter):
+    """PillowWriter that maps every frame to :func:`_gif_palette` without dithering.
+
+    The default writer gives each frame its own 256-colour palette; with only a few flat colours
+    on screen, a fixed small palette keeps the colours exact and makes the GIF about 2.5x smaller,
+    which keeps the executed notebook under its size limit.
+    """
+
+    def finish(self):
+        palette = _gif_palette()
+        frames = [f.convert("RGB").quantize(palette=palette, dither=PILImage.Dither.NONE) for f in self._frames]
+        frames[0].save(self.outfile, save_all=True, append_images=frames[1:],
+                       duration=int(1000 / self.fps), loop=0)
 
 
 @dataclass
@@ -308,7 +338,7 @@ def request_events(events: list[dict]) -> list[tuple[float, float, float]]:
 
 def animate_compare(left, right, labels: tuple[str, str] = ("Random dispatch", "Nearest dispatch"),
                     fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str | None = None,
-                    max_frames: int = 600) -> FuncAnimation:
+                    max_frames: int = 600, dpi: int = 64) -> FuncAnimation:
     """Two event logs side by side on one shared clock, e.g. random (left) vs nearest (right).
 
     Meant for two runs of the same replication that differ only in the dispatch policy. The
@@ -317,8 +347,9 @@ def animate_compare(left, right, labels: tuple[str, str] = ("Random dispatch", "
     difference on screen is caused by the policy. A ``ValueError`` is raised if the riders
     differ, because then the comparison would not be fair.
 
-    The counters of each half are in its title, the clock is above both. Other arguments as
-    in :func:`animate`.
+    The counters of each half are in its title, the clock is above both. The GIF is saved at
+    ``dpi`` with a fixed small palette (:class:`_SmallGifWriter`), because this file is embedded
+    in the notebook next to the base animation. Other arguments as in :func:`animate`.
     """
     if request_events(left.events) != request_events(right.events):
         raise ValueError("the two logs have different riders; run both with the same seed and replication")
@@ -327,7 +358,7 @@ def animate_compare(left, right, labels: tuple[str, str] = ("Random dispatch", "
     step = float(times[1] - times[0]) if len(times) > 1 else minutes_per_frame
     timelines = [build_timeline(r.events, fade_min=FADE_FRAMES * step) for r in (left, right)]
 
-    fig, axes = plt.subplots(1, 2, figsize=(11.0, 6.9), dpi=80)
+    fig, axes = plt.subplots(1, 2, figsize=(11.0, 6.9), dpi=dpi)
     draws = [_city_panel(ax, tl, heading) for ax, tl, heading in zip(axes, timelines, labels)]
     axes[1].set_ylabel("")
     fig.legend(handles=_legend_handles(), loc="lower center", ncol=6, frameon=False, fontsize=9)
@@ -341,7 +372,7 @@ def animate_compare(left, right, labels: tuple[str, str] = ("Random dispatch", "
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     anim = FuncAnimation(fig, update, frames=len(times), interval=1000.0 / fps, blit=False)
     if out_gif is not None:
-        anim.save(out_gif, writer=PillowWriter(fps=fps), dpi=80)
+        anim.save(out_gif, writer=_SmallGifWriter(fps=fps), dpi=dpi)
     plt.close(fig)
     return anim
 

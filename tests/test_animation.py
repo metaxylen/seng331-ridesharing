@@ -9,6 +9,7 @@ from types import SimpleNamespace as NS
 import matplotlib.pyplot as plt
 import pytest
 from matplotlib.animation import FuncAnimation
+from matplotlib.colors import to_rgb
 
 from ridesim import animation
 
@@ -190,6 +191,22 @@ def test_animate_compare_writes_one_gif_with_both_halves(result, tmp_path):
     assert out.read_bytes()[:6] in (b"GIF87a", b"GIF89a")
     assert len(list(anim.new_frame_seq())) == 16  # one shared clock, t = 0..15
     plt.close("all")
+
+
+def test_animate_compare_gif_uses_the_small_fixed_palette(result, tmp_path):
+    from PIL import Image, ImageSequence
+
+    out = tmp_path / "compare.gif"
+    animation.animate_compare(result, result, fps=5, minutes_per_frame=5.0, out_gif=str(out))
+    plt.close("all")
+    flat = animation._gif_palette().getpalette()[: 27 * 3]
+    allowed = {tuple(flat[i : i + 3]) for i in range(0, len(flat), 3)}
+    green = tuple(round(v * 255) for v in to_rgb(animation.STATE_COLORS["free"]))
+    with Image.open(out) as gif:
+        for frame in ImageSequence.Iterator(gif):
+            used = {rgb for _, rgb in frame.convert("RGB").getcolors(maxcolors=4096)}
+            assert used <= allowed  # every pixel is one of the 27 palette colours
+            assert green in used  # small marker colours survive (the legend shows them all)
 
 
 def test_animate_compare_refuses_logs_with_different_riders(result, events):
