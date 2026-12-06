@@ -9,7 +9,8 @@ Two layers:
 
 * :func:`build_timeline` turns the log into a :class:`Timeline` (pure Python, no matplotlib).
   ``Timeline.at(t)`` returns driver positions and states, waiting riders and the counters.
-* :func:`animate` draws those snapshots with ``FuncAnimation`` and optionally saves a GIF.
+* :func:`animate` draws those snapshots with ``FuncAnimation`` and optionally saves a GIF;
+  :func:`animate_compare` draws two logs side by side (random vs nearest dispatch).
 """
 
 from __future__ import annotations
@@ -200,6 +201,66 @@ def frame_times(t_end: float, minutes_per_frame: float = 0.5, max_frames: int = 
     return np.minimum(np.arange(n) * minutes_per_frame, t_end)
 
 
+def _legend_handles() -> list[Line2D]:
+    """Legend entries shared by the single and the side-by-side animation."""
+    return [
+        Line2D([], [], marker="o", linestyle="", color=STATE_COLORS["free"], markersize=9, label="Driver free"),
+        Line2D([], [], marker="o", linestyle="", color=STATE_COLORS["pickup"], markersize=9,
+               label="Driver to pickup"),
+        Line2D([], [], marker="o", linestyle="", color=STATE_COLORS["trip"], markersize=9,
+               label="Driver on trip"),
+        Line2D([], [], marker="x", linestyle="", color=RED, markersize=9, markeredgewidth=2.2,
+               label="Rider waiting"),
+        Line2D([], [], marker="o", linestyle="", markerfacecolor="none", markeredgecolor=ORANGE,
+               markersize=9, label="Rider awaiting pickup"),
+        Line2D([], [], marker="x", linestyle="", color=GREY, markersize=9, markeredgewidth=2.2,
+               label="Rider abandoned (fading)"),
+    ]
+
+
+def _city_panel(ax, timeline: Timeline, heading: str = ""):
+    """Draw the empty city on ``ax`` and return ``draw(t)``, which shows the state at time ``t``.
+
+    ``heading`` (e.g. the policy name) is put above the counters in the panel title. The
+    clock goes into the panel title only when there is no heading; the side-by-side figure
+    shows one shared clock instead.
+    """
+    n_drivers = len(timeline.init_positions)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_aspect("equal")
+    ax.set_facecolor("#FAFAFA")
+    ax.set_xlabel("x (city zone, unit square)")
+    ax.set_ylabel("y (city zone, unit square)")
+    ax.grid(color="#E3E3E3", linewidth=0.8)
+    ax.set_axisbelow(True)
+
+    drivers_sc = ax.scatter([], [], s=120, edgecolors="white", linewidths=1.2, zorder=4)
+    waiting_sc = ax.scatter([], [], marker="x", s=80, c=RED, linewidths=2.4, zorder=3)
+    assigned_sc = ax.scatter([], [], marker="o", s=70, facecolors="none", edgecolors=ORANGE,
+                             linewidths=1.6, zorder=3)
+    fading_sc = ax.scatter([], [], marker="x", s=80, linewidths=2.4, zorder=3)
+
+    def draw(t: float):
+        snap = timeline.at(t)
+        d = snap["drivers"]
+        drivers_sc.set_offsets(np.array([(x, y) for _, x, y, _ in d]).reshape(-1, 2))
+        drivers_sc.set_facecolors([to_rgba(STATE_COLORS[s]) for _, _, _, s in d])
+        waiting_sc.set_offsets(np.array(snap["waiting"], dtype=float).reshape(-1, 2))
+        assigned_sc.set_offsets(np.array(snap["awaiting_pickup"], dtype=float).reshape(-1, 2))
+        f = snap["fading"]
+        fading_sc.set_offsets(np.array([(x, y) for x, y, _ in f], dtype=float).reshape(-1, 2))
+        fading_sc.set_edgecolors([to_rgba(RED, a) for _, _, a in f] or "none")
+        c = snap["counts"]
+        counters = (f"Waiting {c['waiting']}  |  Busy {c['busy']}/{n_drivers}  |  "
+                    f"Served {c['served']}  |  Abandoned {c['abandoned']}")
+        first_line = heading if heading else f"Clock: {snap['t']:6.1f} min"
+        ax.set_title(f"{first_line}\n{counters}", fontsize=11)
+        return drivers_sc, waiting_sc, assigned_sc, fading_sc
+
+    return draw
+
+
 def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str | None = None,
             max_frames: int = 600) -> FuncAnimation:
     """Replay ``result.events`` as a 2D animation on the unit square.
@@ -219,60 +280,65 @@ def animate(result, fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str 
     times = frame_times(t_end, minutes_per_frame, max_frames)
     step = float(times[1] - times[0]) if len(times) > 1 else minutes_per_frame
     timeline = build_timeline(events, fade_min=FADE_FRAMES * step)
-    n_drivers = len(timeline.init_positions)
 
     fig, ax = plt.subplots(figsize=(6.0, 6.6), dpi=80)
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
-    ax.set_aspect("equal")
-    ax.set_facecolor("#FAFAFA")
-    ax.set_xlabel("x (city zone, unit square)")
-    ax.set_ylabel("y (city zone, unit square)")
-    ax.grid(color="#E3E3E3", linewidth=0.8)
-    ax.set_axisbelow(True)
-
-    drivers_sc = ax.scatter([], [], s=120, edgecolors="white", linewidths=1.2, zorder=4)
-    waiting_sc = ax.scatter([], [], marker="x", s=80, c=RED, linewidths=2.4, zorder=3)
-    assigned_sc = ax.scatter([], [], marker="o", s=70, facecolors="none", edgecolors=ORANGE,
-                             linewidths=1.6, zorder=3)
-    fading_sc = ax.scatter([], [], marker="x", s=80, linewidths=2.4, zorder=3)
-
-    handles = [
-        Line2D([], [], marker="o", linestyle="", color=STATE_COLORS["free"], markersize=9, label="Driver free"),
-        Line2D([], [], marker="o", linestyle="", color=STATE_COLORS["pickup"], markersize=9,
-               label="Driver to pickup"),
-        Line2D([], [], marker="o", linestyle="", color=STATE_COLORS["trip"], markersize=9,
-               label="Driver on trip"),
-        Line2D([], [], marker="x", linestyle="", color=RED, markersize=9, markeredgewidth=2.2,
-               label="Rider waiting"),
-        Line2D([], [], marker="o", linestyle="", markerfacecolor="none", markeredgecolor=ORANGE,
-               markersize=9, label="Rider awaiting pickup"),
-        Line2D([], [], marker="x", linestyle="", color=GREY, markersize=9, markeredgewidth=2.2,
-               label="Rider abandoned (fading)"),
-    ]
-    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3,
+    draw = _city_panel(ax, timeline)
+    ax.legend(handles=_legend_handles(), loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3,
               frameon=False, fontsize=9)
 
     def update(k):
-        snap = timeline.at(float(times[k]))
-        d = snap["drivers"]
-        drivers_sc.set_offsets(np.array([(x, y) for _, x, y, _ in d]).reshape(-1, 2))
-        drivers_sc.set_facecolors([to_rgba(STATE_COLORS[s]) for _, _, _, s in d])
-        waiting_sc.set_offsets(np.array(snap["waiting"], dtype=float).reshape(-1, 2))
-        assigned_sc.set_offsets(np.array(snap["awaiting_pickup"], dtype=float).reshape(-1, 2))
-        f = snap["fading"]
-        fading_sc.set_offsets(np.array([(x, y) for x, y, _ in f], dtype=float).reshape(-1, 2))
-        fading_sc.set_edgecolors([to_rgba(RED, a) for _, _, a in f] or "none")
-        c = snap["counts"]
-        ax.set_title(
-            f"Clock: {snap['t']:6.1f} min\n"
-            f"Waiting {c['waiting']}  |  Busy {c['busy']}/{n_drivers}  |  "
-            f"Served {c['served']}  |  Abandoned {c['abandoned']}",
-            fontsize=11,
-        )
-        return drivers_sc, waiting_sc, assigned_sc, fading_sc
+        return draw(float(times[k]))
 
     fig.tight_layout()
+    anim = FuncAnimation(fig, update, frames=len(times), interval=1000.0 / fps, blit=False)
+    if out_gif is not None:
+        anim.save(out_gif, writer=PillowWriter(fps=fps), dpi=80)
+    plt.close(fig)
+    return anim
+
+
+def request_events(events: list[dict]) -> list[tuple[float, float, float]]:
+    """The riders of a log as ``(t, x, y)`` of every ``request`` event, in time order.
+
+    Two logs with equal lists had the same riders: same request times and same origins.
+    """
+    return sorted((float(e["t"]), float(e["x"]), float(e["y"]))
+                  for e in events if e["kind"] == "request")
+
+
+def animate_compare(left, right, labels: tuple[str, str] = ("Random dispatch", "Nearest dispatch"),
+                    fps: int = 20, minutes_per_frame: float = 0.5, out_gif: str | None = None,
+                    max_frames: int = 600) -> FuncAnimation:
+    """Two event logs side by side on one shared clock, e.g. random (left) vs nearest (right).
+
+    Meant for two runs of the same replication that differ only in the dispatch policy. The
+    model draws every rider's attributes when the request arrives (CRN, decision D-12), so
+    both halves show the same riders appearing at the same moments in the same places; any
+    difference on screen is caused by the policy. A ``ValueError`` is raised if the riders
+    differ, because then the comparison would not be fair.
+
+    The counters of each half are in its title, the clock is above both. Other arguments as
+    in :func:`animate`.
+    """
+    if request_events(left.events) != request_events(right.events):
+        raise ValueError("the two logs have different riders; run both with the same seed and replication")
+    t_end = max(float(e["t"]) for e in [*left.events, *right.events]) if left.events else 0.0
+    times = frame_times(t_end, minutes_per_frame, max_frames)
+    step = float(times[1] - times[0]) if len(times) > 1 else minutes_per_frame
+    timelines = [build_timeline(r.events, fade_min=FADE_FRAMES * step) for r in (left, right)]
+
+    fig, axes = plt.subplots(1, 2, figsize=(11.0, 6.9), dpi=80)
+    draws = [_city_panel(ax, tl, heading) for ax, tl, heading in zip(axes, timelines, labels)]
+    axes[1].set_ylabel("")
+    fig.legend(handles=_legend_handles(), loc="lower center", ncol=6, frameon=False, fontsize=9)
+    clock = fig.suptitle("", fontsize=13, fontweight="bold")
+
+    def update(k):
+        t = float(times[k])
+        clock.set_text(f"Same riders, two dispatch policies  -  clock {t:5.1f} min")
+        return tuple(artist for draw in draws for artist in draw(t))
+
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
     anim = FuncAnimation(fig, update, frames=len(times), interval=1000.0 / fps, blit=False)
     if out_gif is not None:
         anim.save(out_gif, writer=PillowWriter(fps=fps), dpi=80)

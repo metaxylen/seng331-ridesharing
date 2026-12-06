@@ -3,7 +3,7 @@
     python tools/make_figures.py [--no-gif]
 
 Fixed file names: q_t_base.png, b_t_base.png, l_t_base.png, hist_base.png, ci_pilot.png,
-factorial_effects.png, sweep_drivers.png, animation_base.gif, plus extras
+factorial_effects.png, sweep_drivers.png, animation_base.gif, animation_policy_compare.gif, plus extras
 (factorial_interactions.png, policy_comparison.png, sweep_delay.png, sweep_utilization.png,
 factorial_effects_*.png). Needs results/ from ``tools/run_experiments.py``.
 """
@@ -11,6 +11,7 @@ factorial_effects_*.png). Needs results/ from ``tools/run_experiments.py``.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import pickle
 import sys
@@ -27,7 +28,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from ridesim import plots
-from ridesim.animation import animate
+from ridesim.animation import animate, animate_compare
+from ridesim.config import SimConfig
+from ridesim.model import run_replication
 
 RESULTS = ROOT / "results"
 FIGURES = ROOT / "figures"
@@ -39,6 +42,17 @@ def save(fig, name: str, **kwargs) -> None:
     fig.savefig(FIGURES / name, dpi=150, **kwargs)
     plt.close(fig)
     print("wrote", FIGURES / name)
+
+
+def policy_compare_gif() -> None:
+    """figures/animation_policy_compare.gif: replication 0 of the base case under random (left) and
+    nearest (right) dispatch, first hour. Same seed and replication, so the riders are identical (CRN)."""
+    cfg = dataclasses.replace(SimConfig(), record_events=True, horizon_min=ANIMATION_MINUTES)
+    left, right = (run_replication(dataclasses.replace(cfg, policy=p), 0) for p in ("random", "nearest"))
+    FIGURES.mkdir(exist_ok=True)
+    out = FIGURES / "animation_policy_compare.gif"
+    animate_compare(left, right, fps=20, minutes_per_frame=0.75, out_gif=str(out))
+    print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
 
 
 def base_result():
@@ -87,6 +101,7 @@ def main() -> None:
         animate(first_hour, fps=20, minutes_per_frame=0.75, out_gif=str(FIGURES / "animation_base.gif"))
         size = (FIGURES / "animation_base.gif").stat().st_size / 1e6
         print(f"wrote {FIGURES / 'animation_base.gif'} ({size:.1f} MB)")
+        policy_compare_gif()
 
 
 if __name__ == "__main__":

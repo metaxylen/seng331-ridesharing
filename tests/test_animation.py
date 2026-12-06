@@ -178,3 +178,48 @@ def test_animate_rejects_log_without_init():
     bad = NS(cfg=NS(n_drivers=1, horizon_min=10.0), events=[ev(1.0, "request", 0, None, 0.1, 0.1)])
     with pytest.raises(ValueError):
         animation.animate(bad)
+
+
+# ---------------------------------------------------------------- side by side (T7.4Y)
+
+
+def test_animate_compare_writes_one_gif_with_both_halves(result, tmp_path):
+    out = tmp_path / "compare.gif"
+    anim = animation.animate_compare(result, result, fps=5, minutes_per_frame=1.0, out_gif=str(out))
+    assert isinstance(anim, FuncAnimation)
+    assert out.read_bytes()[:6] in (b"GIF87a", b"GIF89a")
+    assert len(list(anim.new_frame_seq())) == 16  # one shared clock, t = 0..15
+    plt.close("all")
+
+
+def test_animate_compare_refuses_logs_with_different_riders(result, events):
+    moved = [dict(e, x=0.99) if e["kind"] == "request" and e["request_id"] == 3 else e for e in events]
+    other = NS(cfg=result.cfg, events=moved)
+    with pytest.raises(ValueError, match="different riders"):
+        animation.animate_compare(result, other)
+    plt.close("all")
+
+
+def test_request_events_lists_every_rider_in_time_order(events):
+    riders = animation.request_events(events)
+    assert len(riders) == 6
+    assert riders[0] == (1.0, 0.2, 0.1)
+    assert [t for t, _, _ in riders] == sorted(t for t, _, _ in riders)
+
+
+def test_both_policies_see_the_same_riders_but_dispatch_differently():
+    """CRN (D-12): one replication under random and nearest has identical riders."""
+    import dataclasses
+
+    from ridesim.config import SimConfig
+    from ridesim.model import run_replication
+
+    cfg = dataclasses.replace(SimConfig(), record_events=True, horizon_min=60.0)
+    rand = run_replication(dataclasses.replace(cfg, policy="random"), 0)
+    near = run_replication(dataclasses.replace(cfg, policy="nearest"), 0)
+    assert animation.request_events(rand.events) == animation.request_events(near.events)
+    assert len(animation.request_events(near.events)) > 50
+    init = [e for e in rand.events if e["kind"] == "init"]
+    assert init == [e for e in near.events if e["kind"] == "init"]  # same starting fleet
+    assigns = lambda r: [(e["request_id"], e["driver_id"]) for e in r.events if e["kind"] == "assign"]
+    assert assigns(rand) != assigns(near)  # the policy is the only difference
