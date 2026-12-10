@@ -518,26 +518,30 @@ add_text(s, MX, 6.15, SW - 2 * MX, 0.7,
            "(random → nearest)."), False)], size=18)
 
 # ================================================================ 13. Animation
-gif = Image.open(FIG / "animation_base.gif")
-gif.seek(60)
+gif = Image.open(FIG / "animation_policy_compare.gif")
+gif.seek(30)  # 1.5 min per frame, so minute 45: random has twice the abandonments of nearest
 frame = gif.convert("RGB")
 s = new_slide("Animation (bonus)", "Yiğit Burak", (
     "We also built a two-dimensional animation of the first sixty simulated minutes of the base case. "
     "It does not run its own simulation; it replays the event log of replication zero, so it shows exactly what the "
     "numbers come from. Green dots are free drivers, orange are driving to a pickup, and blue carry a rider. "
-    "Red crosses are riders waiting in the queue. We will show it live in the notebook, and the GIF is also saved "
-    "in the figures folder as a backup."))
-add_picture_fit(s, frame, MX, 1.5, 5.4, 5.3)
-add_bullets(s, 6.6, 1.7, 6.1, 3.2, [
+    "Red crosses are riders waiting in the queue. The picture is our second animation: the same riders, with random "
+    "dispatch on the left and nearest dispatch on the right. With random dispatch drivers cross the whole city, so "
+    "more riders wait and more give up. We will show both live in the notebook, and the GIFs are also saved in the "
+    "figures folder as a backup."))
+add_picture_fit(s, frame, MX, 1.5, 6.2, 5.3)
+add_bullets(s, 7.0, 1.7, 5.7, 3.2, [
+    ("Left vs right: ", "random vs nearest, same riders (CRN)"),
     ("Green: ", "free driver"),
     ("Orange: ", "driver on the way to a pickup"),
     ("Blue: ", "driver with a rider on board"),
     ("Red cross: ", "rider waiting in the queue"),
-], size=20, gap=12)
-add_card(s, 6.6, 4.3, 6.1, 1.6, fill=ACCENT)
-add_text(s, 6.9, 4.3, 5.5, 1.6,
-         [("Live demo in the notebook", True), ((" (section 9). It replays the event log of replication 0; "
-                                                 "backup: figures/animation_base.gif"), False)],
+], size=18, gap=10)
+add_card(s, 7.0, 4.5, 5.7, 1.6, fill=ACCENT)
+add_text(s, 7.3, 4.5, 5.1, 1.6,
+         [("Live demo in the notebook", True), ((" (section 9). It replays the event logs of replication 0; "
+                                                 "backup: figures/animation_base.gif and "
+                                                 "animation_policy_compare.gif"), False)],
          size=18, color=WHITE, anchor=MSO_ANCHOR.MIDDLE)
 
 # ================================================================ 14. Conclusions
