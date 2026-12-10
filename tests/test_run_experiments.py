@@ -2,17 +2,19 @@
 
 Seam 1 (clean_beta): catches wrong rounding of the error margin; misses nothing else.
 Seam 2 (ci_table): catches wrong column layout / wrong CI source; does not run the model.
+Seam 3 (patience_sweep, T7.2D): catches wrong grid, files or report numbers; a fake runner replaces the model.
 """
 
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
-from run_experiments import ci_table, clean_beta
+from run_experiments import SWEEP_MEASURES, ci_table, clean_beta, patience_sweep
 
 
 @pytest.mark.parametrize(
@@ -70,3 +72,33 @@ def test_pickup_time_means_gives_one_mean_per_replication_in_range():
     cfg = SimConfig(pickup_mode="uniform", horizon_min=120.0)
     means = pickup_time_means(cfg, 3)
     assert len(means) == 3 and all(2.0 <= m <= 8.0 for m in means)
+
+
+def _fake_sweep_runner(cfg, n, start=0):
+    """Known means per point: random is worse; more patience lowers abandonment and raises delay."""
+    rng = np.random.default_rng(start)
+    worse = 1.5 if cfg.policy == "random" else 1.0
+    rows = []
+    for i in range(start, start + n):
+        row = {m: 0.5 for m in SWEEP_MEASURES}
+        row["abandonment_rate"] = worse * (0.055 - 0.003 * cfg.patience_mean_min) + rng.normal(0, 1e-4)
+        row["avg_time_in_queue_all"] = worse * 0.04 * cfg.patience_mean_min + rng.normal(0, 1e-3)
+        rows.append({**row, "replication": i, "patience_mean_min": cfg.patience_mean_min, "policy": cfg.policy,
+                     "n_drivers": cfg.n_drivers})
+    return pd.DataFrame(rows)
+
+
+def test_patience_sweep_runs_every_point_and_writes_what_the_report_quotes(tmp_path):
+    entry, history, reps = patience_sweep(0.02, 50, tmp_path, runner=_fake_sweep_runner)
+    table = pd.read_csv(tmp_path / "exp_patience_sweep_summary.csv")
+    assert sorted(table["patience_mean_min"].unique()) == [3, 4, 5, 6, 7, 8]
+    assert set(table["policy"]) == {"random", "nearest"}
+    assert entry["points"] == 12 and entry["all_met"] and reps == 12 * entry["n"]
+    assert set(history["group"]) == {"patience_sweep"}
+    assert (tmp_path / "sweep_patience.png").stat().st_size > 0
+    # nearest: delay 0.04 * p <= 0.25 up to p = 6, abandonment below 5% everywhere
+    assert entry["meets"] == {"nearest": "3, 4, 5, 6", "random": "none"}
+    assert entry["by_point"]["nearest"]["3"]["abandonment_rate"] == pytest.approx(0.046, abs=1e-3)
+    assert entry["abandonment_drop_pp"]["nearest"] == pytest.approx(1.5, abs=0.05)
+    assert entry["delay_gap"]["8"] == pytest.approx(0.16, abs=0.01)
+    assert entry["delay_gap"]["8"] > entry["delay_gap"]["3"]

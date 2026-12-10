@@ -1,7 +1,8 @@
 """Run every experiment of the project and write results/*.csv and results/summary.json.
 
-    python tools/run_experiments.py            # full run (about a minute on a laptop)
+    python tools/run_experiments.py            # full run (about two minutes on a laptop)
     python tools/run_experiments.py --quick    # tiny run for smoke testing
+    python tools/run_experiments.py --only patience_sweep   # rerun only step e2, keep the rest
 
 Steps (PLAN.md section 7, Phase 3):
   a. pilot: base case, n0 = 10 replications, 95% CIs for nine measures
@@ -12,6 +13,7 @@ Steps (PLAN.md section 7, Phase 3):
      for all eight design points (replication ids 0..n-1 everywhere)
   d. fleet-size sweep 15..40 for both policies at demand 1.0 (sequential, common n)
   e. patience sensitivity (3, 5, 8 min) and f. literal-PDF run (pickup ~ U(2, 8)), both sequential
+  e2. patience sweep (T7.2D): mean patience 3..8 min x both policies at 30 drivers (sequential)
   g. one recorded base-case replication (event log) saved with pickle
   h. verification numbers V1-V8 (results/verification.json) and long-run Little's law
 """
@@ -20,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import io
 import json
 import math
 import pickle
@@ -60,6 +63,10 @@ RESPONSES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "aban
 SWEEP_MEASURES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",
                   "utilization_busy", "utilization_trip", "avg_Q"]
 SWEEP_DRIVERS = (15, 20, 25, 30, 35, 40)
+PATIENCE_SWEEP_MEANS = (3.0, 4.0, 5.0, 6.0, 7.0, 8.0)   # T7.2D: the range the course PDF allows
+PATIENCE_SWEEP_DRIVERS = 30
+# Service target of section 8.4 (our own assumption); the patience sweep is read against it.
+SERVICE_TARGET = {"abandonment_rate": 0.05, "avg_time_in_queue_all": 0.25}
 BASE = SimConfig()
 LITERAL = dataclasses.replace(BASE, pickup_mode="uniform")
 V8_WARMUP_MIN = 2000.0       # minutes deleted at the start of each long M/M/c replication
@@ -150,6 +157,122 @@ def sequence_summary(seq: dict, beta: float) -> dict:
         "worst_point": str(worst["point"]), "worst_half_width": float(worst["half_width"]),
         "points": len(seq["met"]),
     }
+
+
+def patience_sweep(beta: float, cap: int, out_dir: Path, runner=None) -> tuple[dict, pd.DataFrame, int]:
+    """T7.2D: mean patience 3, 4, ..., 8 min x both policies at 30 drivers, base demand.
+
+    One sequential procedure for all twelve points (common n, common random numbers), so the two
+    policies and the six patience levels see the same riders. Writes ``exp_patience_sweep.csv``
+    (one row per replication) and ``exp_patience_sweep_summary.csv``; returns the summary entry, the
+    sequential history and the number of replications run. ``runner`` is for tests.
+    """
+    cfgs = {f"{p:g}|{policy}": dataclasses.replace(BASE, n_drivers=PATIENCE_SWEEP_DRIVERS,
+                                                    patience_mean_min=p, policy=policy)
+            for p in PATIENCE_SWEEP_MEANS for policy in ("random", "nearest")}
+    seq = sequential_replications(cfgs, HEADLINE, beta, n0=N0, n_cap=cap, runner=runner)
+    frame = pd.concat(list(seq["frames"].values()), ignore_index=True)
+    frame.to_csv(out_dir / "exp_patience_sweep.csv", index=False)
+    table = summary_by(frame, ["patience_mean_min", "policy"], SWEEP_MEASURES)
+    table.to_csv(out_dir / "exp_patience_sweep_summary.csv", index=False)
+    plot_patience_sweep(table, figure_dir(out_dir) / "sweep_patience.png")
+    entry = {"n_per_point": int(seq["n"]), "patience_means": list(PATIENCE_SWEEP_MEANS),
+             "n_drivers": PATIENCE_SWEEP_DRIVERS, **sequence_summary(seq, beta),
+             **patience_sweep_numbers(table)}
+    return entry, history_rows(seq, "patience_sweep"), len(frame)
+
+
+def patience_sweep_numbers(table: pd.DataFrame) -> dict:
+    """The numbers notebook section 8.5 quotes about the patience sweep, so none is typed by hand.
+
+    ``by_point[policy][patience]`` holds the mean of each measure; ``meets[policy]`` lists the
+    patience levels whose means meet SERVICE_TARGET; the gaps are random minus nearest.
+    """
+    def key(p: float) -> str:
+        return f"{p:g}"  # 3.0 -> "3"
+
+    by_point: dict = {}
+    for _, r in table.iterrows():
+        by_point.setdefault(r["policy"], {})[key(r["patience_mean_min"])] = {
+            m: float(r[f"{m}_mean"]) for m in SWEEP_MEASURES}
+    levels = [key(p) for p in sorted(table["patience_mean_min"].unique())]
+    lo, hi = levels[0], levels[-1]
+    out: dict = {"by_point": by_point, "low": lo, "high": hi, "meets": {}, "abandonment_drop_pp": {},
+                 "delay_rise_pct": {}}
+    for policy, pts in by_point.items():
+        ok = [p for p in levels if all(pts[p][m] <= t for m, t in SERVICE_TARGET.items())]
+        out["meets"][policy] = ", ".join(ok) if ok else "none"
+        out["abandonment_drop_pp"][policy] = 100.0 * (pts[lo]["abandonment_rate"] - pts[hi]["abandonment_rate"])
+        d_lo, d_hi = pts[lo][HEADLINE], pts[hi][HEADLINE]
+        out["delay_rise_pct"][policy] = 100.0 * (d_hi - d_lo) / d_lo
+    if {"random", "nearest"} <= by_point.keys():
+        rnd, near = by_point["random"], by_point["nearest"]
+        out["delay_gap"] = {p: rnd[p][HEADLINE] - near[p][HEADLINE] for p in levels}
+        out["abandonment_gap_pp"] = {p: 100.0 * (rnd[p]["abandonment_rate"] - near[p]["abandonment_rate"])
+                                     for p in levels}
+    return out
+
+
+def figure_dir(out_dir: Path) -> Path:
+    """figures/ for the real results/ folder; any other output folder (tests, --quick) keeps its own."""
+    return ROOT / "figures" if out_dir.resolve() == RESULTS.resolve() else out_dir
+
+
+def plot_patience_sweep(table: pd.DataFrame, path: Path) -> None:
+    """figures/sweep_patience.png: abandonment rate and delay d(n) against the mean patience, one line
+    per policy with 95% error bars, the service target dashed.
+
+    Uses matplotlib's object API (no pyplot), so the plotting backend of a notebook is not touched.
+    """
+    from matplotlib.figure import Figure
+    from PIL import Image as PILImage  # not "Image": the notebook uses IPython's Image
+
+    fig = Figure(figsize=(11.0, 4.2), layout="tight")
+    axes = fig.subplots(1, 2)
+    colors = {"nearest": "#0072B2", "random": "#E69F00"}   # Okabe-Ito, as in the fleet-sweep figures
+    panels = (("abandonment_rate", "Abandonment rate", "Abandonment rate (mean, 95% CI)"),
+              (HEADLINE, "Delay in queue d(n)", "Delay in queue (min, mean, 95% CI)"))
+    for ax, (m, title, ylabel) in zip(axes, panels, strict=True):
+        ax.set_axisbelow(True)
+        ax.grid(True, color="#E3E3E3", linewidth=0.8)
+        ax.spines[["top", "right"]].set_visible(False)
+        for policy, color in colors.items():
+            s = table[table["policy"] == policy].sort_values("patience_mean_min")
+            if s.empty:
+                continue
+            ax.errorbar(s["patience_mean_min"], s[f"{m}_mean"], yerr=s[f"{m}_hw"], marker="o", color=color,
+                        linewidth=2.0, capsize=3, label=f"policy = {policy}")
+        ax.axhline(SERVICE_TARGET[m], color="#555555", linestyle="--", linewidth=1.2, label="target")
+        ax.set_xlabel("Mean rider patience (minutes)")
+        ax.set_ylabel(ylabel)
+        ax.set_title(f"{title} versus patience", fontsize=13, fontweight="bold")
+        ax.set_xticks(sorted(table["patience_mean_min"].unique()))
+        ax.set_ylim(bottom=0)
+        ax.legend(frameon=False)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # The notebook embeds this PNG; a 256-colour palette makes it about three times smaller (the
+    # figure has five colours plus anti-aliasing), which keeps the executed notebook under 3 MB.
+    buffer = io.BytesIO()
+    fig.savefig(buffer, dpi=150)
+    buffer.seek(0)
+    with PILImage.open(buffer) as img:
+        img.convert("RGB").quantize(colors=256).save(path, optimize=True)
+    log(f"   wrote {path}")
+
+
+def patience_sweep_only(out_dir: Path, cap: int) -> None:
+    """Rerun step e2 alone on top of an existing full run: same beta, other results untouched."""
+    summary_path = out_dir / "summary.json"
+    summary = json.loads(summary_path.read_text())
+    beta = summary["pilot"]["beta_min"]
+    log(f"e2. patience sweep only (beta = {beta} min from the saved pilot)")
+    entry, history, _ = patience_sweep(beta, cap, out_dir)
+    summary["patience_sweep"] = entry
+    hist_path = out_dir / "sequential_history.csv"
+    old = pd.read_csv(hist_path)
+    pd.concat([old[old["group"] != "patience_sweep"], history], ignore_index=True).to_csv(hist_path, index=False)
+    summary_path.write_text(json.dumps(summary, indent=2, default=float))
+    log(f"   common n = {entry['n']}, all points meet beta: {entry['all_met']}")
 
 
 # ----------------------------------------------------------------------------------------
@@ -278,10 +401,15 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--quick", action="store_true", help="tiny run (smoke test, not for results)")
     parser.add_argument("--out", default=str(RESULTS), help="output directory (default: results/)")
+    parser.add_argument("--only", choices=["patience_sweep"],
+                        help="rerun one experiment on top of the saved results")
     args = parser.parse_args(argv)
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     cap = 40 if args.quick else N_CAP
+    if args.only == "patience_sweep":
+        patience_sweep_only(out_dir, cap)
+        return
     t0 = time.perf_counter()
     summary: dict = {"n0": N0, "n_cap": cap, "seed": BASE.seed, "quick": args.quick, "headline": HEADLINE}
     histories: list[pd.DataFrame] = []
@@ -371,6 +499,14 @@ def main(argv: list[str] | None = None) -> None:
     summary_by(patience, ["patience_mean_min"], SWEEP_MEASURES).to_csv(
         out_dir / "exp_patience_summary.csv", index=False)
     summary["patience"] = {"n_per_point": int(seq_pat["n"]), **sequence_summary(seq_pat, beta)}
+
+    # e2. patience sweep (T7.2D) ---------------------------------------------------------
+    log("e2. patience sweep 3..8 min x both policies at 30 drivers (sequential, common n)")
+    summary["patience_sweep"], pat_hist, pat_reps = patience_sweep(beta, cap, out_dir)
+    replications_run += pat_reps
+    histories.append(pat_hist)
+    log(f"   common n = {summary['patience_sweep']['n']}, "
+        f"all points meet beta: {summary['patience_sweep']['all_met']}")
 
     # f. literal PDF model ---------------------------------------------------------------
     log("f. literal-PDF run (pickup ~ U(2, 8); sequential, common n)")
