@@ -94,7 +94,7 @@ Allowed status values (exact spelling, so agents can parse them):
 | T7.2D | Extension experiment: patience-mean sweep over the PDF range 3, 4, 5, 6, 7, 8 min × both policies at 30 drivers, sequential replications to β; new function in `tools/run_experiments.py`, figure `sweep_patience.png`, subsection in `notebook/sections/08_experiments.md` | D | T7.1D | Dec 8 | R14 | REVIEW (PR #17) |
 | T7.3Y | Event graph: open `docs/event_graph/event_graph.drawio` in diagrams.net, tidy edge routing so it matches `event_graph.png`, re-export; check section 02 text against the figure | Y | T0.4Y | Dec 2 | R1 | DONE (Yiğit Burak, 2026-11-30, PR #10) |
 | T7.4Y | Animation extension: side-by-side GIF "random vs nearest" (same riders via CRN, same 60 minutes) in `animation.py` + `figures/animation_policy_compare.gif`, shown in notebook section 09 and on slide 13 | Y | T7.3Y | Dec 9 | R17 | DONE (Yiğit Burak, 2026-12-10, PR #12) |
-| T7.5Y | Demo script `slides/demo_script.md`: 12-minute timeline, who says what per slide, live-demo steps, answers to the Q&A list in section 11 | Y | T7.4Y | Dec 17 | R4 | REVIEW (PR #16) |
+| T7.5Y | Demo script `slides/demo_script.md`: 12-minute timeline, who says what per slide, live-demo steps, answers to the Q&A list in section 11 | Y | T7.4Y | Dec 17 | R4 | DONE (Yiğit Burak, 2026-12-11, PR #16) |
 
 **Workload balance** (rough hours): A ≈ 30 h (core model, stats, V&V, integration, reviews), D ≈ 24 h (inputs, geometry, statistics, experiments), Y ≈ 24 h (event graph, plots, animation, notebook narrative, slides). Every person has visible commits in every week.
 
