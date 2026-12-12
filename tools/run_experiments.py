@@ -404,6 +404,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--only", choices=["patience_sweep"],
                         help="rerun one experiment on top of the saved results")
     args = parser.parse_args(argv)
+    if args.only and args.quick:
+        # the rerun replaces saved full-size results, but summary.json would still say quick: false
+        parser.error("--only reruns on top of the saved full results; it cannot be combined with --quick")
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     cap = 40 if args.quick else N_CAP

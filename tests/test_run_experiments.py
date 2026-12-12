@@ -3,6 +3,7 @@
 Seam 1 (clean_beta): catches wrong rounding of the error margin; misses nothing else.
 Seam 2 (ci_table): catches wrong column layout / wrong CI source; does not run the model.
 Seam 3 (patience_sweep, T7.2D): catches wrong grid, files or report numbers; a fake runner replaces the model.
+Seam 4 (main, T7.2D): catches a quick rerun overwriting the full saved sweep; it stops before any run.
 """
 
 import sys
@@ -14,7 +15,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
-from run_experiments import SWEEP_MEASURES, ci_table, clean_beta, patience_sweep
+from run_experiments import SWEEP_MEASURES, ci_table, clean_beta, main, patience_sweep
 
 
 @pytest.mark.parametrize(
@@ -102,3 +103,11 @@ def test_patience_sweep_runs_every_point_and_writes_what_the_report_quotes(tmp_p
     assert entry["abandonment_drop_pp"]["nearest"] == pytest.approx(1.5, abs=0.05)
     assert entry["delay_gap"]["8"] == pytest.approx(0.16, abs=0.01)
     assert entry["delay_gap"]["8"] > entry["delay_gap"]["3"]
+
+def test_only_patience_sweep_refuses_quick(tmp_path, capsys):
+    # a quick sweep would replace the saved full-size results while summary.json keeps quick: false
+    with pytest.raises(SystemExit) as stop:
+        main(["--only", "patience_sweep", "--quick", "--out", str(tmp_path)])
+    assert stop.value.code == 2
+    assert "--quick" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []  # nothing was run or written
