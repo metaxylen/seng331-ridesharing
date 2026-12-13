@@ -43,7 +43,7 @@ CELLS_DIR = ROOT / "notebook" / "cells"
 SRC_DIR = ROOT / "src" / "ridesim"
 OUTPUT = ROOT / "SENG331_RideSharing.ipynb"
 
-MODULE_ORDER = ["config", "distributions", "geometry", "model", "stats", "analysis", "plots", "animation"]
+MODULE_ORDER = ["config", "distributions", "geometry", "model", "stats", "analysis", "plots", "animation", "replay"]
 DIRECTIVE = re.compile(r"^<!--\s*(\w+)\s*(?::\s*([\w\-./]+))?\s*-->\s*$", re.MULTILINE)
 KNOWN_DIRECTIVES = {"cells", "module", "driver"}
 IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")

@@ -31,5 +31,5 @@ with plt.rc_context(STYLE):
     fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False)
     fig.tight_layout(rect=(0, 0.08, 1, 1))
 display(fig)
-display(Markdown("*Figure 20. Welch-style start-up check: Q(t) (left) and L(t) (right) averaged over 20 replications of 2,000 min in 10-min bins (light grey line) and smoothed with a moving average of w = 10 bins (blue); the dashed line marks 60 min.*"))
+display(Markdown("*Figure 21. Welch-style start-up check: Q(t) (left) and L(t) (right) averaged over 20 replications of 2,000 min in 10-min bins (light grey line) and smoothed with a moving average of w = 10 bins (blue); the dashed line marks 60 min.*"))
 plt.close(fig)

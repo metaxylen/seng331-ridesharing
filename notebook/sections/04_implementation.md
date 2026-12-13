@@ -67,15 +67,18 @@ Mapping from the event graph (section 2) to the code, in short:
 
 <!-- module: analysis -->
 
-### 4.8 `plots.py` and `animation.py`: figures and the animation
+### 4.8 `plots.py`, `animation.py` and `replay.py`: figures and the animation
 
 * `plots.py`: `plot_queue`, `plot_busy`, `plot_in_system` and `plot_histograms` draw one replication; `add_mean_line` adds the time average.
 * `plot_ci`, `plot_ci_compare`, `plot_factorial` / `plot_effects`, `plot_interactions`, `plot_policy_comparison` and `plot_fleet_sweep` draw the results of sections 7 and 8.
 * `animation.py`: `build_timeline` turns the event log into driver and rider positions over time, `frame_times` chooses the frames, `animate` draws them (optionally saving a GIF) and `animate_compare` draws two runs side by side (section 9).
+* `replay.py`: `replay_html` turns the event logs of one replication under both policies into a self-contained interactive page (JavaScript and the data inline, no internet needed), `iframe` embeds that page in the notebook (section 9), and `dashboard_html` builds the results-at-a-glance panel of section 8.7 from `results/exp_sweep_summary.csv`.
 
 <!-- module: plots -->
 
 <!-- module: animation -->
+
+<!-- module: replay -->
 
 ### 4.9 Experiment driver
 
