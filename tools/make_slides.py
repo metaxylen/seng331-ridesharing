@@ -32,7 +32,6 @@ from pptx.util import Inches, Pt
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from ridesim.config import SimConfig
-from ridesim.plots import BLUE, GREEN, ORANGE, RED  # the animation colours
 
 RES = ROOT / "results"
 FIG = ROOT / "figures"
@@ -619,35 +618,43 @@ for i, (num, lab, col) in enumerate([
          "d(n), min", INK)]):
     stat(s, cx, TOP + 0.45 + i * 1.3, SW - MX - cx, num, lab, size=28, color=col, label_h=0.35)
 
-# ================================================================ 13. Animation
-gif = Image.open(FIG / "animation_policy_compare.gif")
-gif.seek(30)  # 1.5 min per frame, so minute 45: random has twice the abandonments of nearest
-frame = gif.convert("RGB")
-s = new_slide(13, "Animation (bonus)", "Same riders: random dispatch sends drivers across town",
+# ================================================================ 13. Live replay
+# The clip is a screen recording of figures/replay.html (tools/make_figures.py), cut to
+# the two maps; the deck embeds it, so it plays offline in PowerPoint. The PDF shows the
+# poster frame. The full recording, with the results panel, is figures/replay_demo.mp4.
+s = new_slide(13, "Live replay (bonus)", "Same riders: random dispatch sends drivers across town",
               "Yiğit Burak", (
-    "We also built a two-dimensional animation of the first sixty simulated minutes of the base case. "
-    "It does not run its own simulation; it replays the event log of replication zero, so it shows exactly what the "
-    "numbers come from. Green dots are free drivers, orange are driving to a pickup, and blue carry a rider. "
-    "Red crosses are riders waiting in the queue. The picture is our second animation: the same riders, with random "
-    "dispatch on the left and nearest dispatch on the right. With random dispatch drivers cross the whole city, so "
-    "more riders wait and more give up. We will show both live in the notebook, and the GIFs are also saved in the "
-    "figures folder as a backup."))
-pw, ph = chart(s, frame, MX, TOP, 7.6, 4.6)
-cx = MX + pw + 0.45
+    "This is our replay. It does not run its own simulation; it replays the event log of replication zero, so it "
+    "shows exactly what the numbers come from. Both maps get the same riders at the same time and place; only the "
+    "dispatch rule differs. Grey dots are free drivers, amber dots drive to a pickup and the amber line joins each "
+    "one to its rider, white dots carry a rider, and red rings are waiting riders whose ring shrinks with their "
+    "patience. On the left the amber lines are long, because a random free driver may be across town. On the right "
+    "they are short. By the end of the shift nearest dispatch has fewer abandonments and a shorter mean rider wait, "
+    "and the panel under the replay shows the same over all replications. "
+    "If the video does not play, we open figures/replay.html in a browser; it works offline."))
+VID = FIG / "slide_replay.mp4"
+POSTER = FIG / "slide_replay_poster.png"
+vw, vh = 6.95, 6.95 * 716 / 1080
+rect(s, MX, TOP, vw + 0.16, vh + 0.16, SURFACE)
+s.shapes.add_movie(str(VID), Inches(MX + 0.08), Inches(TOP + 0.08), Inches(vw), Inches(vh),
+                   poster_frame_image=str(POSTER), mime_type="video/mp4")
+cx = MX + vw + 0.6
 caps(s, cx, TOP, SW - MX - cx, "Left random  ·  right nearest", color=INK, size=12)
-text(s, cx, TOP + 0.32, SW - MX - cx, 0.35, "same riders in both halves (CRN)", size=14, color=MUTED)
-for i, (colr, lab) in enumerate([(GREEN, "free driver"), (ORANGE, "driving to a pickup"),
-                                 (BLUE, "rider on board"), (RED, "rider waiting")]):
+text(s, cx, TOP + 0.32, SW - MX - cx, 0.35, "same riders in both maps (CRN)", size=14, color=MUTED)
+for i, (colr, lab, ring) in enumerate([("#5B6570", "free driver", False),
+                                       ("#FFB000", "driving to a pickup, line to its rider", False),
+                                       ("#F3EFE6", "rider on board", False),
+                                       ("#FF5A4E", "waiting rider, ring = patience left", True)]):
     y = TOP + 1.0 + i * 0.5
-    if i < 3:
-        dot(s, cx + 0.15, y + 0.15, 0.24, _c(colr))
-    else:
-        text(s, cx, y - 0.08, 0.35, 0.4, "×", size=26, bold=True, color=_c(colr), align=PP_ALIGN.CENTER)
-    text(s, cx + 0.45, y, SW - MX - cx - 0.45, 0.35, lab, size=16)
-rule(s, cx, TOP + 3.2, SW - MX, TOP + 3.2, LINE, 1.0)
-caps(s, cx, TOP + 3.32, SW - MX - cx, "Live demo  ·  notebook section 9", color=SIGNAL, size=12)
-text(s, cx, TOP + 3.7, SW - MX - cx, 0.7, "Replays the event log of replication 0. Backup: figures/*.gif",
-     size=13, color=MUTED)
+    dot(s, cx + 0.15, y + 0.15, 0.24, BG if ring else _c(colr), line=(_c(colr), 2.0) if ring else None)
+    text(s, cx + 0.45, y, SW - MX - cx - 0.45, 0.35, lab, size=15)
+rule(s, cx, TOP + 3.1, SW - MX, TOP + 3.1, LINE, 1.0)
+caps(s, cx, TOP + 3.22, SW - MX - cx, "Live demo  ·  plays offline", color=SIGNAL, size=12)
+link = text(s, cx, TOP + 3.6, SW - MX - cx, 0.4, "figures/replay.html", size=15, font=MONO, color=SIGNAL)
+link.click_action.hyperlink.address = "../figures/replay.html"  # shape link keeps the colour
+text(s, cx, TOP + 4.0, SW - MX - cx, 0.7,
+     "Opens in any browser, no internet. Space plays, 1/2/3 set the speed. "
+     "Backup: figures/replay_demo.mp4", size=13, color=MUTED)
 
 # ================================================================ 14. Conclusions
 s = new_slide(14, "Conclusions", f"Send the nearest driver; {N_NEAR} drivers serve base demand",
