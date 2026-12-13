@@ -8,10 +8,11 @@ Every number below comes from the committed results (`results/summary.json`, `re
 
 - Laptop on power, notifications off, screen mirrored to the projector, font size readable from the back.
 - Open `slides/SENG331_RideSharing.pptx` in presenter view, on slide 1.
-- Open the **executed** notebook `SENG331_RideSharing.ipynb` (Jupyter or VS Code) and scroll to section 9. Do not re-run it: the outputs and both GIFs are already embedded, and a rerun takes minutes.
-- Open `figures/animation_base.gif` and `figures/animation_policy_compare.gif` in an image viewer or browser tab, as a backup for the live demo.
+- Open `figures/replay.html` in a browser tab (Chrome, Edge or Firefox; it needs no internet and no Python). Leave it at minute 0, paused.
+- Open the **executed** notebook `SENG331_RideSharing.ipynb` (Jupyter or VS Code) and scroll to section 9. Do not re-run it: the outputs, both GIFs and the replay are already embedded, and a rerun takes minutes.
+- Keep `figures/replay_demo.mp4` (a 63-second recording of the replay) ready in a video player, as a backup for the live demo. The same clip also plays inside slide 13.
 - One person keeps the time with the checkpoints in the table below.
-- The backup kit (T6.4) is on a USB stick: the executed notebook, both GIFs and the slides as PDF.
+- The backup kit (T6.4) is on a USB stick: the executed notebook, `figures/replay.html`, `figures/replay_demo.mp4`, both GIFs and the slides as PDF.
 
 ## Timeline
 
@@ -31,7 +32,7 @@ Every number below comes from the committed results (`results/summary.json`, `re
 | 10 | Factorial experiment | Doruk | 0:50 | 7:50 |
 | 11 | How many drivers do we need? | Doruk | 0:45 | 8:35 |
 | 12 | Dispatch policy: nearest vs. random | Doruk | 0:40 | 9:15 |
-| 13 | Animation (bonus) + live demo | Yiğit Burak | 1:45 | 11:00 |
+| 13 | Live replay (bonus) + live demo | Yiğit Burak | 1:45 | 11:00 |
 | 14 | Conclusions | Alparslan | 0:45 | 11:45 |
 | 15 | Thank you / questions | all | 0:15 | 12:00 |
 
@@ -70,7 +71,7 @@ Each speaker says the speaker notes of their own slides. The points below are th
 - **Slide 11:** with the nearest policy, 30 drivers just meet our target (at most 5 % abandonment and d(n) < 0.25 min). With random dispatch, 35 drivers are needed.
 - **Slide 12:** nearest is never worse. At 30 drivers the rider wait goes from 4.24 to 3.51 min and abandonment from 6.1 % to 4.4 %. *Handover:* "Yiğit Burak makes this visible."
 
-**Slide 13: Yiğit Burak (live demo, below).** The animation replays the event log of replication 0; it does not run its own simulation. Colours: free, on the way to a pickup, with a rider on board; a cross means a waiting rider. Then the side-by-side demo. *Handover:* "Alparslan sums up."
+**Slide 13: Yiğit Burak (live demo, below).** The replay shows the event log of replication 0; it does not run its own simulation. Colours: grey is a free driver, amber drives to a pickup (the line joins it to its rider), white carries a rider, and a red ring is a waiting rider whose ring shrinks with their patience. Same riders on both maps; only the dispatch rule differs. *Handover:* "Alparslan sums up."
 
 **Slides 14-15: Alparslan.**
 - **Slide 14:** the model is checked. The base case is busy but stable: utilization 84 %, rider wait 3.5 min, d(n) 0.21 min, 4.4 % abandonment. The answers: 30 drivers with nearest dispatch, 35 with random; always send the nearest free driver. Limits: a unit-square city, constant demand, and assumed distributions.
@@ -78,16 +79,22 @@ Each speaker says the speaker notes of their own slides. The points below are th
 
 ## Live demo (slide 13, about 50 s of the 1:45)
 
+The clip on slide 13 already plays on its own (click it once in presenter view). The live part uses the replay tab opened before the start.
+
 1. Say the slide text first (about 55 s), then: "Let me show it running."
-2. Switch to the notebook (Alt+Tab). It is already at section 9.
-3. **First GIF** (base case, nearest dispatch, about 15 s). Point at one orange dot driving to a rider and turning blue. Point at a red cross that disappears when a driver arrives.
-4. Scroll down to the **side-by-side GIF** (about 25 s). "Same riders on both sides: random on the left, nearest on the right." Point at the long orange trips on the left. "Under random dispatch, drivers cross the whole city, so more riders wait and give up."
-5. Point at the cell output `same riders in both halves: True (120 requests ...)`. "This checks that both halves get the same arrival times and origins."
-6. Switch back to the slides and go to slide 14 (about 10 s).
+2. Switch to the browser tab with `figures/replay.html` (Alt+Tab).
+3. Press **16x**, then **space** to play. "Random dispatch on the left, nearest on the right. Same riders, same times, same places."
+4. While it runs (about 30 s for the 8-hour shift): point at the long amber lines on the left and the short ones on the right. "With random dispatch a free driver may be across town, so the drive to the rider is long."
+5. When the clock reaches minute 480, read the nearest panel: **19 fewer abandonments** (28 against 47) and a mean rider wait **0.70 min shorter** (3.60 against 4.30 min). "This is one shift, replication 0."
+6. Scroll down to **Results at a glance**: "Over 193 replications the rider wait drops from 4.24 to 3.51 min and abandonment from 6.1 % to 4.4 %. Random dispatch needs 35 drivers to meet our target; nearest needs 30."
+7. Switch back to the slides and go to slide 14 (about 10 s).
+
+Keys in the replay: space plays and pauses, 1 / 2 / 3 set 1x / 4x / 16x, the arrow keys jump 5 minutes, and the strip under the controls is the number of waiting riders over the shift (grey random, amber nearest).
 
 **If something fails:**
-- The notebook does not open or render: show the two GIFs from the image viewer tabs opened before the start.
-- The laptop fails: use the PDF slides and the GIFs from the USB stick.
+- The browser tab does not open: play `figures/replay_demo.mp4`, or let the clip on slide 13 run and talk over it.
+- The notebook is needed for a question: section 9 has both GIFs and the same replay embedded.
+- The laptop fails: use the PDF slides (Adobe Reader also plays the clip on slide 13) and the files from the USB stick.
 - Do not re-execute any cell on stage.
 
 ## Q&A: short answers
@@ -136,5 +143,5 @@ The price is a small start-up bias. The system needs about the first hour to fil
 
 ## Open points
 
-- `slides/SENG331_RideSharing.pdf` still shows the old slide 13. It must be exported again from the current `.pptx` before the backup kit (T6.4) is made.
+- `figures/replay.html` arrives with the replay pull request (T5.4). Until it is merged, the link on slide 13 and step 2 of the live demo have no file to open; the clip on slide 13 works on its own.
 - The timing is an estimate from the speaker notes. The real check is the timed run-through at the T6.3 rehearsals; adjust the "Ends at" column after the first one.
