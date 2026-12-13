@@ -27,7 +27,8 @@ Run from the repository root with the virtual environment active (Setup above). 
 python tools/run_experiments.py      # experiments -> results/ (1 to 3 minutes)
 python tools/make_figures.py         # figures/ and both animation GIFs
 python tools/build_notebook.py       # builds SENG331_RideSharing.ipynb (also runs pytest)
-jupyter nbconvert --to notebook --execute SENG331_RideSharing.ipynb --output SENG331_RideSharing.ipynb   # about 15 seconds
+jupyter nbconvert --to notebook --execute SENG331_RideSharing.ipynb --output SENG331_RideSharing.ipynb   # about 30 seconds
+python tools/export_html.py         # SENG331_RideSharing.html for the submission (not committed)
 ```
 Add `--quick` to `run_experiments.py` for a smoke test only (not for results). Edit `notebook/` or the modules, never the `.ipynb`, then rebuild.
 
