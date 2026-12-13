@@ -79,7 +79,7 @@ Allowed status values (exact spelling, so agents can parse them):
 | T5.1D | Notebook text: sections 07, 08 (replications/CI, experiments and interpretation) | D | T3.6, T4.2 | Dec 12 | R3, R14 | DONE (Alparslan, 2026-11-25, PR #4) |
 | T5.1Y | Notebook text: sections 00, 01, 02, 09, 10, 11 (title, problem, event graph, animation, conclusions, references) | Y | T1.3, T4.1, T3.6 | Dec 12 | R3 | DONE (Alparslan, 2026-11-25, PR #1, PR #4) |
 | T5.2 | `tools/build_notebook.py`: assemble `SENG331_RideSharing.ipynb` from section files + module source | A | T1.1 | Dec 9 | R3 | DONE (Alparslan, 2026-11-25, PR #4) |
-| T5.3 | **Code freeze** (Dec 13) + fresh-clone execution check: `jupyter nbconvert --execute` runs top to bottom with no error | A | T5.1A, T5.1D, T5.1Y, T5.2, T4.1, T4.2, T3.6 | Dec 14 | R3 | REVIEW (PR #18) |
+| T5.3 | **Code freeze** (Dec 13) + fresh-clone execution check: `jupyter nbconvert --execute` runs top to bottom with no error | A | T5.1A, T5.1D, T5.1Y, T5.2, T4.1, T4.2, T3.6 | Dec 14 | R3 | DONE (Alparslan, 2026-12-13, PR #18) |
 | T5.4 | Proofreading pass of the generated notebook (language, figure captions, units, every R-item visible); text fixes go into the section `.md` files | Y | T5.3 | Dec 15 (noon) | R3 | TODO |
 | T5.5 | Final rebuild + execute from a fresh clone after proofreading, export HTML, tag `v1.0-rc` | A | T5.4 | Dec 15 | R3 | TODO |
 | T6.1 | Submit the notebook (+ HTML export + figures zip) through the channel confirmed in T0.1 | A | T5.5 | Dec 16 | R3 | TODO |
