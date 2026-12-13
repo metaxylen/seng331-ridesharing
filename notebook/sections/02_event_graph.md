@@ -8,10 +8,6 @@ An event graph (Schruben, 1983) is a picture of a discrete-event model. Each **v
 
 *Figure 1. Event graph of the ride-sharing dispatch model (time unit: minutes). Top row: the life of a ride (Run, Arrival, Assign, Pickup). Bottom row: End, Abandon and Dropoff (below Pickup). The state variables and the legend sit under the bottom row. Solid arrows schedule events, the dashed arrow cancels one. Delays are written with the names of the model parameters and their base-case values. A rider who is not at the head of the waiting list keeps their own Abandon event: only the head of the list is taken at a Dropoff. End is `env.run(until=480)`: the run stops at 480 minutes, so no arrival is generated after that time. The same figure is stored in `docs/event_graph/` as an SVG (vector) and as an editable draw.io file (`event_graph.drawio`, exported to `event_graph_drawio.png`).*
 
-![Event graph, vector version](docs/event_graph/event_graph.svg)
-
-*Figure 1b. The same event graph as an SVG (vector, zoomable).*
-
 ### 2.2 State variables
 
 | Variable | Meaning |
