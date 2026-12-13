@@ -251,8 +251,11 @@ def plot_factorial(effects: pd.DataFrame):
     ax.grid(axis="y", visible=False)
     # Numbers next to the markers: the intervals are often narrower than the marker itself.
     for i, row in enumerate(effects.itertuples(index=False)):
-        ax.annotate(f"{row.mean:+.3f} ± {(row.high - row.low) / 2:.3f}", (row.mean, i), xytext=(0, 11),
-                    textcoords="offset points", ha="center", fontsize=8.5, color=GREY)
+        hw = (row.high - row.low) / 2
+        digits = 3 if hw >= 0.0005 else 4   # a half-width never prints as 0.000
+        ax.annotate(f"{row.mean:+.{digits}f} ± {hw:.{digits}f}", (row.mean, i), xytext=(0, 11),
+                    textcoords="offset points", ha="center", fontsize=8.5, color=GREY,
+                    bbox={"boxstyle": "square,pad=0.1", "facecolor": "white", "edgecolor": "none"})  # over the zero line
     fig.tight_layout()
     fig.text(0.01, 0.01,
              "Main effect = mean at high level minus mean at low level; interaction = half the difference of\n"
