@@ -17,6 +17,7 @@ print(f"{len(logged.events)} events logged in 480 min; the animation shows the f
       f"({gif_path.stat().st_size / 1e6:.1f} MB GIF, embedded once)")
 # One embedded copy only: the GIF bytes as an image output (it plays in the notebook and in the HTML export).
 display(Image(data=gif_path.read_bytes(), format="gif"))
+display(Markdown("*Figure 18. Animation of the first 60 min of the base case, replication 0 (nearest dispatch): green = free drivers, orange = driving to a pickup, blue = rider on board, red crosses = waiting riders.*"))
 
 # %%
 from ridesim.animation import animate_compare, request_events
@@ -32,3 +33,4 @@ same = request_events(first_hour_random.events) == request_events(first_hour.eve
 print(f"same riders in both halves: {same} ({len(request_events(first_hour.events))} requests in the first hour); "
       f"{compare_path.stat().st_size / 1e6:.1f} MB GIF")
 display(Image(data=compare_path.read_bytes(), format="gif"))
+display(Markdown("*Figure 19. The same first hour of replication 0 side by side: random dispatch (left) and nearest dispatch (right), with the same riders (common random numbers).*"))

@@ -52,6 +52,6 @@ For the base case the sequential procedure stopped after {{S.pilot.iterations}} 
 | At the pilot's n* = {{S.pilot.n_star_pilot}} | {{S.pilot.n_at_pilot_n_star}} | {{S.pilot.ci_at_pilot_n_star.mean:.3f}} | {{S.pilot.ci_at_pilot_n_star.half_width:.4f}} |
 | Final (sequential) | {{S.pilot.n_final}} | {{S.pilot.adjusted_ci.avg_time_in_queue_all.mean:.3f}} | {{S.pilot.adjusted_half_width:.4f}} |
 
-The final interval is {{S.pilot.adjusted_ci.avg_time_in_queue_all.mean:.3f}} ± {{S.pilot.adjusted_half_width:.4f}} min, that is from {{S.pilot.adjusted_ci.avg_time_in_queue_all.low:.3f}} to {{S.pilot.adjusted_ci.avg_time_in_queue_all.high:.3f}} min, and its half-width is below β = {{S.pilot.beta_min}} min: the requirement is met. The cell below rebuilds the intervals of all measures from the {{S.pilot.n_final}} replications.
+The final interval is {{S.pilot.adjusted_ci.avg_time_in_queue_all.mean:.3f}} ± {{S.pilot.adjusted_half_width:.4f}} min, that is from {{S.pilot.adjusted_ci.avg_time_in_queue_all.low:.3f}} to {{S.pilot.adjusted_ci.avg_time_in_queue_all.high:.3f}} min, and its half-width is below β = {{S.pilot.beta_min}} min: the requirement is met. The cell below rebuilds the intervals of all measures from the {{S.pilot.n_final}} replications, and Figure 8 compares the pilot and final intervals of the delay.
 
 <!-- cells: 07_adjusted -->

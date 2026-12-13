@@ -1,4 +1,6 @@
 # %%
+from IPython.display import Markdown  # also imported in the setup cell; repeated so this file runs alone
+
 # Trip time: lognormal with mean 10 min and standard deviation 4 min (D-2).
 mean_trip, sd_trip = 10.0, 4.0
 sigma = math.sqrt(math.log(1 + (sd_trip / mean_trip) ** 2))
@@ -19,6 +21,7 @@ ax.set_title("Lognormal trip time, mean 10 min, sd 4 min", fontweight="bold")
 ax.legend(frameon=False)
 fig.tight_layout()
 display(fig)
+display(Markdown("*Figure 2. Density of 100,000 sampled lognormal trip times (mean 10 min, sd 4 min); the dashed line is the sample mean. The right tail holds the few long trips.*"))
 plt.close(fig)
 
 # %%
@@ -43,4 +46,5 @@ ax.set_title("Pickup time under random driver choice", fontweight="bold")
 ax.legend(frameon=False)
 fig.tight_layout()
 display(fig)
+display(Markdown("*Figure 3. Density of 10,000 pickup times under random driver choice (geometry model, D-3), with the flat density of a literal uniform(2, 8) dashed and the geometry mean as a solid line: short pickups are more likely.*"))
 plt.close(fig)

@@ -25,4 +25,5 @@ for ax, trace_name, title, color in ((axes[0], "q_trace", "Queue length Q(t)", "
     ax.legend(frameon=False, fontsize=8)
 fig.tight_layout()
 display(fig)
+display(Markdown("*Figure 20. Welch-style start-up check: Q(t) (left) and L(t) (right) averaged over 20 replications of 2,000 min in 10-min bins (light line) and smoothed with a moving average of w = 10 bins (blue); the dashed line marks 60 min.*"))
 plt.close(fig)

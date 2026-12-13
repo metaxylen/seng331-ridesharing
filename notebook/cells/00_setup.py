@@ -13,7 +13,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from IPython.display import HTML, Image, display
+from IPython.display import HTML, Image, Markdown, display
 
 # Draw figures as images inside the notebook, even when the environment sets a non-interactive
 # backend such as MPLBACKEND=Agg (then display(fig) would print only "<Figure size ...>").

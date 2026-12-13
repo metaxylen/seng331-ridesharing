@@ -45,13 +45,13 @@ R1-R17 are the requirements of the course description (numbered as in our projec
 | R5 | Average delay in each queue (one queue: the waiting list) | Section 6 (one replication), section 7.5 (95% CI over {{S.pilot.n_final}} replications); headline d(n), `avg_time_in_queue_all` |
 | R6 | Average time in system | Section 6 (`avg_time_in_system`), section 7.5 (CI) |
 | R7 | Time-average number in each queue | Section 6 (`avg_Q`), section 7.5 (CI) |
-| R8 | Time-average number in system | Section 6 (`avg_L`, plot L(t)), section 7.5 (CI) |
+| R8 | Time-average number in system | Section 6 (`avg_L`, Figure 6: L(t)), section 7.5 (CI) |
 | R9 | Utilization of each service point (one service point: the fleet of N drivers) | Section 6 (`utilization_busy`, `utilization_trip`), section 7.5 (CI) |
-| R10 | B(t) plot for each service point | Section 6, plot "Busy drivers B(t)" |
-| R11 | Q(t) plot for each queue | Section 6, plot "Queue length Q(t)" |
+| R10 | B(t) plot for each service point | Section 6, Figure 5 "Busy drivers B(t)" |
+| R11 | Q(t) plot for each queue | Section 6, Figure 4 "Queue length Q(t)" |
 | R12 | Replications with an initial estimate and confidence intervals (95%) for the delay in each queue | Section 7.3 (pilot, n₀ = {{S.n0}} replications), section 7.5 (final intervals) |
 | R13 | Number of replications for an error margin β, adjusted confidence intervals | Section 7.4 (β, n*(β), sequential procedure), section 7.5 (adjusted intervals) |
 | R14 | Impact of selected factors on key outcomes | Section 8.1 to 8.3 (2³ factorial, effects, interactions, policy comparison), 8.4 to 8.6 (fleet sweep, patience, pickup model) |
 | R15 | Project outputs: rider waiting time, abandonment rate, driver utilization (busy with trips), time-average number of waiting requests | Section 6 (one run), section 7.5 (CI), section 8.1 (all design points and effects; also 8.4 to 8.6): `avg_rider_wait`, `abandonment_rate`, `utilization_trip`, `avg_Q` |
 | R16 | Project factors: drivers (20, 30), dispatch policy (nearest, random), demand (× 0.8, × 1.2) | Section 8.1 (all eight combinations), section 8.3 (policy) |
-| R17 | Bonus: 2D animation | Section 9 (two GIF animations) |
+| R17 | Bonus: 2D animation | Section 9 (two GIF animations, Figures 18 and 19) |
