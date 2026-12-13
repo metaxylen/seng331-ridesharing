@@ -20,11 +20,12 @@ steps = history[history["group"] == "base"].rename(
     columns={"n": "Replications n", "mean": "Mean d(n) (min)", "half_width": "95% half-width (min)",
              "n_star": "Estimate n* from these n", "met": "Half-width <= beta"})
 print(f"Chosen beta = {beta} min. Sequential procedure, base case:")
-steps[["Replications n", "Mean d(n) (min)", "95% half-width (min)", "Estimate n* from these n",
-       "Half-width <= beta"]].reset_index(drop=True)
+steps["Half-width <= beta"] = steps["Half-width <= beta"].map({True: "yes", False: "no"})
+tidy(steps[["Replications n", "Mean d(n) (min)", "95% half-width (min)", "Estimate n* from these n",
+            "Half-width <= beta"]]).set_index("Replications n")
 
 # %%
 # Law's formula applied to the pilot sample alone, for several error margins (what the pilot predicts).
 rows = [{"beta (min)": b, "n* from the pilot": required_replications(pilot["avg_time_in_queue_all"], b, n_max=100_000)}
         for b in (0.1, 0.05, 0.02, 0.01)]
-pd.DataFrame(rows).set_index("beta (min)")
+tidy(pd.DataFrame(rows)).set_index("beta (min)")

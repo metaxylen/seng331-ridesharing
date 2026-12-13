@@ -8,7 +8,7 @@ readable(view).set_index(["Drivers", "Policy"])
 
 # %%
 # Replications needed at each sweep point (sequential procedure, one common n).
-point_table("sweep")
+point_table("sweep").rename(index=lambda p: "{} drivers, {}".format(*p.split("|")))
 
 # %%
 sweep = pd.read_csv(RESULTS_DIR / "exp_sweep.csv")

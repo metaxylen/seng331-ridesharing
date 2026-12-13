@@ -8,5 +8,5 @@ readable(view).set_index(["Mean patience (min)", "Policy"])
 
 # %%
 # Replications needed at each point (sequential procedure, one common n for all twelve points).
-point_table("patience_sweep")
+point_table("patience_sweep").rename(index=lambda p: "patience {} min, {}".format(*p.split("|")))
 

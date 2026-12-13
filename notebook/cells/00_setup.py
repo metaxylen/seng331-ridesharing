@@ -22,7 +22,7 @@ get_ipython().run_line_magic("matplotlib", "inline")  # noqa: F821 (defined insi
 RESULTS_DIR = Path("results")
 pd.set_option("display.max_columns", 40)
 pd.set_option("display.width", 200)
-pd.set_option("display.float_format", lambda v: f"{v:,.4f}")
+pd.set_option("display.float_format", lambda v: f"{v:,.3f}")   # every table: 3 decimals
 
 
 # Human-readable names for the identifiers that appear in the result tables (the glossary of section 7
@@ -45,6 +45,19 @@ LABELS = {
 }
 
 
+def tidy(df):
+    """Copy of a DataFrame for display: whole-number float columns (counts) print as integers, columns of
+    short numbers such as the demand scale 0.8 or beta 0.02 print as written; the rest uses 3 decimals."""
+    out = df.copy()
+    for col in out.select_dtypes("float").columns:
+        values = out[col].dropna()
+        if len(values) and (values == values.round()).all():
+            out[col] = out[col].astype("Int64")
+        elif len(values) and (values == values.round(2)).all():
+            out[col] = out[col].map(lambda v: f"{v:g}")
+    return out
+
+
 def readable(df):
-    """Copy of a DataFrame with human-readable column names."""
-    return df.rename(columns=LABELS)
+    """Copy of a DataFrame with human-readable column names and tidy numbers."""
+    return tidy(df).rename(columns=LABELS)

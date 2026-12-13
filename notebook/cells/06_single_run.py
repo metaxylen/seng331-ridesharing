@@ -29,13 +29,14 @@ meaning = {
     "max_Q": ("requests", "largest queue length"),
     "pct_wait_over_5min": ("percent", "finished riders with rider wait above 5 min"),
 }
-pd.DataFrame([(k, summary[k], *meaning[k]) for k in meaning],
-             columns=["Identifier", "Value", "Unit", "Meaning"]).set_index("Identifier")
+# Counts print as whole numbers, everything else with 3 decimals.
+pd.DataFrame([(k, f"{summary[k]:,}" if isinstance(summary[k], int) else f"{summary[k]:.3f}", *meaning[k])
+              for k in meaning], columns=["Identifier", "Value", "Unit", "Meaning"]).set_index("Identifier")
 
 # %%
 # The first requests of the replication, as the model stored them (all times in minutes).
 cols = ["id", "t_request", "t_assign", "t_pickup", "t_dropoff", "t_abandon", "driver_id", "pickup_min", "trip_min", "patience_min"]
-pd.DataFrame([{c: getattr(r, c) for c in cols} for r in result.requests[:8]])
+tidy(pd.DataFrame([{c: getattr(r, c) for c in cols} for r in result.requests[:8]])).set_index("id")
 
 # %%
 fig = plots.add_mean_line(plots.plot_queue(result), result.q_trace, cfg.horizon_min, "time-average Q")
