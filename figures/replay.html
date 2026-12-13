@@ -24,6 +24,8 @@
   .stat i { display: block; font-style: normal; color: var(--dim); font-size: 10px;
             letter-spacing: .06em; text-transform: uppercase; }
   .stat em { font-style: normal; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stat small { display: block; min-height: 15px; font-size: 11px; color: var(--dim);
+                font-variant-numeric: tabular-nums; }
   .bar { display: flex; align-items: center; gap: 12px; margin: 16px 0 6px; flex-wrap: wrap; }
   button { background: #151a20; color: var(--ink); border: 1px solid #262e37; border-radius: 6px;
            padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
@@ -193,6 +195,13 @@ function drawStrip(canvas, time) {
     });
     ctx.stroke();
   }
+  ctx.font = "11px system-ui, sans-serif";
+  let x = 4;
+  for (const p of DATA.policies) {            // tiny key in the top-left corner
+    ctx.fillStyle = C[p.name] || C.random;
+    ctx.fillText(p.label.toLowerCase(), x, 11);
+    x += ctx.measureText(p.label).width + 12;
+  }
   ctx.fillStyle = "#eceae4";
   ctx.fillRect((time / H) * w - 1, 0, 2, h);
 }
@@ -203,12 +212,12 @@ const panels = DATA.policies.map(policy => {
   box.className = "panel";
   box.innerHTML = `<div class="ph"><b style="color:${C[policy.name] || C.random}">${policy.label}</b>` +
     `<span>dispatch to ${policy.rule}</span></div><canvas class="city"></canvas><div class="stats">` +
-    ["Waiting now", "Busy drivers", "Served", "Abandoned", "Mean rider wait", "Mean pickup drive"].map(n => `<div class="stat"><i>${n}</i><em>-</em></div>`).join("") +
+    ["Waiting now", "Busy drivers", "Served", "Abandoned", "Mean rider wait", "Mean pickup drive"].map(n => `<div class="stat"><i>${n}</i><em>-</em><small></small></div>`).join("") +
     "</div>";
   document.getElementById("panels").appendChild(box);
   const canvas = box.querySelector("canvas");
   return { policy, canvas, ctx: canvas.getContext("2d"), map: document.createElement("canvas"),
-           cells: [...box.querySelectorAll(".stat em")] };
+           cells: [...box.querySelectorAll(".stat em")], deltas: [...box.querySelectorAll(".stat small")] };
 });
 
 function layout() {
@@ -232,14 +241,34 @@ const playButton = document.getElementById("play"), scrub = document.getElementB
 const clock = document.getElementById("clock"), strip = document.getElementById("strip");
 scrub.max = H;
 
+// Counters as numbers, and which way is better (-1 lower, +1 higher, 0 neither) for the difference line.
+function counters(snap) {
+  return [snap.waiting.length, snap.busy, snap.served, snap.abandoned, snap.meanWait, snap.meanPickup];
+}
+const BETTER = [-1, 0, 1, -1, -1, -1];
+
+// The line under each counter of the second panel: its difference to the first panel.
+function showDelta(cell, diff, i, other) {
+  const isMinutes = i >= 4;
+  if (Number.isNaN(diff) || Math.abs(diff) < (isMinutes ? 0.005 : 0.5)) { cell.textContent = ""; return; }
+  const text = isMinutes ? Math.abs(diff).toFixed(2) + " min" : String(Math.abs(diff));
+  cell.textContent = `${diff < 0 ? "\u2212" : "+"}${text} vs ${other}`;
+  const sign = Math.sign(diff) * BETTER[i];
+  cell.setAttribute("style", `color: ${sign > 0 ? C.pickup : sign < 0 ? C.rider : "var(--dim)"}`);
+}
+
 function render() {
   const fadeMin = Math.max(2, 0.6 * speed);
+  let first = null;
   for (const p of panels) {
     const snap = snapshot(p.policy, t, fadeMin);
     drawPanel(p, snap, t, fadeMin);
-    const values = [snap.waiting.length, `${snap.busy}/${p.policy.drivers.length}`, snap.served, snap.abandoned,
-                    minutes(snap.meanWait), minutes(snap.meanPickup)];
-    values.forEach((v, i) => { p.cells[i].textContent = v; });
+    const values = counters(snap);
+    const shown = [values[0], `${values[1]}/${p.policy.drivers.length}`, values[2], values[3],
+                   minutes(values[4]), minutes(values[5])];
+    shown.forEach((v, i) => { p.cells[i].textContent = v; });
+    if (first === null) first = values;
+    else values.forEach((v, i) => showDelta(p.deltas[i], v - first[i], i, panels[0].policy.label.toLowerCase()));
   }
   drawStrip(strip, t);
   const hh = Math.floor(t / 60), mm = Math.floor(t % 60);
