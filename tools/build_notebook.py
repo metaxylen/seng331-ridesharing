@@ -114,7 +114,7 @@ def _top_level_names(tree: ast.Module) -> list[str]:
 
 def module_cell_source(name: str) -> str:
     """Module source for one notebook cell: no ``__future__`` line, plus the registration line."""
-    source = FUTURE_IMPORT.sub("", (SRC_DIR / f"{name}.py").read_text())
+    source = FUTURE_IMPORT.sub("", (SRC_DIR / f"{name}.py").read_text(encoding="utf-8"))
     names = sorted(set(_top_level_names(ast.parse(source))))
     listing = ", ".join(repr(n) for n in names)
     return (f"{source.rstrip()}\n\n\n"
@@ -124,7 +124,7 @@ def module_cell_source(name: str) -> str:
 
 def driver_cell_source() -> str:
     """Source of tools/run_experiments.py without its ``__main__`` guard, plus the run gate."""
-    source = FUTURE_IMPORT.sub("", (ROOT / "tools" / "run_experiments.py").read_text())
+    source = FUTURE_IMPORT.sub("", (ROOT / "tools" / "run_experiments.py").read_text(encoding="utf-8"))
     tree = ast.parse(source)
     lines = source.splitlines()
     for node in tree.body:
@@ -140,7 +140,7 @@ def driver_cell_source() -> str:
 
 def inlined_module_cells() -> list[str]:
     """The setup cell of section 04 followed by one cell per module (used by tests and the builder)."""
-    cells = split_cells((CELLS_DIR / "04_register.py").read_text())
+    cells = split_cells((CELLS_DIR / "04_register.py").read_text(encoding="utf-8"))
     return cells + [module_cell_source(m) for m in MODULE_ORDER]
 
 
@@ -149,12 +149,12 @@ def build(ctx: dict):
     nb.metadata["kernelspec"] = {"display_name": "Python 3", "language": "python", "name": "python3"}
     nb.metadata["language_info"] = {"name": "python"}
     for path in sorted(SECTIONS_DIR.glob("[0-9][0-9]_*.md")):
-        text = report_context.render(path.read_text(), ctx)
+        text = report_context.render(path.read_text(encoding="utf-8"), ctx)
         for kind, arg in parse_blocks(text):
             if kind == "md":
                 nb.cells.append(markdown_cell(arg))
             elif kind == "cells":
-                for src in split_cells((CELLS_DIR / f"{arg}.py").read_text()):
+                for src in split_cells((CELLS_DIR / f"{arg}.py").read_text(encoding="utf-8")):
                     nb.cells.append(new_code_cell(src))
             elif kind == "module":
                 nb.cells.append(new_code_cell(module_cell_source(arg)))
@@ -171,7 +171,7 @@ def refresh_pytest_output(root: Path = ROOT) -> bool:
     proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], cwd=root, check=False,
                           capture_output=True, text=True)
     text = proc.stdout.strip() or proc.stderr.strip()
-    (root / "results" / "pytest_output.txt").write_text(text + "\n")
+    (root / "results" / "pytest_output.txt").write_text(text + "\n", encoding="utf-8")
     return proc.returncode == 0
 
 

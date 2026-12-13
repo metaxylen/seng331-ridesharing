@@ -77,8 +77,8 @@ def _row_to_stats(row: pd.Series, measures: list[str]) -> dict:
 
 def load_context(results_dir: Path | str) -> dict:
     d = Path(results_dir)
-    ctx: dict = {"S": json.loads((d / "summary.json").read_text()),
-                 "V": json.loads((d / "verification.json").read_text())}
+    ctx: dict = {"S": json.loads((d / "summary.json").read_text(encoding="utf-8")),
+                 "V": json.loads((d / "verification.json").read_text(encoding="utf-8"))}
 
     pts = pd.read_csv(d / "exp_factorial_points.csv")
     measures = [m for m in MEASURES if f"{m}_mean" in pts.columns]
@@ -108,7 +108,7 @@ def load_context(results_dir: Path | str) -> dict:
                   for _, r in lit.iterrows()}
 
     pytest_file = d / "pytest_output.txt"
-    lines = pytest_file.read_text().strip().splitlines() if pytest_file.exists() else []
+    lines = pytest_file.read_text(encoding="utf-8").strip().splitlines() if pytest_file.exists() else []
     ctx["pytest"] = {"summary": lines[-1] if lines else "pytest output not recorded"}
     ctx["cell"] = input_cell_numbers()
     ctx["D"] = derived(ctx)
