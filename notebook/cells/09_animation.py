@@ -44,3 +44,16 @@ print(f"same riders in both halves: {same} ({len(request_events(first_hour.event
       f"{compare_path.stat().st_size / 1e6:.1f} MB GIF")
 show_gif(compare_path, "Random versus nearest dispatch, first 60 minutes")
 display(Markdown("*Figure 19. The same first hour of replication 0 side by side: random dispatch (left) and nearest dispatch (right), with the same riders (common random numbers).*"))
+
+# %%
+from ridesim.replay import iframe, replay_html
+
+# The same two runs (replication 0, random and nearest), now the whole 480-minute shift, as an interactive
+# page: the event data and a small script are embedded, the browser draws the frames. The page sits in an
+# <iframe> so its own style and script stay separate from the notebook. tools/make_figures.py writes the same
+# replay (plus the results panel of section 8.7) to figures/replay.html, which opens on its own in a browser.
+replay_page = replay_html({"random": logged_random, "nearest": logged})
+print(f"interactive replay: {len(replay_page) / 1e3:.0f} kB page, {len(logged_random.events)} + "
+      f"{len(logged.events)} events (random + nearest)")
+display(HTML(iframe(replay_page, height=900)))
+display(Markdown("*Figure 20. Interactive replay of the full 480-min shift of replication 0, random dispatch (left) and nearest dispatch (right), same riders (common random numbers). Press Play or the space bar, pick 1x, 4x or 16x simulated minutes per second, or drag the slider; the strip above the slider is the number of waiting riders over the shift (grey random, amber nearest). Grey dots are free drivers, amber dots drive to a pickup (the thin line points to their rider), white dots carry a rider; a red ring around a waiting rider is the patience left, and it empties until the driver arrives or the rider abandons. If the replay does not appear (a notebook viewer that does not run scripts), open figures/replay.html in a browser.*"))

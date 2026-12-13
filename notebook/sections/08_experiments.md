@@ -85,6 +85,10 @@ The literal model is clearly more congested: delay in the queue d(n) {{lit.unifo
 
 ### 8.7 Summary of the answers
 
+The panel below puts the two dispatch policies side by side at the base case of the fleet sweep (30 drivers, base demand, mean patience 5 min): the means with their 95% half-widths, the change of nearest against random in percent of the random value, and the smallest swept fleet that meets our target of section 8.4.
+
+<!-- cells: 08_glance -->
+
 * **How many drivers?** At the base demand, 30 drivers with the nearest policy just meet our target (at most 5% abandonment, delay d(n) at most 0.25 min), 25 do not, and more than 35 add little. At demand × 1.2, 30 drivers are not enough.
 * **Which dispatch policy?** The nearest policy is better or equal everywhere; its effect is large on the rider wait ({{eff.avg_rider_wait.policy.mean:+.2f}} min), small on the delay and the abandonment rate, and largest when the fleet is large enough to have a choice.
 * **How much does rider patience matter?** Over the course range of 3 to 8 min, more patience trades abandonment for delay. With the nearest policy, 30 drivers meet both targets for a mean patience of {{S.patience_sweep.meets.nearest}} min (at 6 min: {{S.patience_sweep.by_point.nearest.6.abandonment_rate:.1%}} abandonment, d(n) {{S.patience_sweep.by_point.nearest.6.avg_time_in_queue_all:.3f}} min). The delay limit fails only at 7 min (d(n) {{S.patience_sweep.by_point.nearest.7.avg_time_in_queue_all:.3f}} min) and 8 min ({{S.patience_sweep.by_point.nearest.8.avg_time_in_queue_all:.3f}} min) (section 8.5).

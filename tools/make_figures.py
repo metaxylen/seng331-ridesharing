@@ -5,7 +5,8 @@
 Fixed file names: q_t_base.png, b_t_base.png, l_t_base.png, hist_base.png, ci_pilot.png,
 factorial_effects.png, sweep_drivers.png, animation_base.gif, animation_policy_compare.gif, plus extras
 (factorial_interactions.png, policy_comparison.png, sweep_delay.png, sweep_utilization.png,
-factorial_effects_*.png). Needs results/ from ``tools/run_experiments.py``.
+factorial_effects_*.png) and the interactive replay replay.html (one self-contained page, opens offline in a
+browser). Needs results/ from ``tools/run_experiments.py``.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from ridesim import plots
 from ridesim.animation import animate, animate_compare
 from ridesim.config import SimConfig
 from ridesim.model import run_replication
+from ridesim.replay import dashboard_html, replay_html
 
 RESULTS = ROOT / "results"
 FIGURES = ROOT / "figures"
@@ -53,6 +55,18 @@ def policy_compare_gif() -> None:
     out = FIGURES / "animation_policy_compare.gif"
     animate_compare(left, right, fps=10, minutes_per_frame=1.5, out_gif=str(out))
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
+
+
+def replay_page() -> None:
+    """figures/replay.html: the whole shift of replication 0 under random (left) and nearest (right) dispatch
+    as an interactive page, with the results-at-a-glance panel of section 8.7 underneath (live demo)."""
+    cfg = dataclasses.replace(SimConfig(), record_events=True)
+    runs = {p: run_replication(dataclasses.replace(cfg, policy=p), 0) for p in ("random", "nearest")}
+    page = replay_html(runs, dashboard=dashboard_html(pd.read_csv(RESULTS / "exp_sweep_summary.csv")))
+    FIGURES.mkdir(exist_ok=True)
+    out = FIGURES / "replay.html"
+    out.write_text(page, encoding="utf-8")
+    print(f"wrote {out} ({out.stat().st_size / 1e3:.0f} kB)")
 
 
 def base_result():
@@ -97,6 +111,8 @@ def main() -> None:
                                 "Delay in queue (min, mean, 95% CI)"), "sweep_delay.png")
     save(plots.plot_fleet_sweep(sweep, "utilization_busy", "Driver utilization versus fleet size",
                                 "Utilization B(t)/N (mean, 95% CI)"), "sweep_utilization.png")
+
+    replay_page()
 
     if not args.no_gif:
         first_hour = SimpleNamespace(events=[e for e in res.events if e["t"] <= ANIMATION_MINUTES])
