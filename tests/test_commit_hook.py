@@ -1,13 +1,32 @@
 """Tests for .githooks/commit-msg, run against a temporary git repo."""
 
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 if shutil.which("git") is None:
     pytest.skip("git is not installed", allow_module_level=True)
+
+
+def find_sh():
+    """Windows cannot run a `#!/bin/sh` file directly; use the sh that Git for Windows ships."""
+    found = shutil.which("sh")
+    if found:
+        return found
+    git_root = Path(shutil.which("git")).resolve().parents[1]  # <Git>/cmd/git.exe or <Git>/mingw64/bin/git.exe
+    for candidate in (git_root / "bin" / "sh.exe", git_root.parent / "bin" / "sh.exe"):
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+SH = find_sh() if sys.platform == "win32" else None
+if sys.platform == "win32" and SH is None:
+    pytest.skip("no sh found to run the commit hook on Windows", allow_module_level=True)
 
 HOOK_SRC = Path(__file__).resolve().parent.parent / ".githooks" / "commit-msg"
 
@@ -37,15 +56,16 @@ def run_hook(repo, message, email="alpxylene@gmail.com", name="Alparslan"):
     msg = repo / "MSG"
     msg.write_text(message, encoding="utf-8")
     env = {
-        "PATH": __import__("os").environ["PATH"],
+        "PATH": os.environ["PATH"],
         "HOME": str(repo),
         "GIT_AUTHOR_NAME": name,
         "GIT_AUTHOR_EMAIL": email,
         "GIT_CONFIG_NOSYSTEM": "1",
         "LC_ALL": "en_US.UTF-8",
     }
+    hook = [str(repo / ".githooks" / "commit-msg"), str(msg)]
     return subprocess.run(
-        [str(repo / ".githooks" / "commit-msg"), str(msg)],
+        [SH, *hook] if SH else hook,
         check=False, cwd=repo, env=env, capture_output=True, text=True,
     )
 

@@ -73,7 +73,7 @@ from ridesim.stats import summarize
 res = summarize(run_replication(SimConfig(n_drivers=3, horizon_min=60.0), 0))
 print(json.dumps({k: res[k] for k in ("n_requests", "n_served", "avg_queue_delay")}))
 """
-    script.write_text(code)
+    script.write_text(code, encoding="utf-8")
     out = subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path, capture_output=True,
                          text=True, check=True)
     from ridesim.config import SimConfig
@@ -110,7 +110,7 @@ def test_numbers_quoted_for_the_input_cells_equal_what_those_cells_print():
     import numpy as np
 
     ctx = rc.load_context(ROOT / "results")["cell"]
-    source = (ROOT / "notebook" / "cells" / "03_input.py").read_text()
+    source = (ROOT / "notebook" / "cells" / "03_input.py").read_text(encoding="utf-8")
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         exec(source, {"math": math, "np": np, "plt": plt, "display": lambda fig: None})  # noqa: S102
@@ -137,5 +137,5 @@ def test_differences_of_rates_are_quoted_in_percentage_points():
     ctx = rc.load_context(ROOT / "results")
     pp = ctx["D"]["pp"]["abandonment_rate"]["demand_scale"]
     assert pp == pytest.approx(100.0 * ctx["eff"]["abandonment_rate"]["demand_scale"]["mean"])
-    text = (ROOT / "notebook" / "sections" / "08_experiments.md").read_text()
+    text = (ROOT / "notebook" / "sections" / "08_experiments.md").read_text(encoding="utf-8")
     assert "demand_scale.mean:+.1%" not in text and "n_drivers.mean:+.1%" not in text
