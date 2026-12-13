@@ -62,13 +62,16 @@ def base_result():
 
 UNITS = {"avg_time_in_queue_all": "minutes", "avg_queue_delay": "minutes", "avg_rider_wait": "minutes", "abandonment_rate": "fraction",
          "utilization_trip": "fraction", "utilization_busy": "fraction", "avg_Q": "requests"}
+NAMES = {"avg_time_in_queue_all": "delay in queue d(n)", "avg_queue_delay": "delay in queue, served riders",
+         "avg_rider_wait": "rider waiting time", "abandonment_rate": "abandonment rate",
+         "avg_Q": "time-average number waiting", "utilization_trip": "utilization with a rider on board"}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-gif", action="store_true", help="skip the animation (slow)")
     args = ap.parse_args()
-    summary = json.loads((RESULTS / "summary.json").read_text())
+    summary = json.loads((RESULTS / "summary.json").read_text(encoding="utf-8"))
 
     res = base_result()
     t_end = res.cfg.horizon_min
@@ -80,10 +83,10 @@ def main() -> None:
                                summary["pilot"]["beta_min"]), "ci_pilot.png", bbox_inches="tight")  # legend sits below the axes
 
     effects = pd.read_csv(RESULTS / "exp_factorial_effects.csv")
-    save(plots.plot_effects(effects, "avg_time_in_queue_all", UNITS["avg_time_in_queue_all"]),
-         "factorial_effects.png")
+    save(plots.plot_effects(effects, "avg_time_in_queue_all", UNITS["avg_time_in_queue_all"],
+                            NAMES["avg_time_in_queue_all"]), "factorial_effects.png")
     for resp in ("avg_queue_delay", "abandonment_rate", "avg_rider_wait", "avg_Q", "utilization_trip"):
-        save(plots.plot_effects(effects, resp, UNITS[resp]), f"factorial_effects_{resp}.png")
+        save(plots.plot_effects(effects, resp, UNITS[resp], NAMES[resp]), f"factorial_effects_{resp}.png")
     save(plots.plot_interactions(pd.read_csv(RESULTS / "exp_factorial.csv")), "factorial_interactions.png")
     save(plots.plot_policy_comparison(pd.read_csv(RESULTS / "exp_factorial_points.csv")), "policy_comparison.png")
 
