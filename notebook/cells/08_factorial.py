@@ -18,7 +18,7 @@ readable(table).rename(columns=LABELS).set_index("Design point")
 
 # %%
 # How many replications each design point needed (sequential procedure, one common n for all points).
-names = {int(r.design_point): f"{r.n_drivers} drivers, {r.policy}, demand x{r.demand_scale}" for r in points.itertuples()}
+names = {str(int(r.design_point)): f"{r.n_drivers} drivers, {r.policy}, demand x{r.demand_scale}" for r in points.itertuples()}
 point_table("factorial").rename(index=names)
 
 # %%

@@ -15,6 +15,10 @@ import numpy as np
 import pandas as pd
 from IPython.display import HTML, Image, display
 
+# Draw figures as images inside the notebook, even when the environment sets a non-interactive
+# backend such as MPLBACKEND=Agg (then display(fig) would print only "<Figure size ...>").
+get_ipython().run_line_magic("matplotlib", "inline")  # noqa: F821 (defined inside Jupyter)
+
 RESULTS_DIR = Path("results")
 pd.set_option("display.max_columns", 40)
 pd.set_option("display.width", 200)
