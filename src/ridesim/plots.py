@@ -239,6 +239,7 @@ def plot_factorial(effects: pd.DataFrame):
                     fmt="o", color=color, ecolor=color, elinewidth=3.2, capsize=7, capthick=2.4,
                     markersize=8, zorder=2)
     ax.axvline(0, color=RED, linestyle="--", linewidth=1.2)
+    ax.margins(x=0.12)   # room for the numbers written next to the outer markers
     ax.set_yticks(np.arange(n))
     ax.set_yticklabels([effect_label(t) for t in effects["effect"]])
     ax.set_ylim(n - 0.4, -0.95)   # inverted axis, with room for the numbers above the first marker
