@@ -26,7 +26,7 @@ Mapping from the event graph (section 2) to the code, in short:
 
 * `lognormal_params(mean, sd)` converts the mean and standard deviation of the trip time into the μ and σ of the underlying normal that NumPy expects (section 3.2).
 * `InputStreams(seed, replication)` builds the six independent generators (D-12) from `SeedSequence([seed, replication])`.
-* Its methods draw one random input each: `interarrival`, `trip_time`, `pickup_uniform`, `patience`, `location`, `choice` (random policy) and `initial_position`.
+* Its methods draw one random input each: `interarrival`, `trip_time`, `pickup_uniform`, `patience`, `location` and `choice` (random policy). `initial_position(k)` uses a separate small generator per driver, so driver k starts at the same place whatever the fleet size.
 * Because the streams are separate, changing the policy or the fleet size never shifts the numbers another input receives (common random numbers).
 
 <!-- module: distributions -->
@@ -45,14 +45,14 @@ Mapping from the event graph (section 2) to the code, in short:
 * `_Sim.new_record` is the event **Arrival**: it draws every attribute of the rider at once (D-12) and counts the rider in the system.
 * `_Sim.request_process` is one rider's process: assigned at once if a driver is free, otherwise it joins the waiting list and waits with `yield got | env.timeout(patience)` (**Abandon** if the timeout wins).
 * `_Sim.assign`, `_Sim.driver_service` and `_Sim.release` are the events **Assign**, **Pickup** and **Dropoff**; `release` hands the freed driver to the head of the waiting list (the cancelling edge).
-* `_Sim.arrival_process` generates the exponential request stream until the horizon; `run_replication(cfg, r)` builds the environment, runs 480 minutes and returns the result.
+* `_Sim.arrival_process` generates the exponential request stream until the horizon; `run_replication(cfg, r)` builds the environment, runs 480 min and returns the result.
 
 <!-- module: model -->
 
 ### 4.6 `stats.py`: output measures
 
 * `time_average(trace, t_end)` is the area under a step function divided by the run length (never a plain mean of the trace values).
-* `summarize(result)` collects the performance measures of one replication; the definition of every key is in its docstring and in the glossary of section 7.
+* `summarize(result)` collects the performance measures of one replication; the definition of every key is in its docstring and in the glossary of section 7.2.
 * Per-request averages use finished requests only; time averages use the whole run (D-11).
 
 <!-- module: stats -->
@@ -67,18 +67,21 @@ Mapping from the event graph (section 2) to the code, in short:
 
 <!-- module: analysis -->
 
-### 4.8 `plots.py` and `animation.py`: figures and the animation
+### 4.8 `plots.py`, `animation.py` and `replay.py`: figures and the animation
 
 * `plots.py`: `plot_queue`, `plot_busy`, `plot_in_system` and `plot_histograms` draw one replication; `add_mean_line` adds the time average.
 * `plot_ci`, `plot_ci_compare`, `plot_factorial` / `plot_effects`, `plot_interactions`, `plot_policy_comparison` and `plot_fleet_sweep` draw the results of sections 7 and 8.
-* `animation.py`: `build_timeline` turns the event log into driver and rider positions over time, `frame_times` chooses the frames, `animate` draws them (optionally saving a GIF).
+* `animation.py`: `build_timeline` turns the event log into driver and rider positions over time, `frame_times` chooses the frames, `animate` draws them (optionally saving a GIF) and `animate_compare` draws two runs side by side (section 9).
+* `replay.py`: `replay_html` turns the event logs of one replication under both policies into a self-contained interactive page (JavaScript and the data inline, no internet needed), `iframe` embeds that page in the notebook (section 9), and `dashboard_html` builds the results-at-a-glance panel of section 8.7 from `results/exp_sweep_summary.csv`.
 
 <!-- module: plots -->
 
 <!-- module: animation -->
 
+<!-- module: replay -->
+
 ### 4.9 Experiment driver
 
-The last code cell is the program that produced all numbers of sections 5 to 8 (`tools/run_experiments.py` in the repository). It runs the pilot, the sequential procedure for the base case, the factorial design, the fleet sweep, the patience and literal-model runs and the verification numbers, and writes CSV files and `results/summary.json`. It only runs when `RUN_EXPERIMENTS` is `True` or when `results/` is missing; otherwise the notebook uses the saved files.
+The last code cell is the program that produced the saved numbers of sections 3 and 5 to 8 (`tools/run_experiments.py` in the repository). It runs the pilot, the sequential procedure for the base case, the factorial design, the fleet sweep, the patience and literal-model runs and the verification numbers, and writes CSV files and `results/summary.json`. It only runs when `RUN_EXPERIMENTS` is `True` or when `results/` is missing; otherwise the notebook uses the saved files.
 
 <!-- driver -->

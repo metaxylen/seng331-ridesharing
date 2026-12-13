@@ -5,7 +5,8 @@
 Fixed file names: q_t_base.png, b_t_base.png, l_t_base.png, hist_base.png, ci_pilot.png,
 factorial_effects.png, sweep_drivers.png, animation_base.gif, animation_policy_compare.gif, plus extras
 (factorial_interactions.png, policy_comparison.png, sweep_delay.png, sweep_utilization.png,
-factorial_effects_*.png). Needs results/ from ``tools/run_experiments.py``.
+factorial_effects_*.png) and the interactive replay replay.html (one self-contained page, opens offline in a
+browser). Needs results/ from ``tools/run_experiments.py``.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from ridesim import plots
 from ridesim.animation import animate, animate_compare
 from ridesim.config import SimConfig
 from ridesim.model import run_replication
+from ridesim.replay import dashboard_html, replay_html
 
 RESULTS = ROOT / "results"
 FIGURES = ROOT / "figures"
@@ -55,6 +57,18 @@ def policy_compare_gif() -> None:
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
 
 
+def replay_page() -> None:
+    """figures/replay.html: the whole shift of replication 0 under random (left) and nearest (right) dispatch
+    as an interactive page, with the results-at-a-glance panel of section 8.7 underneath (live demo)."""
+    cfg = dataclasses.replace(SimConfig(), record_events=True)
+    runs = {p: run_replication(dataclasses.replace(cfg, policy=p), 0) for p in ("random", "nearest")}
+    page = replay_html(runs, dashboard=dashboard_html(pd.read_csv(RESULTS / "exp_sweep_summary.csv")))
+    FIGURES.mkdir(exist_ok=True)
+    out = FIGURES / "replay.html"
+    out.write_text(page, encoding="utf-8")
+    print(f"wrote {out} ({out.stat().st_size / 1e3:.0f} kB)")
+
+
 def base_result():
     with open(RESULTS / "base_replication.pkl", "rb") as fh:
         return pickle.load(fh)
@@ -62,13 +76,16 @@ def base_result():
 
 UNITS = {"avg_time_in_queue_all": "minutes", "avg_queue_delay": "minutes", "avg_rider_wait": "minutes", "abandonment_rate": "fraction",
          "utilization_trip": "fraction", "utilization_busy": "fraction", "avg_Q": "requests"}
+NAMES = {"avg_time_in_queue_all": "delay in queue d(n)", "avg_queue_delay": "delay in queue, served riders",
+         "avg_rider_wait": "rider waiting time", "abandonment_rate": "abandonment rate",
+         "avg_Q": "time-average number waiting", "utilization_trip": "utilization with a rider on board"}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-gif", action="store_true", help="skip the animation (slow)")
     args = ap.parse_args()
-    summary = json.loads((RESULTS / "summary.json").read_text())
+    summary = json.loads((RESULTS / "summary.json").read_text(encoding="utf-8"))
 
     res = base_result()
     t_end = res.cfg.horizon_min
@@ -80,10 +97,10 @@ def main() -> None:
                                summary["pilot"]["beta_min"]), "ci_pilot.png", bbox_inches="tight")  # legend sits below the axes
 
     effects = pd.read_csv(RESULTS / "exp_factorial_effects.csv")
-    save(plots.plot_effects(effects, "avg_time_in_queue_all", UNITS["avg_time_in_queue_all"]),
-         "factorial_effects.png")
+    save(plots.plot_effects(effects, "avg_time_in_queue_all", UNITS["avg_time_in_queue_all"],
+                            NAMES["avg_time_in_queue_all"]), "factorial_effects.png")
     for resp in ("avg_queue_delay", "abandonment_rate", "avg_rider_wait", "avg_Q", "utilization_trip"):
-        save(plots.plot_effects(effects, resp, UNITS[resp]), f"factorial_effects_{resp}.png")
+        save(plots.plot_effects(effects, resp, UNITS[resp], NAMES[resp]), f"factorial_effects_{resp}.png")
     save(plots.plot_interactions(pd.read_csv(RESULTS / "exp_factorial.csv")), "factorial_interactions.png")
     save(plots.plot_policy_comparison(pd.read_csv(RESULTS / "exp_factorial_points.csv")), "policy_comparison.png")
 
@@ -94,6 +111,8 @@ def main() -> None:
                                 "Delay in queue (min, mean, 95% CI)"), "sweep_delay.png")
     save(plots.plot_fleet_sweep(sweep, "utilization_busy", "Driver utilization versus fleet size",
                                 "Utilization B(t)/N (mean, 95% CI)"), "sweep_utilization.png")
+
+    replay_page()
 
     if not args.no_gif:
         first_hour = SimpleNamespace(events=[e for e in res.events if e["t"] <= ANIMATION_MINUTES])

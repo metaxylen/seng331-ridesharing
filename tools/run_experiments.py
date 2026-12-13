@@ -263,7 +263,7 @@ def plot_patience_sweep(table: pd.DataFrame, path: Path) -> None:
 def patience_sweep_only(out_dir: Path, cap: int) -> None:
     """Rerun step e2 alone on top of an existing full run: same beta, other results untouched."""
     summary_path = out_dir / "summary.json"
-    summary = json.loads(summary_path.read_text())
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
     beta = summary["pilot"]["beta_min"]
     log(f"e2. patience sweep only (beta = {beta} min from the saved pilot)")
     entry, history, _ = patience_sweep(beta, cap, out_dir)
@@ -271,7 +271,7 @@ def patience_sweep_only(out_dir: Path, cap: int) -> None:
     hist_path = out_dir / "sequential_history.csv"
     old = pd.read_csv(hist_path)
     pd.concat([old[old["group"] != "patience_sweep"], history], ignore_index=True).to_csv(hist_path, index=False)
-    summary_path.write_text(json.dumps(summary, indent=2, default=float))
+    summary_path.write_text(json.dumps(summary, indent=2, default=float), encoding="utf-8")
     log(f"   common n = {entry['n']}, all points meet beta: {entry['all_met']}")
 
 
@@ -542,13 +542,13 @@ def main(argv: list[str] | None = None) -> None:
     # h. verification --------------------------------------------------------------------
     log("h. verification numbers V1-V8")
     ver = verification(args.quick)
-    (out_dir / "verification.json").write_text(json.dumps(ver, indent=2))
+    (out_dir / "verification.json").write_text(json.dumps(ver, indent=2), encoding="utf-8")
     summary["verification_file"] = "verification.json"
 
     summary["runtime_seconds"] = time.perf_counter() - t0
     summary["replications_run"] = replications_run
     summary["ms_per_replication"] = 1000.0 * seconds_per_replication
-    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, default=float), encoding="utf-8")
     log(f"done in {summary['runtime_seconds']:.1f} s")
 
 

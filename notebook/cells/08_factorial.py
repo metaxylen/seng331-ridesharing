@@ -6,7 +6,9 @@ RESPONSES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "aban
 
 
 def pm(mean, hw, digits=3):
-    return f"{mean:.{digits}f} ± {hw:.{digits}f}"
+    """'mean ± half-width'; a half-width that would round to zero gets one more digit (never '± 0.000')."""
+    hw_digits = digits + 1 if 0 < hw < 0.5 * 10**-digits else digits
+    return f"{mean:.{digits}f} ± {hw:.{hw_digits}f}"
 
 
 points = pd.read_csv(RESULTS_DIR / "exp_factorial_points.csv")
@@ -18,7 +20,7 @@ readable(table).rename(columns=LABELS).set_index("Design point")
 
 # %%
 # How many replications each design point needed (sequential procedure, one common n for all points).
-names = {int(r.design_point): f"{r.n_drivers} drivers, {r.policy}, demand x{r.demand_scale}" for r in points.itertuples()}
+names = {str(int(r.design_point)): f"{r.n_drivers} drivers, {r.policy}, demand x{r.demand_scale}" for r in points.itertuples()}
 point_table("factorial").rename(index=names)
 
 # %%
@@ -33,6 +35,7 @@ TERM_NAMES = {"n_drivers": "Drivers (30 vs 20)", "policy": "Policy (nearest vs r
 wide = {}
 for r in RESPONSES:
     e = effects[effects.response == r].set_index("effect")
-    wide[LABELS[r]] = [pm(e.loc[t, "mean"], e.loc[t, "half_width"]) + (" *" if e.loc[t, "bonf_significant"] else "")
+    digits = 4 if r in ("abandonment_rate", "utilization_trip", "utilization_busy") else 3   # fractions: small effects
+    wide[LABELS[r]] = [pm(e.loc[t, "mean"], e.loc[t, "half_width"], digits) + (" *" if e.loc[t, "bonf_significant"] else "")
                        for t in e.index]
 pd.DataFrame(wide, index=[TERM_NAMES[t] for t in e.index])

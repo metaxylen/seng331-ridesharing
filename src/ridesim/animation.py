@@ -243,8 +243,8 @@ def _legend_handles() -> list[Line2D]:
                label="Rider waiting"),
         Line2D([], [], marker="o", linestyle="", markerfacecolor="none", markeredgecolor=ORANGE,
                markersize=9, label="Rider awaiting pickup"),
-        Line2D([], [], marker="x", linestyle="", color=GREY, markersize=9, markeredgewidth=2.2,
-               label="Rider abandoned (fading)"),
+        Line2D([], [], marker="x", linestyle="", color=RED, alpha=0.4, markersize=9,
+               markeredgewidth=2.2, label="Rider abandoned (fading)"),
     ]
 
 

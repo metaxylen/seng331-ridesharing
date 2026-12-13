@@ -24,11 +24,15 @@ pytest -q
 ## Reproduce everything
 Run from the repository root with the virtual environment active (Setup above). Each step needs the output of the one before it.
 ```bash
-python tools/run_experiments.py      # experiments -> results/ (about 1 minute)
+python tools/run_experiments.py      # experiments -> results/ (1 to 3 minutes)
 python tools/make_figures.py         # figures/ and both animation GIFs
 python tools/build_notebook.py       # builds SENG331_RideSharing.ipynb (also runs pytest)
-jupyter nbconvert --to notebook --execute SENG331_RideSharing.ipynb --output SENG331_RideSharing.ipynb   # about 15 seconds
+jupyter nbconvert --to notebook --execute SENG331_RideSharing.ipynb --output SENG331_RideSharing.ipynb   # about 30 seconds
+python tools/export_html.py         # SENG331_RideSharing.html for the submission (not committed)
 ```
 Add `--quick` to `run_experiments.py` for a smoke test only (not for results). Edit `notebook/` or the modules, never the `.ipynb`, then rebuild.
+
+## Live demo
+Open `figures/replay.html` in any browser (no internet needed). It replays one whole 480-minute shift of replication 0 with random dispatch (left) and nearest dispatch (right), the same riders on both sides: press Play or the space bar, pick 1x, 4x or 16x simulated minutes per second, drag the slider; underneath is the results-at-a-glance panel (nearest against random, from `results/`). `tools/make_figures.py` writes it; the same replay is Figure 20 in section 9 of the notebook.
 
 Commit message format: AGENTS.md section 2.

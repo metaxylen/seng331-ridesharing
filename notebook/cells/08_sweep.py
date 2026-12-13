@@ -8,15 +8,20 @@ readable(view).set_index(["Drivers", "Policy"])
 
 # %%
 # Replications needed at each sweep point (sequential procedure, one common n).
-point_table("sweep")
+point_table("sweep").rename(index=lambda p: "{} drivers, {}".format(*p.split("|")))
 
 # %%
 sweep = pd.read_csv(RESULTS_DIR / "exp_sweep.csv")
-for y, title, label in (
-    ("abandonment_rate", "Abandonment rate versus fleet size", "Abandonment rate (mean, 95% CI)"),
-    ("avg_time_in_queue_all", "Average delay in queue d(n) versus fleet size", "Delay in queue (min, mean, 95% CI)"),
-    ("utilization_busy", "Driver utilization versus fleet size", "Utilization B(t)/N (mean, 95% CI)"),
-):
+for number, (y, title, label, what) in enumerate((
+    ("abandonment_rate", "Abandonment rate versus fleet size", "Abandonment rate (mean, 95% CI)",
+     "Abandonment rate (fraction of riders)"),
+    ("avg_time_in_queue_all", "Average delay in queue d(n) versus fleet size", "Delay in queue (min, mean, 95% CI)",
+     "Average delay in the queue d(n) (min)"),
+    ("utilization_busy", "Driver utilization versus fleet size", "Utilization B(t)/N (mean, 95% CI)",
+     "Driver utilization B(t)/N (pickup + trip)"),
+), start=14):
     fig = plots.plot_fleet_sweep(sweep, y, title, label)
     display(fig)
+    display(Markdown(f"*Figure {number}. {what} versus fleet size, 15 to 40 drivers, base demand, "
+                     "one line per dispatch policy, mean with 95% CI.*"))
     plt.close(fig)

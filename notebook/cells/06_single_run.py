@@ -29,30 +29,35 @@ meaning = {
     "max_Q": ("requests", "largest queue length"),
     "pct_wait_over_5min": ("percent", "finished riders with rider wait above 5 min"),
 }
-pd.DataFrame([(k, summary[k], *meaning[k]) for k in meaning],
-             columns=["Identifier", "Value", "Unit", "Meaning"]).set_index("Identifier")
+# Counts print as whole numbers, everything else with 3 decimals.
+pd.DataFrame([(k, f"{summary[k]:,}" if isinstance(summary[k], int) else f"{summary[k]:.3f}", *meaning[k])
+              for k in meaning], columns=["Identifier", "Value", "Unit", "Meaning"]).set_index("Identifier")
 
 # %%
 # The first requests of the replication, as the model stored them (all times in minutes).
 cols = ["id", "t_request", "t_assign", "t_pickup", "t_dropoff", "t_abandon", "driver_id", "pickup_min", "trip_min", "patience_min"]
-pd.DataFrame([{c: getattr(r, c) for c in cols} for r in result.requests[:8]])
+tidy(pd.DataFrame([{c: getattr(r, c) for c in cols} for r in result.requests[:8]])).set_index("id")
 
 # %%
 fig = plots.add_mean_line(plots.plot_queue(result), result.q_trace, cfg.horizon_min, "time-average Q")
 display(fig)
+display(Markdown("*Figure 4. Queue length Q(t), the number of requests in the waiting list, over the 480-min shift; base case, replication 0. The dotted line is the time-average Q.*"))
 plt.close(fig)
 
 # %%
 fig = plots.plot_busy(result)
 display(fig)
+display(Markdown(f"*Figure 5. Busy drivers B(t) (pickup + trip, blue) and drivers with a rider on board (green) over the 480-min shift; base case, replication 0. The dashed line is the fleet size N = {cfg.n_drivers}.*"))
 plt.close(fig)
 
 # %%
 fig = plots.add_mean_line(plots.plot_in_system(result), result.l_trace, cfg.horizon_min, "time-average L")
 display(fig)
+display(Markdown("*Figure 6. Requests in the system L(t) (waiting or being served) over the 480-min shift; base case, replication 0. The dotted line is the time-average L.*"))
 plt.close(fig)
 
 # %%
 fig = plots.plot_histograms(result)
 display(fig)
+display(Markdown("*Figure 7. Histograms of the queue delay D (served riders, left), the rider wait W (served and abandoned, middle) and the time in system (finished requests, right), in minutes; base case, replication 0. Dashed lines are the means.*"))
 plt.close(fig)

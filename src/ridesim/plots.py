@@ -239,9 +239,10 @@ def plot_factorial(effects: pd.DataFrame):
                     fmt="o", color=color, ecolor=color, elinewidth=3.2, capsize=7, capthick=2.4,
                     markersize=8, zorder=2)
     ax.axvline(0, color=RED, linestyle="--", linewidth=1.2)
+    ax.margins(x=0.12)   # room for the numbers written next to the outer markers
     ax.set_yticks(np.arange(n))
     ax.set_yticklabels([effect_label(t) for t in effects["effect"]])
-    ax.set_ylim(n - 0.4, -0.75)   # inverted axis, with room for the numbers above the first marker
+    ax.set_ylim(n - 0.4, -0.95)   # inverted axis, with room for the numbers above the first marker
     response = ""
     if "response" in effects.columns and effects["response"].nunique() == 1:
         response = f": {effects['response'].iloc[0]}"
@@ -250,13 +251,16 @@ def plot_factorial(effects: pd.DataFrame):
     ax.grid(axis="y", visible=False)
     # Numbers next to the markers: the intervals are often narrower than the marker itself.
     for i, row in enumerate(effects.itertuples(index=False)):
-        ax.annotate(f"{row.mean:+.3g} ± {(row.high - row.low) / 2:.2g}", (row.mean, i), xytext=(0, 11),
-                    textcoords="offset points", ha="center", fontsize=8.5, color=GREY)
+        hw = (row.high - row.low) / 2
+        digits = 3 if hw >= 0.0005 else 4   # a half-width never prints as 0.000
+        ax.annotate(f"{row.mean:+.{digits}f} ± {hw:.{digits}f}", (row.mean, i), xytext=(0, 11),
+                    textcoords="offset points", ha="center", fontsize=8.5, color=GREY,
+                    bbox={"boxstyle": "square,pad=0.1", "facecolor": "white", "edgecolor": "none"})  # over the zero line
     fig.tight_layout()
     fig.text(0.01, 0.01,
              "Main effect = mean at high level minus mean at low level; interaction = half the difference of\n"
              "the conditional effects (Yates). Thick bar: 95% CI; grey bar: Bonferroni CI over the 6 terms.\n"
-             "Blue = 95% CI excludes 0. A tiny effect can be 'significant' yet of no practical importance.",
+             "Blue = plain 95% CI excludes 0 (stricter: grey bar clear of 0). A tiny effect can be 'significant' yet of no practical importance.",
              fontsize=8, color=GREY, va="bottom", ha="left")
     fig.subplots_adjust(bottom=max(fig.subplotpars.bottom, 0.24))
     return fig
@@ -368,11 +372,15 @@ def plot_ci_compare(pilot: pd.DataFrame, adjusted: pd.DataFrame, beta: float,
     return fig
 
 
-def plot_effects(effects: pd.DataFrame, response: str, unit: str):
-    """Factorial effects of one response (rows of ``effects`` with that response), unit on the axis."""
+def plot_effects(effects: pd.DataFrame, response: str, unit: str, name: str | None = None):
+    """Factorial effects of one response (rows of ``effects`` with that response), unit on the axis.
+
+    ``name`` is the readable response name for the title (default: the identifier).
+    """
     if "response" in effects.columns:
         effects = effects[effects["response"] == response]
     fig = plot_factorial(effects)
+    _title(fig.axes[0], f"Factorial effects: {name or response}")
     fig.axes[0].set_xlabel(f"Effect ({unit}): mean at high level minus mean at low level")
     fig.subplots_adjust(bottom=0.24)
     return fig
@@ -386,8 +394,8 @@ def _level_order(values):
 
 
 def plot_interactions(fact: pd.DataFrame,
-                      responses=(("avg_time_in_queue_all", "Average time in queue (min)"),
-                                 ("avg_rider_wait", "Average rider wait (min)"),
+                      responses=(("avg_time_in_queue_all", "Delay in queue d(n) (min)"),
+                                 ("avg_rider_wait", "Rider waiting time (min)"),
                                  ("abandonment_rate", "Abandonment rate (fraction)")),
                       pairs=(("n_drivers", "demand_scale"), ("policy", "demand_scale"),
                              ("n_drivers", "policy"))):

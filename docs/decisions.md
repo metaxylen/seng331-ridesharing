@@ -22,3 +22,5 @@ Copied from `PLAN.md` section 4. This file is append-only for the log: add a dat
 
 ## Log
 
+- 2026-12-13 (Alparslan): D-13 β chosen after the pilot: absolute half-width 0.02 min for the headline delay d(n) (`avg_time_in_queue_all`), about 10% of the pilot mean, rounded to 1/2/5 x 10^k. Base case: pilot n0 = 10 gave n* = 28; the sequential procedure (D-15) stopped at n = 60 (half-width 0.019 min). Common n per group: factorial 175, fleet sweep 193, patience 121, patience sweep 124, pickup models 84. The values are written by `tools/run_experiments.py` into `results/summary.json` (`pilot.beta_min`, `pilot.beta_rule`).
+- 2026-12-13 (Alparslan): D-8 note: since D-15 the headline "delay in queue" is d(n) over all finished riders; the served-only delay of D-8 is a secondary measure.

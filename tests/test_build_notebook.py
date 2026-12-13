@@ -113,7 +113,7 @@ def test_numbers_quoted_for_the_input_cells_equal_what_those_cells_print():
     source = (ROOT / "notebook" / "cells" / "03_input.py").read_text(encoding="utf-8")
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
-        exec(source, {"math": math, "np": np, "plt": plt, "display": lambda fig: None})  # noqa: S102
+        exec(source, {"math": math, "np": np, "plt": plt, "STYLE": {}, "display": lambda fig: None})  # noqa: S102
     printed = out.getvalue()
     for key, fmt in (("sigma", ".4f"), ("mu", ".4f"), ("trip_mean", ".3f"), ("trip_sd", ".3f"),
                      ("pickup_min", ".2f"), ("pickup_max", ".2f"), ("pickup_mean", ".3f"),

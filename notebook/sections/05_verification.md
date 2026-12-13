@@ -9,11 +9,11 @@ The checks are automated tests (`tests/test_model.py` in the repository); `tools
 | V1 | Every request is counted exactly once: served, abandoned or still in the system at the end. |
 | V2 | Same seed and replication number: identical results. A different replication number: different results. |
 | V3 | A driver is never free while a request waits (the dispatcher does not leave a request waiting when a driver is idle). |
-| V4 | With infinite patience nobody abandons and no infinite timeout is created; with a patience of 0.01 min almost everybody abandons. |
-| V5 | With 500 drivers nobody ever waits and utilization is small. |
+| V4 | With infinite patience nobody abandons and no infinite timeout is created; with a mean patience of 0.01 min (5 drivers, double demand) most riders abandon ({{V.V4.tiny_patience_abandonment_rate:.1%}} in the recorded run). |
+| V5 | With 500 drivers nobody ever waits and utilization is small (below 0.1). |
 | V6 | Common random numbers: changing the policy or the fleet size does not change any rider (arrival time, positions, trip time, patience). |
-| V7 | Little's law, L = λ · W, holds in a long run (the 480-minute runs start empty and drop unfinished requests, so they are slightly biased; the check uses a long run). |
-| V8 | With exponential trips, zero pickup time, infinite patience, 5 drivers, arrival rate 0.8 per minute and mean trip 5 min (utilization 0.8) the model is an M/M/5 queue. The long-run average queue delay must be consistent with the Erlang-C formula Wq = C(c, a) / (cμ − λ). Because Erlang C describes the steady state, the check uses {{V.V8.n_replications}} replications of {{V.V8.horizon_min:.0f}} minutes and deletes the first {{V.V8.warmup_min:.0f}} minutes of each as warm-up (requests that arrive before that time are not counted). |
+| V7 | Little's law, L = λ · W, holds in a long run (the 480-minute runs start empty and drop unfinished requests, so Little's law does not hold exactly for them; the check uses one {{V.V7.horizon_min:.0f}}-minute run and a 5% tolerance). |
+| V8 | With exponential trips, zero pickup time, infinite patience, 5 drivers, arrival rate 0.8 per minute and mean trip 5 min (utilization 0.8) the model is an M/M/5 queue. The long-run average queue delay must be consistent with the Erlang-C formula Wq = C(c, a) / (cμ − λ). Because Erlang C describes the steady state, the recorded check uses {{V.V8.n_replications}} replications of {{V.V8.horizon_min:.0f}} minutes and deletes the first {{V.V8.warmup_min:.0f}} minutes of each as warm-up (requests that arrive before that time are not counted). |
 
 <!-- cells: 05_verification -->
 

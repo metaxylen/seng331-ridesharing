@@ -29,7 +29,9 @@ def sanity_review_text(ctx: dict) -> str:
     # 1 base case
     d, a, u = (base[m]["mean"] for m in ("avg_queue_delay", "abandonment_rate", "utilization_busy"))
     ok1 = abs(d - 0.17) / 0.17 < 0.15 and abs(a - 0.04) < 0.01 and abs(u - 0.84) < 0.02
-    obs1 = (f"delay {d:.3f} ± {base['avg_queue_delay']['half_width']:.3f} min, abandonment {a:.1%}, "
+    dn = base["avg_time_in_queue_all"]
+    obs1 = (f"served-riders delay {d:.3f} ± {base['avg_queue_delay']['half_width']:.3f} min "
+            f"(headline d(n), all riders: {dn['mean']:.3f} ± {dn['half_width']:.3f} min), abandonment {a:.1%}, "
             f"utilization_busy {u:.3f} ({n} replications)")
 
     # 2 worst point
@@ -64,7 +66,7 @@ def sanity_review_text(ctx: dict) -> str:
             f"({v7['rel_error_Q']:.2%}); avg_L {v7['avg_L']:.2f} vs {v7['lambda_x_time_in_system']:.2f} ({v7['rel_error_L']:.2%})")
 
     rows = [
-        ("Base case (30 drivers, 0.5 min)", "delay ≈ 0.17 min, abandonment ≈ 4%, utilization_busy ≈ 0.84", obs1, ok1),
+        ("Base case (30 drivers, 0.5 min)", "served-riders delay ≈ 0.17 min, abandonment ≈ 4%, utilization_busy ≈ 0.84", obs1, ok1),
         ("20 drivers, demand 1.2", "abandonment clearly highest of all 8 points", obs2, ok2),
         ("Nearest vs random", "nearest has lower rider wait and lower busy utilization at 30 drivers; difference shrinks when overloaded", obs3, ok3),
         ("Demand 0.8 → 1.2", "delay and abandonment rise", obs4, ok4),
@@ -94,7 +96,7 @@ def sanity_review_text(ctx: dict) -> str:
 def main() -> None:
     ctx = report_context.load_context(ROOT / "results")
     out = ROOT / "results" / "sanity_review.md"
-    out.write_text(sanity_review_text(ctx))
+    out.write_text(sanity_review_text(ctx), encoding="utf-8")
     print("wrote", out)
 
 
