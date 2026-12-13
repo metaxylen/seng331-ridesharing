@@ -39,8 +39,8 @@ MX = 0.6                               # side margin
 TITLE_SIZE, BODY, SMALL = 34, 20, 14
 
 # ---------------------------------------------------------------- data
-S = json.loads((RES / "summary.json").read_text())
-V = json.loads((RES / "verification.json").read_text())
+S = json.loads((RES / "summary.json").read_text(encoding="utf-8"))
+V = json.loads((RES / "verification.json").read_text(encoding="utf-8"))
 EFF = pd.read_csv(RES / "exp_factorial_effects.csv")
 SWEEP = pd.read_csv(RES / "exp_sweep_summary.csv")
 PTS = pd.read_csv(RES / "exp_factorial_points.csv")
@@ -50,7 +50,7 @@ RUN = S["recorded_replication"]["summary"]
 IM = S["input_model"]
 HL = S["headline"]                     # Law's d(n): avg_time_in_queue_all
 SEQ = pd.read_csv(RES / "sequential_history.csv")
-N_TESTS = int(re.search(r"(\d+) passed", (RES / "pytest_output.txt").read_text()).group(1))
+N_TESTS = int(re.search(r"(\d+) passed", (RES / "pytest_output.txt").read_text(encoding="utf-8")).group(1))
 PILOT_SD = PILOT["pilot_ci"][HL]["sd"]
 FINAL_SD = ADJ[HL]["sd"]
 

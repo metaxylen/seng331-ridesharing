@@ -94,7 +94,7 @@ def sanity_review_text(ctx: dict) -> str:
 def main() -> None:
     ctx = report_context.load_context(ROOT / "results")
     out = ROOT / "results" / "sanity_review.md"
-    out.write_text(sanity_review_text(ctx))
+    out.write_text(sanity_review_text(ctx), encoding="utf-8")
     print("wrote", out)
 
 

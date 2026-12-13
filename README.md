@@ -24,7 +24,7 @@ pytest -q
 ## Reproduce everything
 Run from the repository root with the virtual environment active (Setup above). Each step needs the output of the one before it.
 ```bash
-python tools/run_experiments.py      # experiments -> results/ (about 1 minute)
+python tools/run_experiments.py      # experiments -> results/ (1 to 3 minutes)
 python tools/make_figures.py         # figures/ and both animation GIFs
 python tools/build_notebook.py       # builds SENG331_RideSharing.ipynb (also runs pytest)
 jupyter nbconvert --to notebook --execute SENG331_RideSharing.ipynb --output SENG331_RideSharing.ipynb   # about 15 seconds
