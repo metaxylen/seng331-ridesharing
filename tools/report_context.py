@@ -19,6 +19,7 @@ from scipy import stats as sps
 PLACEHOLDER = re.compile(r"\{\{\s*([\w.]+)\s*(?::([^}]*))?\}\}")
 MEASURES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",
             "utilization_busy", "utilization_trip", "avg_Q"]
+DELAY_LIMIT_MIN = 0.25   # our target for d(n) (section 8.4); same value as SERVICE_TARGET in run_experiments.py
 FRACTION_RESPONSES = ("abandonment_rate", "utilization_busy", "utilization_trip")
 
 
@@ -150,6 +151,25 @@ def derived(ctx: dict) -> dict:
         if response in FRACTION_RESPONSES:
             out["pp"][response] = {t: 100.0 * v["mean"] for t, v in terms.items()}
             out["pp"][response + "_hw"] = {t: 100.0 * v["hw"] for t, v in terms.items()}
+
+    # start-up bias: the 480-min time averages against the long-run level of the long replications (section 10.2)
+    startup = ctx["S"]["startup"]
+    adjusted = pilot["adjusted_ci"]
+    out["startup_bias_pct"] = {}
+    for measure in ("avg_Q", "avg_L"):
+        short, long_run = adjusted[measure]["mean"], startup["long_run"][measure]["mean"]
+        out["startup_bias_pct"][measure] = 100.0 * (long_run - short) / long_run
+    out["startup_bias_pct"]["utilization_busy"] = 100.0 * (
+        startup["long_run"]["utilization_busy"]["mean"] - adjusted["utilization_busy"]["mean"]
+    ) / startup["long_run"]["utilization_busy"]["mean"]
+
+    # patience sweep, nearest policy: is d(n) distinguishable from the 0.25 min limit of section 8.4?
+    for level in ("7", "8"):
+        mean = ctx["S"]["patience_sweep"]["by_point"]["nearest"][level]["avg_time_in_queue_all"]
+        half = ctx["S"]["patience_sweep"]["hw_by_point"]["nearest"][level]["avg_time_in_queue_all"]
+        out[f"patience{level}_vs_limit"] = ("clearly above" if mean - half > DELAY_LIMIT_MIN
+                                            else "clearly below" if mean + half < DELAY_LIMIT_MIN
+                                            else "not distinguishable from")
 
     v8 = ctx["V"]["V8"]
     vals = pd.Series(v8["per_replication"])

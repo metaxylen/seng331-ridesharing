@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from ridesim import analysis
+from ridesim.config import SimConfig
 
 
 def test_confidence_interval_matches_hand_computed_case():
@@ -197,14 +198,11 @@ def test_factorial_design_feeds_factorial_effects(fake_core):
     assert eff.loc["demand_scale", "mean"] == pytest.approx(0.0, abs=1e-12)
 
 
-# ------------------------------------------- the same against the real core (skipped until merged)
+# ------------------------------------------- the same against the real core
 
 
 def test_run_replications_real_core_columns():
-    pytest.importorskip("ridesim.model")
-    pytest.importorskip("ridesim.stats")
-    config = pytest.importorskip("ridesim.config")
-    cfg = config.SimConfig(horizon_min=60.0)
+    cfg = SimConfig(horizon_min=60.0)
     df = analysis.run_replications(cfg, n=3)
     assert len(df) == 3
     for col in ["replication", "n_requests", "avg_queue_delay", "abandonment_rate",
@@ -214,10 +212,7 @@ def test_run_replications_real_core_columns():
 
 
 def test_factorial_design_real_core_is_crn():
-    pytest.importorskip("ridesim.model")
-    pytest.importorskip("ridesim.stats")
-    config = pytest.importorskip("ridesim.config")
-    base = config.SimConfig(horizon_min=60.0)
+    base = SimConfig(horizon_min=60.0)
     df = analysis.factorial_design(base, {"n_drivers": (20, 30), "policy": ("random", "nearest")}, n=2)
     assert len(df) == 8
     # CRN: arrivals do not depend on the design point, so n_requests is identical across them
@@ -323,3 +318,17 @@ def test_welch_moving_average_shrinks_the_window_at_the_start():
     assert out[1] == pytest.approx(7 / 3)
     assert out[2] == pytest.approx(3.0)
     assert out[3] == pytest.approx(4.0)
+
+
+def test_startup_check_finds_when_l_reaches_its_plateau():
+    from types import SimpleNamespace
+
+    # L(t) climbs 0, 2, 4, 6, 8 in 10-minute steps and then stays at 10; Q(t) is 1 throughout; B(t) is 5.
+    steps = [(10.0 * k, min(2 * k, 10)) for k in range(8)]
+    run = SimpleNamespace(cfg=SimpleNamespace(n_drivers=10), q_trace=[(0.0, 1)], l_trace=steps, b_trace=[(0.0, 5)])
+    out = analysis.startup_check([run, run], t_end=80.0, bin_min=10.0, window=1, frac=0.95, skip_min=50.0)
+    assert out["long_run"]["avg_L"]["mean"] == pytest.approx(10.0)
+    assert out["long_run"]["avg_Q"]["mean"] == pytest.approx(1.0)
+    assert out["long_run"]["utilization_busy"]["mean"] == pytest.approx(0.5)
+    # smoothed L(t) with window 1: 0, 2, 4, 6, 8, 9.33, 10; it first stays at or above 9.5 in the bin of minutes 60-70
+    assert out["l_within_min"] == pytest.approx(65.0)
