@@ -80,7 +80,7 @@ Allowed status values (exact spelling, so agents can parse them):
 | T5.1Y | Notebook text: sections 00, 01, 02, 09, 10, 11 (title, problem, event graph, animation, conclusions, references) | Y | T1.3, T4.1, T3.6 | Dec 12 | R3 | DONE (Alparslan, 2026-11-25, PR #1, PR #4) |
 | T5.2 | `tools/build_notebook.py`: assemble `SENG331_RideSharing.ipynb` from section files + module source | A | T1.1 | Dec 9 | R3 | DONE (Alparslan, 2026-11-25, PR #4) |
 | T5.3 | **Code freeze** (Dec 13) + fresh-clone execution check: `jupyter nbconvert --execute` runs top to bottom with no error | A | T5.1A, T5.1D, T5.1Y, T5.2, T4.1, T4.2, T3.6 | Dec 14 | R3 | DONE (Alparslan, 2026-12-13, PR #18) |
-| T5.4 | Proofreading pass of the generated notebook (language, figure captions, units, every R-item visible); text fixes go into the section `.md` files | Y | T5.3 | Dec 15 (noon) | R3 | REVIEW (PR #26) |
+| T5.4 | Proofreading pass of the generated notebook (language, figure captions, units, every R-item visible); text fixes go into the section `.md` files | Y | T5.3 | Dec 15 (noon) | R3 | DONE (Yiğit Burak, 2026-12-14, PR #26) |
 | T5.5 | Final rebuild + execute from a fresh clone after proofreading, export HTML, tag `v1.0-rc` | A | T5.4 | Dec 15 | R3 | IN PROGRESS (Alparslan, 2026-12-14) |
 | T6.1 | Submit the notebook (+ HTML export + figures zip) through the channel confirmed in T0.1 | A | T5.5 | Dec 16 | R3 | TODO |
 | T6.2Y | Slide deck skeleton + Yiğit Burak's slides (problem, event graph, animation) | Y | T5.3 | Dec 17 | R4 | DONE (Alparslan, 2026-11-25, PR #5) |
@@ -89,7 +89,7 @@ Allowed status values (exact spelling, so agents can parse them):
 | T6.3A | Rehearsal attendance x2 + own Q&A answers (Alparslan) | A | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
 | T6.3D | Rehearsal attendance x2 + own Q&A answers (Doruk) | D | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
 | T6.3Y | Rehearsal attendance x2 + own Q&A answers (Yiğit Burak) | Y | T6.2A, T6.2D, T6.2Y | Dec 20 | R4 | TODO |
-| T6.4 | Demo-day backup kit: offline notebook, pre-rendered GIF, PDF slides, laptop check | A | T6.2A, T6.2D, T6.2Y | Dec 20 | R4, R17 | TODO |
+| T6.4 | Demo-day backup kit: offline notebook, pre-rendered GIF, PDF slides, laptop check (the deck redesign and the replay clip landed in #23 and #25; only the USB kit is open) | A | T6.2A, T6.2D, T6.2Y | Dec 20 | R4, R17 | TODO |
 | T7.1D | Independent re-run and review: fresh clone, full pipeline (`run_experiments`, `make_figures`, `build_notebook`, execute), compare every headline number with the notebook, review `model.py` and `stats.py` line by line; write `docs/review_doruk.md` | D | T0.4D | Dec 3 | R2, R12 | DONE (Doruk, 2026-12-10, PR #15) |
 | T7.2D | Extension experiment: patience-mean sweep over the PDF range 3, 4, 5, 6, 7, 8 min × both policies at 30 drivers, sequential replications to β; new function in `tools/run_experiments.py`, figure `sweep_patience.png`, subsection in `notebook/sections/08_experiments.md` | D | T7.1D | Dec 8 | R14 | DONE (Doruk, 2026-12-12, PR #17) |
 | T7.3Y | Event graph: open `docs/event_graph/event_graph.drawio` in diagrams.net, tidy edge routing so it matches `event_graph.png`, re-export; check section 02 text against the figure | Y | T0.4Y | Dec 2 | R1 | DONE (Yiğit Burak, 2026-11-30, PR #10) |
