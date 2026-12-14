@@ -44,10 +44,10 @@ Every requirement of the course description (pages 1 to 2 and Project 9; numbere
 | R9 | Server utilization for each service point | Sections 6 and 7 (`utilization_busy`, `utilization_trip`); one service point: the fleet |
 | R10 | B(t) plot for each service point | Section 6 (Figure 5, B(t)) |
 | R11 | Q(t) plot for each queue | Section 6 (Figure 4, Q(t)); L(t) as well (Figure 6) |
-| R12 | Replications with initial estimate and confidence intervals for the delay in every queue | Section 7.3 (pilot with {{S.n0}} replications) |
+| R12 | Replications with initial estimate and confidence intervals for the delay in every queue | Section 7.3 (pilot with {{S.n0}} replications), section 7.5 (final intervals) |
 | R13 | Number of replications for an error margin β, adjusted intervals | Sections 7.4 and 7.5 (sequential procedure, final intervals) |
 | R14 | Impact of selected factors on key outcomes | Sections 8.1 to 8.3 (2³ factorial, effects, interactions), 8.4 to 8.6 (sweep, patience, pickup model) |
 | R15 | Project outputs: rider waiting time, abandonment rate, driver utilization with trips, time-average waiting requests | Sections 6, 7 and 8 (`avg_rider_wait`, `abandonment_rate`, `utilization_trip`, `avg_Q`) |
 | R16 | Project factors: drivers (20, 30), dispatch policy (nearest, random), demand (× 0.8, × 1.2) | Section 8.1 |
-| R17 | Bonus: 2D animation | Section 9 (Figures 18 and 19) |
+| R17 | Bonus: 2D animation | Section 9 (Figures 18 and 19, and the interactive replay, Figure 20) |
 | R18 | Group and project title sent to the RAs | Outside the notebook (e-mail) |
