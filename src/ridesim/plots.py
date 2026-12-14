@@ -23,6 +23,7 @@ GREY = "#555555"
 LIGHT_GREY = "#CCCCCC"
 
 _RC = {
+    "font.family": "DejaVu Sans",   # ships with matplotlib, so figures look the same on every machine
     "font.size": 11,
     "axes.titlesize": 13,
     "axes.titleweight": "bold",
@@ -36,6 +37,10 @@ _RC = {
     "figure.dpi": 100,
     "savefig.dpi": 150,
 }
+
+# Text added after the axes exist (labels, legends, annotations) reads the global setting, so set it too;
+# importing this module (also done by ridesim.animation) is enough to fix the font for every figure.
+plt.rcParams["font.family"] = _RC["font.family"]
 
 TIME_LABEL = "Simulation time (minutes)"
 
@@ -364,7 +369,7 @@ def plot_ci_compare(pilot: pd.DataFrame, adjusted: pd.DataFrame, beta: float,
     ax.axvspan(centre - beta, centre + beta, color=GREEN, alpha=0.15,
                label=f"headline mean ± β (β = {beta} min)")
     ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=9)
-    ax.set_xlabel("Average delay in minutes, estimate with 95% confidence interval")
+    ax.set_xlabel("Average delay (min), estimate with 95% CI")
     n_pilot = int(pilot["n"].iloc[0])
     n_adj = int(adjusted["n"].iloc[0])
     _title(ax, f"Pilot (n = {n_pilot}) versus adjusted (n = {n_adj}) 95% CI", size=12)
