@@ -20,6 +20,7 @@ PLACEHOLDER = re.compile(r"\{\{\s*([\w.]+)\s*(?::([^}]*))?\}\}")
 MEASURES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",
             "utilization_busy", "utilization_trip", "avg_Q"]
 DELAY_LIMIT_MIN = 0.25   # our target for d(n) (section 8.4); same value as SERVICE_TARGET in run_experiments.py
+ABANDON_LIMIT = 0.05     # our target for the abandonment rate (section 8.4); same as SERVICE_TARGET
 FRACTION_RESPONSES = ("abandonment_rate", "utilization_busy", "utilization_trip")
 
 
@@ -163,13 +164,18 @@ def derived(ctx: dict) -> dict:
         startup["long_run"]["utilization_busy"]["mean"] - adjusted["utilization_busy"]["mean"]
     ) / startup["long_run"]["utilization_busy"]["mean"]
 
-    # patience sweep, nearest policy: is d(n) distinguishable from the 0.25 min limit of section 8.4?
+    # patience sweep, nearest policy: is each part of the section 8.4 target distinguishable from its
+    # limit? d(n) is at risk at the patient end (7, 8 min), abandonment at the impatient end (3 min).
+    def vs_limit(level: str, measure: str, limit: float) -> str:
+        mean = ctx["S"]["patience_sweep"]["by_point"]["nearest"][level][measure]
+        half = ctx["S"]["patience_sweep"]["hw_by_point"]["nearest"][level][measure]
+        return ("clearly above" if mean - half > limit
+                else "clearly below" if mean + half < limit
+                else "not distinguishable from")
+
     for level in ("7", "8"):
-        mean = ctx["S"]["patience_sweep"]["by_point"]["nearest"][level]["avg_time_in_queue_all"]
-        half = ctx["S"]["patience_sweep"]["hw_by_point"]["nearest"][level]["avg_time_in_queue_all"]
-        out[f"patience{level}_vs_limit"] = ("clearly above" if mean - half > DELAY_LIMIT_MIN
-                                            else "clearly below" if mean + half < DELAY_LIMIT_MIN
-                                            else "not distinguishable from")
+        out[f"patience{level}_vs_limit"] = vs_limit(level, "avg_time_in_queue_all", DELAY_LIMIT_MIN)
+    out["patience3_abandon_vs_limit"] = vs_limit("3", "abandonment_rate", ABANDON_LIMIT)
 
     v8 = ctx["V"]["V8"]
     vals = pd.Series(v8["per_replication"])
