@@ -20,6 +20,11 @@ import re
 import sys
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.ticker
 import pandas as pd
 from PIL import Image, ImageChops
 from pptx import Presentation
@@ -31,6 +36,7 @@ from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from ridesim import plots
 from ridesim.config import SimConfig
 
 RES = ROOT / "results"
@@ -298,6 +304,139 @@ def timetable(slide, x, y, cols, rows, row_h, size=17):
     rule(slide, x, y + len(rows) * row_h, x + width, y + len(rows) * row_h, LINE, 0.75)
 
 
+# ---------------------------------------------------------------- slide-size figures
+# The notebook figures are made for a page. Projected, their text would be 5 to 8 pt, so slides 4, 10 and 11
+# use figures drawn here at the size they are shown (about 1:1), with the same colours and the same numbers.
+_SLIDE_RC = {"font.family": "DejaVu Sans", "axes.spines.top": False, "axes.spines.right": False}
+
+
+def _fig_to_image(fig) -> Image.Image:
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=200, facecolor="white")
+    plt.close(fig)
+    buf.seek(0)
+    return Image.open(buf).convert("RGB")
+
+
+def event_graph_image(width: float, height: float) -> Image.Image:
+    """The event graph of notebook section 2 with large text: seven events, the edges with their delays and
+    conditions, and the dashed cancelling edge from Dropoff to Abandon."""
+    node_fill, node_edge, ink = "#E8F0FB", "#1F3A6E", "#14181C"
+    with plt.rc_context(_SLIDE_RC):
+        fig = plt.figure(figsize=(width, height))
+        ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, width)
+    ax.set_ylim(0, height)
+    ax.axis("off")
+    top, low, box_h = height - 1.05, 0.62, 1.05
+    nodes = {   # name: (x centre, y centre, box width, sub text)
+        "Run": (0.95, top, 1.6, "t = 0\nQ = 0, all drivers\nfree"),
+        "Arrival": (3.75, top, 1.9, "n_system += 1\nQ += 1 if no driver\nis free"),
+        "Assign": (6.85, top, 2.0, "choose a driver by\npolicy (nearest or\nrandom)"),
+        "Pickup": (10.0, top, 1.6, "n_trip += 1"),
+        "End": (0.95, low, 1.6, "t = 480: stop and\ncollect statistics"),
+        "Abandon": (3.75, low, 1.9, "Q −= 1\nabandoned += 1"),
+        "Dropoff": (10.0, low, 2.4, "served += 1, n_trip −= 1\nif Q = 0: driver is free"),
+    }
+    for name, (x, y, w, sub) in nodes.items():
+        fill, edge = (node_fill, node_edge)
+        if name == "Abandon":
+            fill, edge = "#FBE9E6", "#A63A2B"
+        if name == "End":
+            fill, edge = "#EEEEEE", "#555555"
+        ax.add_patch(plt.Rectangle((x - w / 2, y - box_h / 2), w, box_h, facecolor=fill, edgecolor=edge,
+                                   linewidth=1.8, zorder=3))
+        ax.text(x, y + 0.3, name, ha="center", va="center", fontsize=14, fontweight="bold", color=ink, zorder=4)
+        ax.text(x, y - 0.1, sub, ha="center", va="center", fontsize=10, color=ink, zorder=4, linespacing=1.15)
+
+    def arrow(p, q, color="#1F3A6E", dashed=False):
+        ax.annotate("", xy=q, xytext=p, zorder=2, arrowprops={
+            "arrowstyle": "-|>", "color": color, "linewidth": 1.8, "linestyle": "--" if dashed else "-",
+            "shrinkA": 0, "shrinkB": 0})
+
+    def label(x, y, txt, ha="center", color=ink, size=10.5):
+        ax.text(x, y, txt, ha=ha, va="center", fontsize=size, color=color, zorder=4, linespacing=1.15,
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.0})
+
+    x_of = {k: v[0] for k, v in nodes.items()}
+    w_of = {k: v[2] for k, v in nodes.items()}
+    right = lambda n: x_of[n] + w_of[n] / 2
+    left = lambda n: x_of[n] - w_of[n] / 2
+    mid = (top + low) / 2
+    arrow((right("Run"), top), (left("Arrival"), top))
+    label((right("Run") + left("Arrival")) / 2, top + 0.2, "0")
+    arrow((right("Arrival"), top), (left("Assign"), top))
+    label((right("Arrival") + left("Assign")) / 2, top + 0.4, "delay 0\nif driver free")
+    arrow((right("Assign"), top), (left("Pickup"), top))
+    label((right("Assign") + left("Pickup")) / 2, top + 0.4, "pickup time\np = 2 + 6d/√2")
+    arrow((x_of["Run"], top - box_h / 2), (x_of["End"], low + box_h / 2))
+    label(x_of["Run"] + 0.08, mid, "480 min", ha="left")
+    arrow((x_of["Arrival"] - 0.5, top - box_h / 2), (x_of["Abandon"] - 0.5, low + box_h / 2))
+    label(x_of["Arrival"] - 0.42, mid, "patience time,\nif no driver is free", ha="left")
+    arrow((x_of["Pickup"], top - box_h / 2), (x_of["Dropoff"], low + box_h / 2))
+    label(x_of["Pickup"] + 0.08, mid, "trip time T", ha="left")
+    start, end = (left("Dropoff") + 0.35, low + box_h / 2), (x_of["Assign"] + 0.55, top - box_h / 2)
+    arrow(start, end)
+    label((start[0] + end[0]) / 2 - 0.15, mid, "delay 0, if Q > 0:\nthe driver takes the\nhead of the list", ha="right")
+    arrow((left("Dropoff"), low - 0.2), (right("Abandon"), low - 0.2), color="#A63A2B", dashed=True)
+    label((left("Dropoff") + right("Abandon")) / 2, low + 0.0, "cancels the Abandon of the rider who gets the driver",
+          color="#A63A2B")
+    # the self-loop of Arrival: the next arrival after t_a
+    x0, y0 = x_of["Arrival"], top + box_h / 2
+    ax.plot([x0 - 0.35, x0 - 0.35, x0 + 0.35], [y0, y0 + 0.22, y0 + 0.22], color=node_edge, linewidth=1.8, zorder=2)
+    arrow((x0 + 0.35, y0 + 0.22), (x0 + 0.35, y0 + 0.01))
+    ax.text(x0 + 0.55, y0 + 0.22, "next Arrival after t_a ~ Exp", ha="left", va="center", fontsize=10.5, color=ink)
+    return _fig_to_image(fig)
+
+
+def effects_image(width: float, height: float) -> Image.Image:
+    """Factorial effects on d(n) with large text: mean and 95% interval of the six terms."""
+    rows = EFF[EFF.response == HL].reset_index(drop=True)
+    with plt.rc_context(_SLIDE_RC):
+        fig, ax = plt.subplots(figsize=(width, height))
+    for i, r in rows.iterrows():
+        color = plots.BLUE if (r["low"] > 0 or r["high"] < 0) else plots.GREY
+        ax.errorbar(r["mean"], i, xerr=[[r["mean"] - r["low"]], [r["high"] - r["mean"]]], fmt="o", color=color,
+                    elinewidth=3.5, capsize=7, capthick=2.5, markersize=9, zorder=3)
+        ax.annotate(f"{signed(r['mean'], '+.3f')}", (r["mean"], i), xytext=(0, 13), textcoords="offset points",
+                    ha="center", fontsize=12, color="#222222")
+    ax.axvline(0, color=plots.RED, linestyle="--", linewidth=1.4)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([plots.effect_label(t) for t in rows["effect"]], fontsize=12.5)
+    ax.set_ylim(len(rows) - 0.4, -0.8)
+    ax.margins(x=0.12)
+    ax.tick_params(axis="x", labelsize=12)
+    ax.set_xlabel("Effect on d(n) in min (high − low)", fontsize=12)
+    ax.grid(axis="x", color="#E3E3E3")
+    ax.grid(axis="y", visible=False)
+    ax.set_axisbelow(True)
+    fig.tight_layout()
+    return _fig_to_image(fig)
+
+
+def sweep_image(width: float, height: float) -> Image.Image:
+    """Abandonment rate against fleet size, both policies, with 95% intervals and the 5% target."""
+    with plt.rc_context(_SLIDE_RC):
+        fig, ax = plt.subplots(figsize=(width, height))
+    for policy, color in (("nearest", plots.BLUE), ("random", plots.ORANGE)):
+        d = SWEEP[SWEEP.policy == policy].sort_values("n_drivers")
+        ax.errorbar(d.n_drivers, d.abandonment_rate_mean, yerr=[d.abandonment_rate_mean - d.abandonment_rate_low,
+                    d.abandonment_rate_high - d.abandonment_rate_mean], fmt="-o", color=color, linewidth=2.4,
+                    markersize=7, capsize=4, label=policy.capitalize(), zorder=3)
+    ax.axhline(TARGET_AB, color=plots.RED, linestyle="--", linewidth=1.4)
+    ax.text(40, TARGET_AB + 0.008, "target: 5%", ha="right", fontsize=12, color=plots.RED)
+    ax.set_xlabel("Number of drivers", fontsize=13)
+    ax.set_ylabel("Abandonment rate (mean, 95% CI)", fontsize=13)
+    ax.set_xticks(sorted(SWEEP.n_drivers.unique()))
+    ax.tick_params(labelsize=12)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+    ax.grid(color="#E3E3E3")
+    ax.set_axisbelow(True)
+    ax.legend(frameon=False, fontsize=13, loc="upper right", bbox_to_anchor=(1.0, 0.92))
+    fig.tight_layout()
+    return _fig_to_image(fig)
+
+
 # ================================================================ 1. Title
 s = new_slide(1, None, None, "Alparslan", (
     "Hello everyone. We are Alparslan, Doruk and Yiğit Burak, and this is our SENG 331 term project. "
@@ -378,21 +517,21 @@ timetable(s, 7.6, TOP, [(1.0, "ID", PP_ALIGN.LEFT), (4.33, "Decision", PP_ALIGN.
 ], row_h=0.78, size=17)
 
 # ================================================================ 4. Event graph
-s = new_slide(4, "Event graph", "Three events; an assignment cancels the pending abandon",
+s = new_slide(4, "Event graph", "A drop-off hands the driver to the head of the list and cancels that rider's abandon",
               "Yiğit Burak", (
-    "This is the event graph of the model. Events are nodes and the edges say which event schedules which. "
+    "This is the event graph of the model, redrawn large; the full figure with the legend is in the notebook. "
+    "Events are nodes and the edges say which event schedules which. "
     "A request arrives and schedules the next arrival. It is either assigned at once or joins the waiting list. "
-    "A pickup is followed by a drop-off, and the drop-off frees the driver, who takes the head of the list. "
-    "The special edge is the cancelling edge: when a driver takes a rider, the rider's abandon event is cancelled."))
-eg = Image.open(ROOT / "docs/event_graph/event_graph_drawio.png").convert("RGB")
-eg = eg.crop((0, int(0.12 * eg.height), eg.width, int(0.72 * eg.height)))  # events only: the legend
-pw, ph = chart(s, crop_white(eg), MX, TOP, CW, 3.75)  # is spoken, the full figure is in the notebook
+    "A pickup is followed by a drop-off, and the drop-off frees the driver. If riders are waiting, the driver "
+    "takes the head of the list at once. "
+    "The special edge is the cancelling edge: the drop-off cancels the abandon event of that rider."))
+pw, ph = chart(s, event_graph_image(CW - 0.24, 3.45), MX, TOP + 0.2, CW, 3.7)
 cw3 = (CW - 0.6) / 3
 for i, (name, desc, col) in enumerate([
         ("Arrival", "next arrival; assign a driver or join the list", INK),
         ("Dropoff", "frees the driver for the head of the list", INK),
-        ("Abandon", "dashed edge: an assignment cancels it", SIGNAL)]):
-    x, y = MX + i * (cw3 + 0.3), TOP + ph + 0.25
+        ("Abandon", "dashed edge: the rider got a driver", SIGNAL)]):
+    x, y = MX + i * (cw3 + 0.3), TOP + 0.2 + ph + 0.2
     rule(s, x, y, x + cw3, y, LINE, 1.0)
     text(s, x, y + 0.1, cw3, 0.4, name, size=18, bold=True, color=col)
     text(s, x, y + 0.48, cw3, 0.35, desc, size=15, color=MUTED)
@@ -551,7 +690,7 @@ s = new_slide(10, "Factorial experiment", "Fleet size and demand move the delay;
     "Fleet size and demand are the big levers and they pull in opposite directions. "
     "The policy barely changes the queue delay, but it matters a lot for the rider wait, because the nearest "
     "driver shortens the pickup."))
-pw, ph = chart(s, FIG / "factorial_effects.png", MX, TOP, 6.2, 4.6)
+pw, ph = chart(s, effects_image(6.2 - 0.24, 4.3), MX, TOP, 6.2, 4.6)
 cx = MX + pw + 0.45
 for i, (num, lab, col) in enumerate([
         (f"{signed(d_dr)} min", "drivers 20 → 30", SIGNAL),
@@ -571,7 +710,7 @@ s = new_slide(11, "How many drivers do we need?",
     "With the nearest policy, 30 drivers just meet the target and 25 clearly miss it. "
     "With a random dispatcher, 30 drivers are not enough and 35 are needed. "
     "Beyond 35 drivers we mainly add idle time."))
-pw, ph = chart(s, FIG / "sweep_drivers.png", MX, TOP, 6.6, 4.0)
+pw, ph = chart(s, sweep_image(6.6 - 0.24, 3.75), MX, TOP, 6.6, 4.0)
 text(s, MX, TOP + ph + 0.15, pw, 0.6, [
     [("Target (our assumption): ", INK, True),
      (f"≤ {TARGET_AB:.0%} abandonment and d(n) < {TARGET_D} min", MUTED, False)],
