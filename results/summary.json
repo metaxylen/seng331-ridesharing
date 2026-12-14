@@ -6,29 +6,29 @@
   "headline": "avg_time_in_queue_all",
   "pilot": {
     "headline": "avg_time_in_queue_all",
-    "pilot_mean": 0.18029488900221982,
+    "pilot_mean": 0.18029488900221985,
     "pilot_ci": {
       "avg_time_in_queue_all": {
-        "mean": 0.18029488900221982,
-        "sd": 0.0510713543666602,
+        "mean": 0.18029488900221985,
+        "sd": 0.05107135436666023,
         "n": 10,
-        "half_width": 0.03653424604346544,
-        "low": 0.14376064295875438,
-        "high": 0.21682913504568527
+        "half_width": 0.03653424604346545,
+        "low": 0.1437606429587544,
+        "high": 0.2168291350456853
       },
       "avg_queue_delay": {
-        "mean": 0.16155772516778735,
-        "sd": 0.04923580773670952,
+        "mean": 0.16155772516778738,
+        "sd": 0.04923580773670953,
         "n": 10,
-        "half_width": 0.03522117508549904,
-        "low": 0.1263365500822883,
-        "high": 0.1967789002532864
+        "half_width": 0.035221175085499046,
+        "low": 0.12633655008228833,
+        "high": 0.19677890025328643
       },
       "avg_rider_wait": {
         "mean": 3.4899918985272356,
-        "sd": 0.1298295245551561,
+        "sd": 0.1298295245551562,
         "n": 10,
-        "half_width": 0.0928744469894189,
+        "half_width": 0.09287444698941896,
         "low": 3.3971174515378166,
         "high": 3.5828663455166545
       },
@@ -41,36 +41,36 @@
         "high": 0.041614907424766694
       },
       "utilization_busy": {
-        "mean": 0.8359130841837276,
-        "sd": 0.025252587286062764,
+        "mean": 0.8359130841837275,
+        "sd": 0.025252587286062673,
         "n": 10,
-        "half_width": 0.018064612708712003,
-        "low": 0.8178484714750156,
-        "high": 0.8539776968924395
+        "half_width": 0.018064612708711937,
+        "low": 0.8178484714750155,
+        "high": 0.8539776968924394
       },
       "utilization_trip": {
         "mean": 0.6193874290711647,
-        "sd": 0.015254948301518119,
+        "sd": 0.015254948301518035,
         "n": 10,
-        "half_width": 0.010912732617716449,
+        "half_width": 0.010912732617716386,
         "low": 0.6084746964534483,
         "high": 0.6303001616888811
       },
       "avg_Q": {
         "mean": 0.3520717883711538,
-        "sd": 0.11205299266096899,
+        "sd": 0.11205299266096903,
         "n": 10,
-        "half_width": 0.08015788213470437,
-        "low": 0.27191390623644945,
-        "high": 0.4322296705058582
+        "half_width": 0.0801578821347044,
+        "low": 0.2719139062364494,
+        "high": 0.43222967050585825
       },
       "avg_L": {
-        "mean": 25.42946431388298,
-        "sd": 0.8344012502054691,
+        "mean": 25.429464313882978,
+        "sd": 0.8344012502054664,
         "n": 10,
-        "half_width": 0.5968946966850388,
-        "low": 24.832569617197944,
-        "high": 26.02635901056802
+        "half_width": 0.5968946966850369,
+        "low": 24.83256961719794,
+        "high": 26.026359010568015
       },
       "avg_time_in_system": {
         "mean": 13.084323252755809,
@@ -85,7 +85,7 @@
     "beta_min": 0.02,
     "n_star_pilot": 28,
     "n_final": 60,
-    "pilot_half_width": 0.03653424604346544,
+    "pilot_half_width": 0.03653424604346545,
     "n_at_pilot_n_star": 28,
     "ci_at_pilot_n_star": {
       "mean": 0.19384336690618334,
@@ -115,9 +115,9 @@
       },
       "avg_rider_wait": {
         "mean": 3.515844056205311,
-        "sd": 0.11530364269487242,
+        "sd": 0.11530364269487244,
         "n": 60,
-        "half_width": 0.02978608936378633,
+        "half_width": 0.029786089363786336,
         "low": 3.486057966841525,
         "high": 3.5456301455690973
       },
@@ -155,17 +155,17 @@
       },
       "avg_L": {
         "mean": 25.729737532393887,
-        "sd": 0.8769834637125407,
+        "sd": 0.876983463712541,
         "n": 60,
-        "half_width": 0.22654885145156173,
+        "half_width": 0.2265488514515618,
         "low": 25.503188680942326,
         "high": 25.95628638384545
       },
       "avg_time_in_system": {
         "mean": 13.023969742272648,
-        "sd": 0.1396194779202739,
+        "sd": 0.13961947792027388,
         "n": 60,
-        "half_width": 0.036067535674164874,
+        "half_width": 0.03606753567416487,
         "low": 12.987902206598482,
         "high": 13.060037277946813
       }
@@ -231,7 +231,7 @@
     "pilot_n_star_min": 10,
     "n_driver_point": "15|random",
     "worst_point": "15|nearest",
-    "worst_half_width": 0.01938464932164384,
+    "worst_half_width": 0.019384649321643858,
     "points": 12
   },
   "patience": {
@@ -272,7 +272,7 @@
       "nearest": {
         "3": {
           "avg_time_in_queue_all": 0.13776661911447835,
-          "avg_queue_delay": 0.11499226058506654,
+          "avg_queue_delay": 0.11499226058506652,
           "avg_rider_wait": 3.3752376563687827,
           "abandonment_rate": 0.0481850481571675,
           "utilization_busy": 0.8347063603550565,
@@ -282,7 +282,7 @@
         "4": {
           "avg_time_in_queue_all": 0.172833985830597,
           "avg_queue_delay": 0.1498942741456446,
-          "avg_rider_wait": 3.444529610646703,
+          "avg_rider_wait": 3.4445296106467027,
           "abandonment_rate": 0.04473914446076376,
           "utilization_busy": 0.8389091238527977,
           "utilization_trip": 0.621908532815053,
@@ -290,34 +290,34 @@
         },
         "5": {
           "avg_time_in_queue_all": 0.20260432305434603,
-          "avg_queue_delay": 0.17964584988856103,
+          "avg_queue_delay": 0.17964584988856105,
           "avg_rider_wait": 3.499037158162176,
           "abandonment_rate": 0.042398000208884505,
-          "utilization_busy": 0.8420387069675904,
+          "utilization_busy": 0.8420387069675905,
           "utilization_trip": 0.6234042932024891,
           "avg_Q": 0.4087247448965047
         },
         "6": {
           "avg_time_in_queue_all": 0.229884719999639,
-          "avg_queue_delay": 0.2071503775954202,
+          "avg_queue_delay": 0.20715037759542018,
           "avg_rider_wait": 3.547045180588168,
           "abandonment_rate": 0.04041151904918771,
-          "utilization_busy": 0.8446598995548149,
+          "utilization_busy": 0.844659899554815,
           "utilization_trip": 0.6246738440133719,
-          "avg_Q": 0.46398290665322295
+          "avg_Q": 0.4639829066532229
         },
         "7": {
           "avg_time_in_queue_all": 0.25482643484947987,
-          "avg_queue_delay": 0.23189086699352487,
+          "avg_queue_delay": 0.23189086699352485,
           "avg_rider_wait": 3.5860201994979843,
           "abandonment_rate": 0.03872730942949287,
           "utilization_busy": 0.8465703971005164,
-          "utilization_trip": 0.6256323107923492,
+          "utilization_trip": 0.625632310792349,
           "avg_Q": 0.5151796596986763
         },
         "8": {
           "avg_time_in_queue_all": 0.28094687890936676,
-          "avg_queue_delay": 0.25833733444188617,
+          "avg_queue_delay": 0.2583373344418862,
           "avg_rider_wait": 3.6279922926584387,
           "abandonment_rate": 0.03717260419826758,
           "utilization_busy": 0.8484790698980756,
@@ -331,7 +331,7 @@
           "avg_queue_delay": 0.1655034294244879,
           "avg_rider_wait": 4.117461467979845,
           "abandonment_rate": 0.06755320063837304,
-          "utilization_busy": 0.866320448445424,
+          "utilization_busy": 0.8663204484454241,
           "utilization_trip": 0.6064806928273692,
           "avg_Q": 0.39362803167998794
         },
@@ -367,18 +367,132 @@
           "avg_queue_delay": 0.333026229565964,
           "avg_rider_wait": 4.346391856593567,
           "abandonment_rate": 0.05337818940284229,
-          "utilization_busy": 0.879093238504148,
+          "utilization_busy": 0.8790932385041481,
           "utilization_trip": 0.615215771405773,
-          "avg_Q": 0.7265667994239778
+          "avg_Q": 0.7265667994239777
         },
         "8": {
-          "avg_time_in_queue_all": 0.39081815813874415,
+          "avg_time_in_queue_all": 0.3908181581387442,
           "avg_queue_delay": 0.36192422476207775,
           "avg_rider_wait": 4.383959652837785,
           "abandonment_rate": 0.05109764198879402,
           "utilization_busy": 0.8808438733668025,
           "utilization_trip": 0.6164502383311645,
-          "avg_Q": 0.7849636124262053
+          "avg_Q": 0.784963612426205
+        }
+      }
+    },
+    "hw_by_point": {
+      "nearest": {
+        "3": {
+          "avg_time_in_queue_all": 0.008618420225006383,
+          "avg_queue_delay": 0.0074342494195237694,
+          "avg_rider_wait": 0.01534729941441598,
+          "abandonment_rate": 0.0028797437046583175,
+          "utilization_busy": 0.003968655447083793,
+          "utilization_trip": 0.0024009081851099267,
+          "avg_Q": 0.018680559482871027
+        },
+        "4": {
+          "avg_time_in_queue_all": 0.011010381407015416,
+          "avg_queue_delay": 0.009862976158475194,
+          "avg_rider_wait": 0.01806422148144629,
+          "abandonment_rate": 0.0028111738856285537,
+          "utilization_busy": 0.004069811603362956,
+          "utilization_trip": 0.0024560032228262505,
+          "avg_Q": 0.023868441670739135
+        },
+        "5": {
+          "avg_time_in_queue_all": 0.01329168206681108,
+          "avg_queue_delay": 0.012145077734566441,
+          "avg_rider_wait": 0.02068049179313224,
+          "abandonment_rate": 0.0027856124728604004,
+          "utilization_busy": 0.004180567589492832,
+          "utilization_trip": 0.00247594123675962,
+          "avg_Q": 0.029016198447054664
+        },
+        "6": {
+          "avg_time_in_queue_all": 0.015505353048768926,
+          "avg_queue_delay": 0.01427990560172538,
+          "avg_rider_wait": 0.02363716695901576,
+          "abandonment_rate": 0.002778744920605279,
+          "utilization_busy": 0.004293706405077171,
+          "utilization_trip": 0.0025225530662531474,
+          "avg_Q": 0.03380822565500675
+        },
+        "7": {
+          "avg_time_in_queue_all": 0.01736691989635132,
+          "avg_queue_delay": 0.016107200774688718,
+          "avg_rider_wait": 0.025267259270058882,
+          "abandonment_rate": 0.0027039426494802183,
+          "utilization_busy": 0.004292425796137238,
+          "utilization_trip": 0.002535020020045304,
+          "avg_Q": 0.03800733583368349
+        },
+        "8": {
+          "avg_time_in_queue_all": 0.019688414818523677,
+          "avg_queue_delay": 0.018473234071378443,
+          "avg_rider_wait": 0.027981010117561784,
+          "abandonment_rate": 0.0026624798662616576,
+          "utilization_busy": 0.00437950039955532,
+          "utilization_trip": 0.0025735492742977417,
+          "avg_Q": 0.04294367490747302
+        }
+      },
+      "random": {
+        "3": {
+          "avg_time_in_queue_all": 0.008797264556673054,
+          "avg_queue_delay": 0.007776057965557468,
+          "avg_rider_wait": 0.008984019194699062,
+          "abandonment_rate": 0.003022757976881803,
+          "utilization_busy": 0.003074052694475343,
+          "utilization_trip": 0.002245217982777689,
+          "avg_Q": 0.019481591180974853
+        },
+        "4": {
+          "avg_time_in_queue_all": 0.01106881694504655,
+          "avg_queue_delay": 0.010136395542542915,
+          "avg_rider_wait": 0.008117166188197286,
+          "abandonment_rate": 0.002968284596745782,
+          "utilization_busy": 0.0031231425899458983,
+          "utilization_trip": 0.0022581189842428625,
+          "avg_Q": 0.024667639803629918
+        },
+        "5": {
+          "avg_time_in_queue_all": 0.013259120324876925,
+          "avg_queue_delay": 0.012373581671175887,
+          "avg_rider_wait": 0.008667403159065232,
+          "abandonment_rate": 0.002821190343766002,
+          "utilization_busy": 0.0031884579148499814,
+          "utilization_trip": 0.002330827029880938,
+          "avg_Q": 0.029408820508134544
+        },
+        "6": {
+          "avg_time_in_queue_all": 0.01611457675561349,
+          "avg_queue_delay": 0.015251231056831125,
+          "avg_rider_wait": 0.010019756344609738,
+          "abandonment_rate": 0.0028342429174601953,
+          "utilization_busy": 0.0032594187771957527,
+          "utilization_trip": 0.0023586693798602447,
+          "avg_Q": 0.03589967435178063
+        },
+        "7": {
+          "avg_time_in_queue_all": 0.017889931821825238,
+          "avg_queue_delay": 0.01704374857804315,
+          "avg_rider_wait": 0.011813931591599951,
+          "abandonment_rate": 0.002778803435040254,
+          "utilization_busy": 0.003301668445417228,
+          "utilization_trip": 0.002375293138233242,
+          "avg_Q": 0.03940607544542446
+        },
+        "8": {
+          "avg_time_in_queue_all": 0.019701507748187595,
+          "avg_queue_delay": 0.018870104730302817,
+          "avg_rider_wait": 0.012391664805689612,
+          "abandonment_rate": 0.0027109403136124487,
+          "utilization_busy": 0.0032708046115453608,
+          "utilization_trip": 0.002387530590761142,
+          "avg_Q": 0.04372219771201124
         }
       }
     },
@@ -394,7 +508,7 @@
     },
     "delay_rise_pct": {
       "nearest": 103.9295735898923,
-      "random": 98.44833314403125
+      "random": 98.44833314403128
     },
     "delay_gap": {
       "3": 0.05917036289337421,
@@ -402,7 +516,7 @@
       "5": 0.08165013282778619,
       "6": 0.09166232658293993,
       "7": 0.10702007336323327,
-      "8": 0.1098712792293774
+      "8": 0.10987127922937745
     },
     "abandonment_gap_pp": {
       "3": 1.936815248120554,
@@ -435,7 +549,7 @@
     "pilot_n_star_min": 26,
     "n_driver_point": "geometry",
     "worst_point": "uniform",
-    "worst_half_width": 0.01993175512098648,
+    "worst_half_width": 0.019931755120986484,
     "points": 2
   },
   "input_model": {
@@ -461,20 +575,51 @@
       "n_in_system_end": 25,
       "abandonment_rate": 0.03007518796992481,
       "avg_queue_delay": 0.17745172779912755,
-      "avg_time_in_queue_all": 0.18954005788030567,
+      "avg_time_in_queue_all": 0.1895400578803057,
       "avg_rider_wait": 3.597361393397236,
       "avg_time_in_system": 13.206891164956254,
       "avg_time_in_system_served": 13.598441628892935,
       "avg_Q": 0.36762873726367623,
-      "avg_L": 25.99293450996759,
+      "avg_L": 25.992934509967583,
       "utilization_busy": 0.8541768590901302,
       "utilization_trip": 0.6291021962221157,
       "max_Q": 8,
       "pct_wait_over_5min": 14.500537056928035
     }
   },
+  "startup": {
+    "replications": 20,
+    "horizon_min": 2000.0,
+    "skip_min": 500.0,
+    "bin_min": 10.0,
+    "window_bins": 10,
+    "frac": 0.95,
+    "long_run": {
+      "avg_Q": {
+        "mean": 0.49286989494478844,
+        "half_width": 0.03598842922058689,
+        "n": 20
+      },
+      "avg_L": {
+        "mean": 26.31941262488486,
+        "half_width": 0.19949421548301552,
+        "n": 20
+      },
+      "avg_B": {
+        "mean": 25.82654272994007,
+        "half_width": 0.17426223765320478,
+        "n": 20
+      },
+      "utilization_busy": {
+        "mean": 0.860884757664669,
+        "half_width": 0.005808741255106826,
+        "n": 20
+      }
+    },
+    "l_within_min": 75.0
+  },
   "verification_file": "verification.json",
-  "runtime_seconds": 159.31038937900007,
+  "runtime_seconds": 78.03467504199944,
   "replications_run": 5795,
-  "ms_per_replication": 24.777488299992
+  "ms_per_replication": 13.29701669892529
 }
