@@ -7,6 +7,7 @@ saved = effects[effects.response == "avg_time_in_queue_all"].reset_index(drop=Tr
 print("recomputed effects equal the saved ones:", np.allclose(again["mean"], saved["mean"]))
 
 # %%
+# Figures 9 to 11: main effects and interactions with their intervals, for three responses.
 for number, (response, unit, name) in enumerate((
         ("avg_time_in_queue_all", "minutes", "delay in the queue d(n)"),
         ("avg_rider_wait", "minutes", "average rider wait"),
@@ -14,5 +15,5 @@ for number, (response, unit, name) in enumerate((
     fig = plots.plot_effects(effects, response, unit, name)
     display(fig)
     display(Markdown(f"*Figure {number}. Main effects and two-factor interactions of the 2³ factorial design "
-                     f"on the {name} ({unit}): thick bar 95% CI, grey bar Bonferroni CI, red line zero effect.*"))
+                     f"on the {name} ({unit}): thick bar 95% CI, grey bar Bonferroni CI, red line zero effect. At this scale most bars are narrower than the markers, so read the half-widths from the numbers beside the markers.*"))
     plt.close(fig)

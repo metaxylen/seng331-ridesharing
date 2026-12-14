@@ -1,4 +1,5 @@
 # %%
+# Pilot study: confidence intervals of every measure from the first n0 replications, and the n* from the pilot.
 from ridesim.analysis import confidence_interval, required_replications
 
 summary_file = json.loads((RESULTS_DIR / "summary.json").read_text())

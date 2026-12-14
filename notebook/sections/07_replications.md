@@ -8,7 +8,7 @@ x̄ ± t(n−1, 0.975) · S / √n,
 
 where S is the sample standard deviation and t is the Student-t quantile with n − 1 degrees of freedom (we use t and not the normal value because n is small). The half-width h = t · S / √n is the error margin. Replications are independent because every replication number has its own random streams (section 3.4).
 
-Each replication is a terminating run of 480 minutes that starts empty. The time averages reported here (utilization, average Q, average L) therefore include the start-up phase and are slightly below their long-run values (section 6 and section 10.2); the per-request averages are less affected.
+Each replication is a terminating run of 480 minutes that starts empty. The time averages reported here (utilization, average Q, average L) therefore include the start-up phase and are below their long-run values: by {{D.startup_bias_pct.avg_Q:.0f}}% for the average Q and by about {{D.startup_bias_pct.avg_L:.0f}}% for the average L and the busy utilization (section 6 and section 10.2); the per-request averages are less affected.
 
 ### 7.2 Glossary of the measures
 

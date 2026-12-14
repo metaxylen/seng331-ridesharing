@@ -11,6 +11,7 @@ readable(view).set_index(["Drivers", "Policy"])
 point_table("sweep").rename(index=lambda p: "{} drivers, {}".format(*p.split("|")))
 
 # %%
+# Figures 14 to 16: abandonment, delay and utilization against fleet size, both policies.
 sweep = pd.read_csv(RESULTS_DIR / "exp_sweep.csv")
 for number, (y, title, label, what) in enumerate((
     ("abandonment_rate", "Abandonment rate versus fleet size", "Abandonment rate (mean, 95% CI)",
