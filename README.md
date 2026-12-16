@@ -50,23 +50,23 @@ The factorial experiment crosses fleet size (20, 30), dispatch policy (nearest, 
 
 Average rider wait (min):
 
-| Fleet | Demand | Random | Nearest |
-|---|---|---|---|
-| 30 | x0.8 | 4.21 | 3.01 |
-| 30 | x1.2 | 4.30 | 4.01 |
-| 20 | x0.8 | 4.32 | 4.04 |
-| 20 | x1.2 | 4.49 | 4.46 |
+| Fleet / demand | Random | Nearest |
+|---|---|---|
+| 30 / x0.8 | 4.21 | 3.01 |
+| 30 / x1.2 | 4.30 | 4.01 |
+| 20 / x0.8 | 4.32 | 4.04 |
+| 20 / x1.2 | 4.49 | 4.46 |
 
 Riders who gave up (%):
 
-| Fleet | Demand | Random | Nearest |
-|---|---|---|---|
-| 30 | x0.8 | 1.0 | 0.5 |
-| 30 | x1.2 | 15.3 | 13.9 |
-| 20 | x0.8 | 16.9 | 15.7 |
-| 20 | x1.2 | 41.4 | 41.2 |
+| Fleet / demand | Random | Nearest |
+|---|---|---|
+| 30 / x0.8 | 1.0 | 0.5 |
+| 30 / x1.2 | 15.3 | 13.9 |
+| 20 / x0.8 | 16.9 | 15.7 |
+| 20 / x1.2 | 41.4 | 41.2 |
 
-Fleet is the number of drivers. Rider wait runs from request to pickup or abandonment. Nearest dispatch helps most when the fleet has slack; once drivers are saturated the policy matters little and fleet size dominates.
+Fleet is the number of drivers, demand is the arrival-rate factor. Rider wait runs from request to pickup or abandonment. Nearest dispatch helps most when the fleet has slack; once drivers are saturated the policy matters little and fleet size dominates.
 
 ![Bar charts comparing random and nearest dispatch at the four design points, with 95% confidence intervals](figures/policy_comparison.png)
 
