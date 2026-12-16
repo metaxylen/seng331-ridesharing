@@ -67,4 +67,4 @@ R1-R17 are the requirements of the course description that this notebook answers
 | R14 | Impact of selected factors on key outcomes | Section 8.1 to 8.3 (2³ factorial, effects, interactions, policy comparison), 8.4 to 8.6 (fleet sweep, patience, pickup model) |
 | R15 | Project outputs: rider waiting time, abandonment rate, driver utilization (busy with trips), time-average number of waiting requests | Section 6 (one run), section 7.5 (CI), section 8.1 (all design points and effects; also 8.4 to 8.6): `avg_rider_wait`, `abandonment_rate`, `utilization_trip`, `avg_Q` |
 | R16 | Project factors: drivers (20, 30), dispatch policy (nearest, random), demand (× 0.8, × 1.2) | Section 8.1 (all eight combinations), section 8.3 (policy) |
-| R17 | Bonus: 2D animation | Section 9 (two GIF animations, Figures 18 and 19, and the interactive replay, Figure 20) |
+| R17 | Bonus: 2D/3D animation | Section 9 (two GIF animations, Figures 18 and 19, the interactive replay, Figure 20, and the 3D replay `figures/replay3d.html`, Figure 21) |
