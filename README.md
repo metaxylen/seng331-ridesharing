@@ -39,4 +39,6 @@ Add `--quick` to `run_experiments.py` for a smoke test only (not for results). E
 ## Live demo
 Open `figures/replay.html` in any browser (no internet needed). It replays one whole 480-minute shift of replication 0 with random dispatch (left) and nearest dispatch (right), the same riders on both sides: press Play or the space bar, pick 1x, 4x or 16x simulated minutes per second, drag the slider; underneath is the results-at-a-glance panel (nearest against random, from `results/`). `tools/make_figures.py` writes it; the same replay is Figure 20 in section 9 of the notebook.
 
+3D version: open `figures/replay3d.html` (same riders and event logs in a three.js city at dusk, offline; an intro card, a legend, live captions and an end-of-shift summary explain it to a newcomer; cars are drawn on the streets for readability, travel times are the model's; Figure 21).
+
 Commit message format: AGENTS.md section 2.

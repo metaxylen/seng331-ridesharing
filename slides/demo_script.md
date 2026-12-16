@@ -134,7 +134,7 @@ V6 checks this on 890 requests in 3 changed configurations. The animation cell c
 **7. Why terminating and not steady state? (Alparslan)**
 A shift has a real start and end, so each replication is one 480-minute shift that starts empty with all drivers free (D-11). This avoids a warm-up debate and matches how the service runs.
 
-The price is a start-up bias that differs by measure. B(t) reaches the fleet size in about 15 minutes, and the number in the system is within 5 % of its long-run level after about 75 minutes (Figure 21). Over 480 minutes the average queue length is about 14 % below its long-run value (0.42 against 0.49), while the average number in the system and the utilization are only about 2 % below; sections 6 and 10.2 say this. For the Erlang-C check, where theory is steady state, we used long replications after a warm-up.
+The price is a start-up bias that differs by measure. B(t) reaches the fleet size in about 15 minutes, and the number in the system is within 5 % of its long-run level after about 75 minutes (Figure 22). Over 480 minutes the average queue length is about 14 % below its long-run value (0.42 against 0.49), while the average number in the system and the utilization are only about 2 % below; sections 6 and 10.2 say this. For the Erlang-C check, where theory is steady state, we used long replications after a warm-up.
 
 **8. How did you validate the model (Erlang-C)? (Alparslan)**
 - **Erlang-C:** With exponential trips and zero pickup time, our model becomes an M/M/5 queue, which has an exact formula. Over 20 long replications after a warm-up, the simulated queue delay is 2.81 min against the exact 2.77 min, a 1.4 % error.

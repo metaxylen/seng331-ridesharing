@@ -73,6 +73,7 @@ Mapping from the event graph (section 2) to the code, in short:
 * `plot_ci`, `plot_ci_compare`, `plot_factorial` / `plot_effects`, `plot_interactions`, `plot_policy_comparison` and `plot_fleet_sweep` draw the results of sections 7 and 8.
 * `animation.py`: `build_timeline` turns the event log into driver and rider positions over time, `frame_times` chooses the frames, `animate` draws them (optionally saving a GIF) and `animate_compare` draws two runs side by side (section 9).
 * `replay.py`: `replay_html` turns the event logs of one replication under both policies into a self-contained interactive page (JavaScript and the data inline, no internet needed), `iframe` embeds that page in the notebook (section 9), and `dashboard_html` builds the results-at-a-glance panel of section 8.7 from `results/exp_sweep_summary.csv`.
+* `replay3d.py` (not reprinted here: it inlines the minified three.js library, about 0.6 MB): `replay3d_html` writes the same `replay_data` into a three.js page, the 3D replay of section 9 (`figures/replay3d.html`).
 
 <!-- module: plots -->
 

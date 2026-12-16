@@ -5,8 +5,8 @@
 Fixed file names: q_t_base.png, b_t_base.png, l_t_base.png, hist_base.png, ci_pilot.png,
 factorial_effects.png, sweep_drivers.png, animation_base.gif, animation_policy_compare.gif, plus extras
 (factorial_interactions.png, policy_comparison.png, sweep_delay.png, sweep_utilization.png,
-factorial_effects_*.png) and the interactive replay replay.html (one self-contained page, opens offline in a
-browser). Needs results/ from ``tools/run_experiments.py``.
+factorial_effects_*.png) and the interactive replays replay.html (2D) and replay3d.html (3D, three.js); each is one
+self-contained page that opens offline in a browser. Needs results/ from ``tools/run_experiments.py``.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ from ridesim.animation import animate, animate_compare
 from ridesim.config import SimConfig
 from ridesim.model import run_replication
 from ridesim.replay import dashboard_html, replay_html
+from ridesim.replay3d import replay3d_html
 
 RESULTS = ROOT / "results"
 FIGURES = ROOT / "figures"
@@ -59,7 +60,8 @@ def policy_compare_gif() -> None:
 
 def replay_page() -> None:
     """figures/replay.html: the whole shift of replication 0 under random (left) and nearest (right) dispatch
-    as an interactive page, with the results-at-a-glance panel of section 8.7 underneath (live demo)."""
+    as an interactive page, with the results-at-a-glance panel of section 8.7 underneath (live demo), and
+    figures/replay3d.html: the same two event logs in a three.js city (3D replay, same data)."""
     cfg = dataclasses.replace(SimConfig(), record_events=True)
     runs = {p: run_replication(dataclasses.replace(cfg, policy=p), 0) for p in ("random", "nearest")}
     page = replay_html(runs, dashboard=dashboard_html(pd.read_csv(RESULTS / "exp_sweep_summary.csv")))
@@ -67,6 +69,9 @@ def replay_page() -> None:
     out = FIGURES / "replay.html"
     out.write_text(page, encoding="utf-8")
     print(f"wrote {out} ({out.stat().st_size / 1e3:.0f} kB)")
+    out3d = FIGURES / "replay3d.html"
+    out3d.write_text(replay3d_html(runs), encoding="utf-8")
+    print(f"wrote {out3d} ({out3d.stat().st_size / 1e3:.0f} kB)")
 
 
 def base_result():

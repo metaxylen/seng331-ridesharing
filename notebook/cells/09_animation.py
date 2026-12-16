@@ -57,3 +57,11 @@ print(f"interactive replay: {len(replay_page) / 1e3:.0f} kB page, {len(logged_ra
       f"{len(logged.events)} events (random + nearest)")
 display(HTML(iframe(replay_page, height=900)))
 display(Markdown("*Figure 20. Interactive replay of the full 480-min shift of replication 0, random dispatch (left) and nearest dispatch (right), same riders (common random numbers). Press Play or the space bar, pick 1x, 4x or 16x simulated minutes per second, or drag the slider; the strip above the slider is the number of waiting riders over the shift (grey random, amber nearest). Grey dots are free drivers, amber dots drive to a pickup (the thin line points to their rider), white dots carry a rider; a red ring around a waiting rider is the patience left, and it empties until the driver arrives or the rider abandons. If the replay does not appear (a notebook viewer that does not run scripts), open figures/replay.html in a browser.*"))
+
+# %%
+from IPython.display import Image as StillImage
+
+# The 3D replay (figures/replay3d.html, written by tools/make_figures.py) needs WebGL and is 0.9 MB, so the
+# notebook shows one frame of it: minute 32, the minute of replication 0 with the most riders waiting (6 under each policy).
+display(StillImage(filename="figures/replay3d_still.jpg"))
+display(Markdown("*Figure 21. A frame of the 3D replay (figures/replay3d.html) at minute 32 of replication 0: random dispatch (left) and nearest dispatch (right), the same riders. Cars drive on the streets: silver = free, amber = driving to a pickup (amber line = its route to the rider), blue = rider on board; a red pin is a waiting rider, its ground ring is the patience left. Routes are drawn on the streets for readability; travel times are the model's. Open the HTML file in a browser to play it with the intro, captions and the end-of-shift summary.*"))
