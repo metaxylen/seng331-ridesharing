@@ -1,5 +1,7 @@
-# Alparslan
+# Alparslan Kılınç
 
+- Full name: Alparslan Kılınç
+- Student number: 220205001
 - Role: lead, integrator, reviewer
 - GitHub username: metaxylen
 - git user.email: alpxylene@gmail.com

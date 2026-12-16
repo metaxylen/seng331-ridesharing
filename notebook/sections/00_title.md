@@ -1,9 +1,16 @@
 # SENG 331 Term Project: Ride-Sharing Dispatch in a City Zone
 
-**Course:** SENG 331, Fall 2026 (Discrete-Event Simulation with SimPy)
-**Project:** Project 9, Ride-Sharing Dispatch in a City Zone
-**Team:** Alparslan, Doruk, Yiğit Burak
+**Course:** SENG 331, Fall 2026 (Discrete-Event Simulation with SimPy)  
+**Project:** Project 9, Ride-Sharing Dispatch in a City Zone  
 **Date:** December 2026
+
+### Group members
+
+| Name | Student number |
+|---|---|
+| Alparslan Kılınç | 220205001 |
+| Doruk Bayram Kılıç | 230205038 |
+| Yiğit Burak Çetin | 230204005 |
 
 ## Key results at a glance
 

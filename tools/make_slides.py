@@ -567,8 +567,10 @@ text(s, MX, 1.45, 6.5, 2.5, ["Ride-Sharing", "Dispatch in a", "City Zone"], size
 text(s, MX, 4.1, 6.0, 0.7, ["A SimPy discrete-event simulation",
                            f"of one {CFG.horizon_min / 60:.0f}-hour shift"], size=20, color=MUTED)
 rule(s, MX, 5.0, MX + 1.2, 5.0, SIGNAL, 3.0)
-text(s, MX, 5.2, 6.2, 0.4, "Alparslan  \u00b7  Doruk  \u00b7  Yiğit Burak", size=20, bold=True)
-text(s, MX, 5.62, 6.2, 0.4, "December 2026", size=16, color=MUTED)
+text(s, MX, 5.15, 6.4, 1.0, ["Alparslan Kılınç  \u00b7  220205001",
+                            "Doruk Bayram Kılıç  \u00b7  230205038",
+                            "Yiğit Burak Çetin  \u00b7  230204005"], size=16, bold=True)
+text(s, MX, 6.3, 6.2, 0.4, "December 2026", size=14, color=MUTED)
 
 # ================================================================ 2. Problem
 s = new_slide(2, "The problem", "A rider with no free driver waits, and may give up", "Yiğit Burak", (
@@ -944,8 +946,8 @@ city_grid(s, 7.35, 0, SW, 6.6)
 caps(s, MX, 1.7, 6.4, "End of the line", color=SIGNAL, size=13)
 text(s, MX, 2.15, 6.4, 1.2, "Questions?", size=60, bold=True)
 rule(s, MX, 3.55, MX + 1.2, 3.55, SIGNAL, 3.0)
-text(s, MX, 3.8, 6.2, 0.5, "Alparslan  \u00b7  Doruk  \u00b7  Yiğit Burak", size=20, bold=True)
-text(s, MX, 4.3, 6.2, 0.8, "Notebook with code, results and both animations: SENG331_RideSharing.ipynb",
+text(s, MX, 3.8, 6.4, 1.0, ["Alparslan Kılınç", "Doruk Bayram Kılıç", "Yiğit Burak Çetin"], size=18, bold=True)
+text(s, MX, 5.0, 6.2, 0.8, "Notebook with code, results and both animations: SENG331_RideSharing.ipynb",
      size=15, color=MUTED)
 
 assert len(prs.slides) == N_SLIDES
