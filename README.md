@@ -7,9 +7,13 @@ Discrete-event simulation of ride-hailing dispatch (Project 9 of the course desc
 - Course brief: `SENG 331 - Fall2026-Term Project Description.pdf`
 
 ## Team
-- Alparslan (lead, model, integration)
-- Doruk (inputs, geometry, output analysis, experiments)
-- Yiğit Burak (event graph, plots, animation, notebook text, slides)
+SENG 331, Fall 2026. Project 9: Ride-Sharing Dispatch in a City Zone.
+
+| Name | Student number | Role |
+|---|---|---|
+| Alparslan Kılınç | 220205001 | lead, model, integration |
+| Doruk Bayram Kılıç | 230205038 | inputs, geometry, output analysis, experiments |
+| Yiğit Burak Çetin | 230204005 | event graph, plots, animation, notebook text, slides |
 
 ## Setup
 ```bash

@@ -1,5 +1,7 @@
-# Doruk
+# Doruk Bayram Kılıç
 
+- Full name: Doruk Bayram Kılıç
+- Student number: 230205038
 - Role: input modeling, geometry, output analysis, independent review
 - GitHub username: DorukSanchezz
 - git user.email: dorukbayram510@gmail.com
