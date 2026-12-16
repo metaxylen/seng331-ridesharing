@@ -71,7 +71,7 @@ PATIENCE_SWEEP_DRIVERS = 30
 SERVICE_TARGET = {"abandonment_rate": 0.05, "avg_time_in_queue_all": 0.25}
 BASE = SimConfig()
 LITERAL = dataclasses.replace(BASE, pickup_mode="uniform")
-STARTUP_HORIZON_MIN = 2000.0  # start-up check (Figure 21): long replications of the base case
+STARTUP_HORIZON_MIN = 2000.0  # start-up check (Figure 22): long replications of the base case
 STARTUP_REPLICATIONS = 20
 V8_WARMUP_MIN = 2000.0       # minutes deleted at the start of each long M/M/c replication
 
@@ -546,7 +546,7 @@ def main(argv: list[str] | None = None) -> None:
     summary["recorded_replication"] = {"replication": 0, "n_events": len(rec.events),
                                        "summary": summarize(rec)}
 
-    # g2. start-up check: long runs of the base case (the same 20 replications as Figure 21) --------
+    # g2. start-up check: long runs of the base case (the same 20 replications as Figure 22) --------
     log("g2. start-up check (20 long replications of 2000 min)")
     long_cfg = dataclasses.replace(BASE, horizon_min=300.0 if args.quick else STARTUP_HORIZON_MIN)
     long_runs = [run_replication(long_cfg, r) for r in range(4 if args.quick else STARTUP_REPLICATIONS)]
