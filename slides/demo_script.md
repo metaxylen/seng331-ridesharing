@@ -7,7 +7,7 @@ Every number below comes from the committed results (`results/summary.json`, `re
 ## Before we start (5 minutes before our slot)
 
 - Laptop on power, notifications off, screen mirrored to the projector, font size readable from the back.
-- Open `slides/SENG331_RideSharing.html` in Chrome, press F for full screen on the projector and P for the presenter window on the laptop (notes, speaker, timer; T restarts the timer). Start on slide 1.
+- Open `slides/SENG331_RideSharing.html` in Chrome, press F for full screen on the projector and P for the presenter window on the laptop (notes, speaker, timer; T restarts the timer). Start on slide 1. The city behind the slides is replication 0 replayed from its event log; M switches all motion off (camera moves, count-ups) if the projector stutters, and the deck also stays still when the laptop asks for reduced motion.
 - Open `figures/replay.html` in a browser tab (Chrome, Edge or Firefox; it needs no internet and no Python). Leave it at minute 0, paused.
 - Open the **executed** notebook `SENG331_RideSharing.ipynb` (Jupyter or VS Code) and scroll to section 9. Do not re-run it: the outputs, both GIFs and the replay are already embedded, and a rerun takes minutes.
 - Keep `figures/replay_demo.mp4` (a 63-second recording of the replay) ready in a video player, as a backup for the live demo.
@@ -79,7 +79,7 @@ Each speaker says the speaker notes of their own slides. The points below are th
 
 ## Live demo (slide 13, about 50 s of the 1:45)
 
-Slide 13 embeds the live replay (`figures/replay.html`) inside the deck, so no tab switch is needed. The separate replay tab opened before the start is the fallback.
+Slide 13 fills the screen with the live replay (`figures/replay3d.html` when it was in the repository at build time, else `figures/replay.html`), so no tab switch is needed. The slide title fades out after 4 s. The separate replay tab opened before the start is the fallback.
 
 1. Say the slide text first (about 55 s), then: "Let me show it running."
 2. Click once inside the replay on the slide (the keys then go to the replay, not to the deck).
@@ -87,7 +87,7 @@ Slide 13 embeds the live replay (`figures/replay.html`) inside the deck, so no t
 4. While it runs (about 30 s for the 8-hour shift): point at the long amber lines on the left and the short ones on the right. "With random dispatch a free driver may be across town, so the drive to the rider is long."
 5. When the clock reaches minute 480, read the nearest panel: **19 fewer abandonments** (28 against 47) and a mean rider wait **0.70 min shorter** (3.60 against 4.30 min). "This is one shift, replication 0."
 6. Scroll down inside the replay to **Results at a glance**: "Over 193 replications the rider wait drops from 4.24 to 3.51 min and abandonment from 6.1 % to 4.4 %. Random dispatch needs 35 drivers to meet our target; nearest needs 30."
-7. Click outside the replay (on the slide title) and press the right arrow for slide 14 (about 10 s). When `figures/replay3d.html` is in the repository at build time, slide 13 also has a button "Open the 3D replay" that opens it in a new tab, for a question.
+7. Click the thin dark margin left or right of the replay to give the keys back to the deck, then press the right arrow for slide 14 (about 10 s).
 
 Keys in the replay: space plays and pauses, 1 / 2 / 3 set 1x / 4x / 16x, the arrow keys jump 5 minutes, and the strip under the controls is the number of waiting riders over the shift (grey random, amber nearest).
 

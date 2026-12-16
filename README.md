@@ -40,7 +40,7 @@ Add `--quick` to `run_experiments.py` for a smoke test only (not for results). E
 Open `figures/replay.html` in any browser (no internet needed). It replays one whole 480-minute shift of replication 0 with random dispatch (left) and nearest dispatch (right), the same riders on both sides: press Play or the space bar, pick 1x, 4x or 16x simulated minutes per second, drag the slider; underneath is the results-at-a-glance panel (nearest against random, from `results/`). `tools/make_figures.py` writes it; the same replay is Figure 20 in section 9 of the notebook.
 
 ## Slides
-Open `slides/SENG331_RideSharing.html` in Chrome, Edge or Firefox (offline, fonts embedded). Arrow keys or Space step through the slides, F is full screen, P opens the presenter window (speaker notes, speaker, timer, checkpoint), B blanks the screen. Slide 13 embeds the live replay. `slides/SENG331_RideSharing.pdf` is the printed backup.
+Open `slides/SENG331_RideSharing.html` in Chrome, Edge or Firefox (offline, fonts embedded). Arrow keys or Space step through the slides, F is full screen, P opens the presenter window (speaker notes, speaker, timer, checkpoint), B blanks the screen. M switches motion off. Behind the slides a three.js city (inlined, no network) replays the event log of replication 0, and each slide moves the camera to its own shot. Slide 13 fills the screen with the live replay. `slides/SENG331_RideSharing.pdf` is the printed backup (still frames).
 ```bash
 python tools/make_deck.py --pdf            # rebuild the HTML deck and the PDF from results/ (needs Chrome for --pdf)
 python tools/make_deck.py --png /tmp/deck  # one PNG per slide, for a visual check

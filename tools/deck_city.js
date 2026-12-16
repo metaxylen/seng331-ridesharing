@@ -518,7 +518,7 @@ function setMid(fromName, toName, f) {   // for checking a mid-transition frame
 
 // ---- adaptive quality: lower the pixel ratio when frames get slow ----------------------------------------
 const qualities = [Math.min(window.devicePixelRatio || 1, 1.5), 1.0, 0.8, 0.6];
-let qi = 0, slow = 0, frames = 0, acc = 0, paused = false;
+let qi = 0, slow = 0, frames = 0, acc = 0, paused = false, skip = 1, tick = 0;
 const fpsLog = [];
 function adapt(dtMs) {
   frames++; acc += dtMs;
@@ -527,6 +527,8 @@ function adapt(dtMs) {
     fpsLog.push(Math.round(fps));
     if (fps < 50 && qi < qualities.length - 1) { slow++; if (slow >= 2) { qi++; DPR = qualities[qi]; resize(); slow = 0; } } else slow = 0;
     if (qi >= 2) { cars.beam.visible = false; }
+    // last resort (no GPU): draw the city at a third of the frame rate so the slides stay smooth
+    if (qi === qualities.length - 1 && fps < 24) skip = 3;
     frames = 0; acc = 0;
   }
 }
@@ -560,7 +562,7 @@ function frame(now) {
       cam.pos.z = cam.target.z + dx * Math.sin(a) + dz * Math.cos(a);
     }
     camera.position.copy(cam.pos); camera.fov = cam.fov; camera.updateProjectionMatrix(); camera.lookAt(cam.target);
-    renderer.render(scene, camera);
+    if (++tick % skip === 0) renderer.render(scene, camera);
     adapt(dtMs);
   }
   requestAnimationFrame(frame);

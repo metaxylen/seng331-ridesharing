@@ -815,14 +815,14 @@ body{font-family:'IBM Plex Sans',system-ui,sans-serif;-webkit-font-smoothing:ant
 .no-webgl #scrim{opacity:1!important}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0;z-index:2}
 .slide{position:absolute;inset:0;z-index:0;width:1920px;height:1080px;padding:96px 128px 0;overflow:hidden;
-  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s ease,visibility 0s linear .6s;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s;
   background-size:cover;background-position:center}
-.slide.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .7s ease .25s,visibility 0s}
+.slide.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .7s ease .4s,visibility 0s}
 .slide>*{transform:translateY(22px);opacity:0;transition:transform 1s cubic-bezier(.2,.7,.2,1),opacity .8s ease}
 .slide.on>*{transform:none;opacity:1}
-.slide.on>*:nth-child(1){transition-delay:.3s}.slide.on>*:nth-child(2){transition-delay:.42s}
-.slide.on>*:nth-child(3){transition-delay:.54s}.slide.on>*:nth-child(4){transition-delay:.66s}
-.slide.on>*:nth-child(5){transition-delay:.78s}
+.slide.on>*:nth-child(1){transition-delay:.4s}.slide.on>*:nth-child(2){transition-delay:.52s}
+.slide.on>*:nth-child(3){transition-delay:.64s}.slide.on>*:nth-child(4){transition-delay:.76s}
+.slide.on>*:nth-child(5){transition-delay:.88s}
 h2{font-size:68px;line-height:1.1;font-weight:600;letter-spacing:-.018em;max-width:1640px;margin-bottom:60px;
   text-wrap:balance}
 .pageno{position:absolute;right:56px;bottom:36px;font-size:24px;color:var(--muted);opacity:.6}
@@ -1019,6 +1019,7 @@ function enter(el){el.classList.remove('played');
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('played')));}
 function reveal(g){if(!motion)return;g.querySelectorAll('path.edge, path').forEach((p,k)=>{
   const fill=p.getAttribute('fill')||p.style.fill||'';if(p.closest('marker'))return;
+  if(p.getAttribute('stroke-dasharray'))return;   // dashed edges fade in with their step
   if(fill==='none'||p.classList.contains('edge')||/fill:\s*none/.test(p.getAttribute('style')||''))draw(p,.05+k*.12,.7);});}
 function setDim(d){scrim.style.opacity=d;const c=document.getElementById('city');
   c.style.filter=d>=.5&&motion!==null?`blur(${Math.round(d*7)}px)`:'none'}
@@ -1039,7 +1040,9 @@ function onSlide(el,prev){const c=city();setDim(+el.dataset.dim||0);
   c.pause(demo);
   if(MID!==null&&cur>0){const a=slides[cur-1];c.setMid(a.dataset.shot,el.dataset.shot,MID);
     setDim((+a.dataset.dim||0)*(1-MID)+(+el.dataset.dim||0)*MID);
-    slides.forEach(x=>x.style.opacity='');a.classList.add('on');a.style.opacity=1-MID;el.style.opacity=MID;
+    const tt=MID*1.25;   // seconds into the 1.25 s move: the old slide is gone after .45 s, the new one fades in from .4 s
+    slides.forEach(x=>x.style.opacity='');a.classList.add('on');a.style.opacity=Math.max(0,1-tt/.45);
+    el.style.opacity=Math.min(1,Math.max(0,(tt-.4)/.7));
     scrim.style.transition='none';return;}
   c.shot(el.dataset.shot,false,1250);}
 function next(){if(step<maxStep(cur))show(cur,step+1);else if(cur<slides.length-1)show(cur+1,0)}
@@ -1101,13 +1104,11 @@ function stills(){const c=city();if(!c)return;
   slides.forEach(el=>{if(el.classList.contains('demo'))return;const img=c.still(el.dataset.shot,240);const d=params.has('nodim')?0:(+el.dataset.dim||0);
     el.style.backgroundImage=`linear-gradient(rgba(10,13,26,${d*.92}),rgba(10,13,26,${d*.92})),url(${img})`;});}
 // ---- fps check: ?bench walks through the slides and reports the frame rate in the title
-function bench(){const order=[1,2,3,4,5,6,7,8,9,10,11,12,14,15];let k=0;
-  const times=[];let lastT=performance.now();function rec(now){times.push(now-lastT);lastT=now;if(k<order.length+1)requestAnimationFrame(rec)}
-  requestAnimationFrame(rec);
-  const h=setInterval(()=>{if(k>=order.length){clearInterval(h);const s=times.slice(5).sort((a,b)=>a-b);
-      const mean=s.reduce((a,b)=>a+b,0)/s.length,p95=s[Math.floor(s.length*.95)];
-      const q=city()?city().quality():{};
-      document.title=`BENCH fps=${(1000/mean).toFixed(1)} p95ms=${p95.toFixed(1)} frames=${s.length} dpr=${q.dpr} level=${q.level}`;
+function bench(){const order=[1,2,3,4,5,6,7,8,9,10,11,12,14,15];let k=0;const c=city();if(!c)return;
+  const start=c.fps().length;
+  const h=setInterval(()=>{if(k>=order.length){clearInterval(h);const f=c.fps().slice(start+1),q=c.quality();
+      const mean=f.reduce((a,b)=>a+b,0)/Math.max(1,f.length);
+      document.title=`BENCH fps mean=${mean.toFixed(1)} min=${Math.min(...f)} windows=${f.length} dpr=${q.dpr} level=${q.level}`;
       window.BENCH=document.title;return}
     show(order[k++]-1,0);},2000);}
 fit();
