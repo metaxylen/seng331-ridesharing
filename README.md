@@ -39,4 +39,12 @@ Add `--quick` to `run_experiments.py` for a smoke test only (not for results). E
 ## Live demo
 Open `figures/replay.html` in any browser (no internet needed). It replays one whole 480-minute shift of replication 0 with random dispatch (left) and nearest dispatch (right), the same riders on both sides: press Play or the space bar, pick 1x, 4x or 16x simulated minutes per second, drag the slider; underneath is the results-at-a-glance panel (nearest against random, from `results/`). `tools/make_figures.py` writes it; the same replay is Figure 20 in section 9 of the notebook.
 
+## Slides
+Open `slides/SENG331_RideSharing.html` in Chrome, Edge or Firefox (offline, fonts embedded). Arrow keys or Space step through the slides, F is full screen, P opens the presenter window (speaker notes, speaker, timer, checkpoint), B blanks the screen. Slide 13 embeds the live replay. `slides/SENG331_RideSharing.pdf` is the printed backup.
+```bash
+python tools/make_deck.py --pdf            # rebuild the HTML deck and the PDF from results/ (needs Chrome for --pdf)
+python tools/make_deck.py --png /tmp/deck  # one PNG per slide, for a visual check
+```
+Speakers and the 12-minute timeline come from the table in `slides/demo_script.md`; the build stops if the table and the deck disagree.
+
 Commit message format: AGENTS.md section 2.

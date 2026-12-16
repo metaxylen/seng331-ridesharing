@@ -1,16 +1,16 @@
 # Demo script: Ride-Sharing Dispatch in a City Zone
 
-12 minutes, 15 slides, three speakers. The full text for each slide is in the speaker notes of `slides/SENG331_RideSharing.pptx`. This script adds the timing, the handovers, the live-demo steps and short answers to the questions we expect (the Q&A list in `PLAN.md` section 11).
+12 minutes, 15 slides, three speakers. The full text for each slide is in the speaker notes of the deck `slides/SENG331_RideSharing.html` (press P for the presenter window). This script adds the timing, the handovers, the live-demo steps and short answers to the questions we expect (the Q&A list in `PLAN.md` section 11).
 
 Every number below comes from the committed results (`results/summary.json`, `results/*_summary.csv`) and matches the slides.
 
 ## Before we start (5 minutes before our slot)
 
 - Laptop on power, notifications off, screen mirrored to the projector, font size readable from the back.
-- Open `slides/SENG331_RideSharing.pptx` in presenter view, on slide 1.
+- Open `slides/SENG331_RideSharing.html` in Chrome, press F for full screen on the projector and P for the presenter window on the laptop (notes, speaker, timer; T restarts the timer). Start on slide 1.
 - Open `figures/replay.html` in a browser tab (Chrome, Edge or Firefox; it needs no internet and no Python). Leave it at minute 0, paused.
 - Open the **executed** notebook `SENG331_RideSharing.ipynb` (Jupyter or VS Code) and scroll to section 9. Do not re-run it: the outputs, both GIFs and the replay are already embedded, and a rerun takes minutes.
-- Keep `figures/replay_demo.mp4` (a 63-second recording of the replay) ready in a video player, as a backup for the live demo. The same clip also plays inside slide 13.
+- Keep `figures/replay_demo.mp4` (a 63-second recording of the replay) ready in a video player, as a backup for the live demo.
 - One person keeps the time with the checkpoints in the table below.
 - The backup kit (T6.4) is on a USB stick: the executed notebook, `figures/replay.html`, `figures/replay_demo.mp4`, both GIFs and the slides as PDF.
 
@@ -42,7 +42,7 @@ At a normal pace (about 140 words a minute), the speaker notes take about 9.5 mi
 
 Each speaker says the speaker notes of their own slides. The points below are the ones that must not be dropped, even in the short version.
 
-**Slide 1: Alparslan.** Introduces all three names, the course and the project: a SimPy discrete-event simulation of ride dispatch in one city zone. Says what the 12 minutes cover. *Handover:* "Yiğit Burak starts with the problem."
+**Slide 1: Alparslan.** Introduces all three names (Alparslan Kılınç 220205001, Doruk Bayram Kılıç 230205038, Yiğit Burak Çetin 230204005; they are on slides 1 and 15), the course and the project: a SimPy discrete-event simulation of ride dispatch in one city zone. Says what the 12 minutes cover. *Handover:* "Yiğit Burak starts with the problem."
 
 **Slides 2-4: Yiğit Burak.**
 - **Slide 2:** one zone, one 8-hour shift. A free driver is matched at once; otherwise the request waits in one FIFO list, and the rider may lose patience and leave. Base case: 30 drivers, a request every 30 s, trips 10 min on average, patience 5 min. The questions are wait, abandonment, utilization, and the effect of fleet size, policy and demand.
@@ -79,22 +79,22 @@ Each speaker says the speaker notes of their own slides. The points below are th
 
 ## Live demo (slide 13, about 50 s of the 1:45)
 
-The clip on slide 13 already plays on its own (click it once in presenter view). The live part uses the replay tab opened before the start.
+Slide 13 embeds the live replay (`figures/replay.html`) inside the deck, so no tab switch is needed. The separate replay tab opened before the start is the fallback.
 
 1. Say the slide text first (about 55 s), then: "Let me show it running."
-2. Switch to the browser tab with `figures/replay.html` (Alt+Tab).
-3. Press **16x**, then **space** to play. "Random dispatch on the left, nearest on the right. Same riders, same times, same places."
+2. Click once inside the replay on the slide (the keys then go to the replay, not to the deck).
+3. Press **3** (16x), then **space** to play. "Random dispatch on the left, nearest on the right. Same riders, same times, same places."
 4. While it runs (about 30 s for the 8-hour shift): point at the long amber lines on the left and the short ones on the right. "With random dispatch a free driver may be across town, so the drive to the rider is long."
 5. When the clock reaches minute 480, read the nearest panel: **19 fewer abandonments** (28 against 47) and a mean rider wait **0.70 min shorter** (3.60 against 4.30 min). "This is one shift, replication 0."
-6. Scroll down to **Results at a glance**: "Over 193 replications the rider wait drops from 4.24 to 3.51 min and abandonment from 6.1 % to 4.4 %. Random dispatch needs 35 drivers to meet our target; nearest needs 30."
-7. Switch back to the slides and go to slide 14 (about 10 s).
+6. Scroll down inside the replay to **Results at a glance**: "Over 193 replications the rider wait drops from 4.24 to 3.51 min and abandonment from 6.1 % to 4.4 %. Random dispatch needs 35 drivers to meet our target; nearest needs 30."
+7. Click outside the replay (on the slide title) and press the right arrow for slide 14 (about 10 s). When `figures/replay3d.html` is in the repository at build time, slide 13 also has a button "Open the 3D replay" that opens it in a new tab, for a question.
 
 Keys in the replay: space plays and pauses, 1 / 2 / 3 set 1x / 4x / 16x, the arrow keys jump 5 minutes, and the strip under the controls is the number of waiting riders over the shift (grey random, amber nearest).
 
 **If something fails:**
-- The browser tab does not open: play `figures/replay_demo.mp4`, or let the clip on slide 13 run and talk over it.
+- The replay on the slide does not react: Alt+Tab to the replay tab opened before the start, or play `figures/replay_demo.mp4`.
 - The notebook is needed for a question: section 9 has both GIFs and the same replay embedded.
-- The laptop fails: use the PDF slides (Adobe Reader also plays the clip on slide 13) and the files from the USB stick.
+- The laptop fails: use the PDF slides (slide 13 is a still there) and `figures/replay_demo.mp4` from the USB stick.
 - Do not re-execute any cell on stage.
 
 ## Q&A: short answers
