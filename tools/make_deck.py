@@ -735,11 +735,13 @@ def slide_list() -> list[dict]:
     # 13 live replay: the 3D replay when figures/replay3d.html exists at build time, else the 2D one
     has_3d = (FIG / "replay3d.html").exists()
     demo_src = "../figures/replay3d.html" if has_3d else "../figures/replay.html"
-    # for the PDF and still frames: the poster frame of the replay (an iframe does not print)
-    poster = base64.b64encode((FIG / "slide_replay_poster.png").read_bytes()).decode()
+    # for the PDF and still frames: the poster frame of the replay (an iframe does not print), minute 242 of
+    # the replay that slide 13 plays; the 3D one fills the slide like the live replay does
+    poster_png = "slide_replay3d_poster.png" if has_3d else "slide_replay_poster.png"
+    poster = base64.b64encode((FIG / poster_png).read_bytes()).decode()
     sl.append({"theme": "night", "cls": "demo", "shot": "demo", "dim": 0, "body": f"""
 <div class="demo-frame{'' if has_3d else ' d2'}"><iframe data-src="{demo_src}" src="about:blank" title="Live replay of one shift"></iframe></div>
-<img class="demo-still" alt="The replay at minute 242" src="data:image/png;base64,{poster}">
+<img class="demo-still{' s3' if has_3d else ''}" alt="The replay at minute 242" src="data:image/png;base64,{poster}">
 <div class="demo-title"><h2>Same riders. Random dispatch sends drivers across town.</h2></div>""",
         "notes": notes(
             "This replay draws the event log of replication 0; it does not run its own simulation.",
@@ -934,6 +936,7 @@ svg text{font-family:'IBM Plex Sans',sans-serif}
 .demo-frame.d2 iframe{left:183px;top:-134px;width:1160px;height:906px;transform:scale(1.34);
   transform-origin:0 0}
 .demo-still{display:none;position:absolute;left:236px;top:118px;width:1448px}
+.demo-still.s3{left:0;top:0;width:1920px}
 .still .demo-still{display:block}.still .demo-frame{display:none}
 .demo-title{position:absolute;left:0;right:0;top:0;padding:40px 128px 120px;pointer-events:none;
   background:linear-gradient(180deg,rgba(8,10,20,.95),rgba(8,10,20,0))}
