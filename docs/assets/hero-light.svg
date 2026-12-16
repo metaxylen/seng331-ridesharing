@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="t d">
+<title id="t">Ride-sharing dispatch in a city zone</title>
+<desc id="d">SENG 331 term project: a SimPy discrete-event simulation of ride-hailing dispatch.</desc>
+<rect width="1200" height="360" rx="16" fill="#f6f8fa" stroke="#d0d7de" stroke-width="2"/>
+<g font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="64" y="64" width="96" height="10" rx="5" fill="#0969da"/><rect x="172" y="64" width="48" height="10" rx="5" fill="#9a6700"/>
+<text x="64" y="160" font-size="72" font-weight="700" fill="#1f2328">Ride-sharing dispatch</text>
+<text x="64" y="240" font-size="72" font-weight="700" fill="#1f2328">in a city zone</text>
+<text x="64" y="304" font-size="46" fill="#57606a">SENG 331 · SimPy discrete-event simulation</text>
+</g></svg>
