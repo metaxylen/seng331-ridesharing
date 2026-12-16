@@ -48,14 +48,25 @@ All times are in minutes. The full graph with state-variable updates is [`docs/e
 
 The factorial experiment crosses fleet size (20, 30), dispatch policy (nearest, random) and demand (x0.8, x1.2), with 175 replications per design point and 95% confidence intervals (`results/exp_factorial_points.csv`).
 
-| Drivers | Demand | Wait rand (min) | Wait near (min) | Aband rand (%) | Aband near (%) |
-|---|---|---|---|---|---|
-| 30 | x0.8 | 4.21 | 3.01 | 1.0 | 0.5 |
-| 30 | x1.2 | 4.30 | 4.01 | 15.3 | 13.9 |
-| 20 | x0.8 | 4.32 | 4.04 | 16.9 | 15.7 |
-| 20 | x1.2 | 4.49 | 4.46 | 41.4 | 41.2 |
+Average rider wait (min):
 
-Wait is the average rider wait, from request to pickup or abandonment; Aband is the share of riders who gave up; rand and near are random and nearest dispatch. Nearest dispatch helps most when the fleet has slack; once drivers are saturated the policy matters little and fleet size dominates.
+| Fleet | Demand | Random | Nearest |
+|---|---|---|---|
+| 30 | x0.8 | 4.21 | 3.01 |
+| 30 | x1.2 | 4.30 | 4.01 |
+| 20 | x0.8 | 4.32 | 4.04 |
+| 20 | x1.2 | 4.49 | 4.46 |
+
+Riders who gave up (%):
+
+| Fleet | Demand | Random | Nearest |
+|---|---|---|---|
+| 30 | x0.8 | 1.0 | 0.5 |
+| 30 | x1.2 | 15.3 | 13.9 |
+| 20 | x0.8 | 16.9 | 15.7 |
+| 20 | x1.2 | 41.4 | 41.2 |
+
+Fleet is the number of drivers. Rider wait runs from request to pickup or abandonment. Nearest dispatch helps most when the fleet has slack; once drivers are saturated the policy matters little and fleet size dominates.
 
 ![Bar charts comparing random and nearest dispatch at the four design points, with 95% confidence intervals](figures/policy_comparison.png)
 
@@ -70,9 +81,11 @@ Requires Python 3.12.
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install \
+  -r requirements-dev.txt
 nbstripout --install
-git config core.hooksPath .githooks
+git config core.hooksPath \
+  .githooks
 pytest -q
 ```
 
@@ -87,7 +100,8 @@ Run from the repository root with the virtual environment active. Each step need
 Experiments (1 to 3 minutes), written to `results/`:
 
 ```bash
-python tools/run_experiments.py
+python \
+  tools/run_experiments.py
 ```
 
 Figures and both animation GIFs, written to `figures/`:
@@ -100,8 +114,11 @@ Build the notebook (this also runs pytest), execute it (about 30 seconds) and ex
 
 ```bash
 python tools/build_notebook.py
-jupyter nbconvert --to notebook --execute SENG331_RideSharing.ipynb \
-  --output SENG331_RideSharing.ipynb
+jupyter nbconvert \
+  --to notebook --execute \
+  SENG331_RideSharing.ipynb \
+  --output \
+  SENG331_RideSharing.ipynb
 python tools/export_html.py
 ```
 
@@ -110,8 +127,10 @@ Add `--quick` to `run_experiments.py` for a smoke test only (not for results). E
 To rebuild the slides from `results/` (needs Chrome for `--pdf`); `--png` writes one PNG per slide for a visual check:
 
 ```bash
-python tools/make_deck.py --pdf
-python tools/make_deck.py --png /tmp/deck
+python tools/make_deck.py \
+  --pdf
+python tools/make_deck.py \
+  --png /tmp/deck
 ```
 
 Speakers and the 12-minute timeline come from the table in [`slides/demo_script.md`](slides/demo_script.md); the build stops if the table and the deck disagree.
