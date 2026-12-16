@@ -1,7 +1,7 @@
 """Figures for the ride-sharing simulation.
 
 Every public function returns a ``matplotlib.figure.Figure`` and never calls
-``plt.show()``. Save with ``fig.savefig(path, dpi=150)``. Functions use duck typing:
+``plt.show()``. Save with ``fig.savefig(path, dpi=250)``. Functions use duck typing:
 a "result" is any object with ``cfg.n_drivers``, ``cfg.horizon_min``, ``requests`` and
 the traces ``q_trace``, ``b_trace``, ``trip_trace``, ``l_trace`` (lists of
 ``(time, value)`` pairs). All times are in minutes.
@@ -23,6 +23,7 @@ GREY = "#555555"
 LIGHT_GREY = "#CCCCCC"
 
 _RC = {
+    "font.family": "DejaVu Sans",   # ships with matplotlib, so figures look the same on every machine
     "font.size": 11,
     "axes.titlesize": 13,
     "axes.titleweight": "bold",
@@ -34,8 +35,12 @@ _RC = {
     "grid.color": "#E3E3E3",
     "grid.linewidth": 0.8,
     "figure.dpi": 100,
-    "savefig.dpi": 150,
+    "savefig.dpi": 250,
 }
+
+# Text added after the axes exist (labels, legends, annotations) reads the global setting, so set it too;
+# importing this module (also done by ridesim.animation) is enough to fix the font for every figure.
+plt.rcParams["font.family"] = _RC["font.family"]
 
 TIME_LABEL = "Simulation time (minutes)"
 
@@ -254,14 +259,14 @@ def plot_factorial(effects: pd.DataFrame):
         hw = (row.high - row.low) / 2
         digits = 3 if hw >= 0.0005 else 4   # a half-width never prints as 0.000
         ax.annotate(f"{row.mean:+.{digits}f} ± {hw:.{digits}f}", (row.mean, i), xytext=(0, 11),
-                    textcoords="offset points", ha="center", fontsize=8.5, color=GREY,
+                    textcoords="offset points", ha="center", fontsize=9.5, color=GREY,
                     bbox={"boxstyle": "square,pad=0.1", "facecolor": "white", "edgecolor": "none"})  # over the zero line
     fig.tight_layout()
     fig.text(0.01, 0.01,
              "Main effect = mean at high level minus mean at low level; interaction = half the difference of\n"
              "the conditional effects (Yates). Thick bar: 95% CI; grey bar: Bonferroni CI over the 6 terms.\n"
              "Blue = plain 95% CI excludes 0 (stricter: grey bar clear of 0). A tiny effect can be 'significant' yet of no practical importance.",
-             fontsize=8, color=GREY, va="bottom", ha="left")
+             fontsize=9, color=GREY, va="bottom", ha="left")
     fig.subplots_adjust(bottom=max(fig.subplotpars.bottom, 0.24))
     return fig
 
@@ -364,7 +369,7 @@ def plot_ci_compare(pilot: pd.DataFrame, adjusted: pd.DataFrame, beta: float,
     ax.axvspan(centre - beta, centre + beta, color=GREEN, alpha=0.15,
                label=f"headline mean ± β (β = {beta} min)")
     ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=9)
-    ax.set_xlabel("Average delay in minutes, estimate with 95% confidence interval")
+    ax.set_xlabel("Average delay (min), estimate with 95% CI")
     n_pilot = int(pilot["n"].iloc[0])
     n_adj = int(adjusted["n"].iloc[0])
     _title(ax, f"Pilot (n = {n_pilot}) versus adjusted (n = {n_adj}) 95% CI", size=12)

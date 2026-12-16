@@ -165,7 +165,7 @@ def dashboard_html(sweep_summary, n_drivers: int = 30, target: dict | None = Non
 
     def cell(value, hw, unit, digits):
         return (f'<span style="font-size:17px;color:#eceae4;font-variant-numeric:tabular-nums">{value:.{digits}f}</span>'
-                f'<span style="color:#8a939c;font-size:12px"> ± {hw:.{digits}f} {unit}</span>')
+                f'<span style="display:block;color:#8a939c;font-size:12px">± {hw:.{digits}f} {unit}</span>')
 
     def bar(value, top, color):
         width = 0.0 if top <= 0 else 100.0 * value / top
@@ -181,7 +181,7 @@ def dashboard_html(sweep_summary, n_drivers: int = 30, target: dict | None = Non
         change = 100.0 * (q - r) / r if r else 0.0
         top = max(r, q)
         lines.append(
-            '<div style="display:grid;grid-template-columns:minmax(150px,1.3fr) 1fr 1fr 70px;gap:14px;'
+            '<div style="display:grid;grid-template-columns:minmax(90px,1.25fr) minmax(0,1fr) minmax(0,1fr) 46px;gap:10px;'
             'align-items:end;padding:10px 0;border-top:1px solid #1b2128">'
             f'<div style="color:#b9bfc6;font-size:13px">{label}</div>'
             f'<div>{cell(r * scale, r_hw * scale, unit, digits)}{bar(r, top, GREY_BAR)}</div>'
@@ -197,20 +197,20 @@ def dashboard_html(sweep_summary, n_drivers: int = 30, target: dict | None = Non
 
     fleets = sorted(int(v) for v in sweep_summary["n_drivers"].unique())
     lines.append(
-        '<div style="display:grid;grid-template-columns:minmax(150px,1.3fr) 1fr 1fr 70px;gap:14px;'
+        '<div style="display:grid;grid-template-columns:minmax(90px,1.25fr) minmax(0,1fr) minmax(0,1fr) 46px;gap:10px;'
         'align-items:center;padding:12px 0 2px;border-top:1px solid #1b2128">'
         '<div style="color:#b9bfc6;font-size:13px">Smallest fleet that meets the target</div>'
         f'<div style="font-size:17px;color:#eceae4">{needed("random")}</div>'
         f'<div style="font-size:17px;color:{AMBER}">{needed("nearest")}</div><div></div></div>')
-    head = ('<div style="display:grid;grid-template-columns:minmax(150px,1.3fr) 1fr 1fr 70px;gap:14px;'
+    head = ('<div style="display:grid;grid-template-columns:minmax(90px,1.25fr) minmax(0,1fr) minmax(0,1fr) 46px;gap:10px;'
             'color:#8a939c;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding-bottom:6px">'
-            '<div></div><div>Random dispatch</div><div style="color:#ffb000">Nearest dispatch</div>'
+            '<div></div><div>Random</div><div style="color:#ffb000">Nearest</div>'
             '<div style="text-align:right">Change</div></div>')
     note = (f"Base demand, mean patience 5 min, {n_drivers} drivers; mean ± 95% half-width over n = {n} "
             "replications per policy (common random numbers). Target (section 8.4): at most "
             f"{target['abandonment_rate']:.0%} abandonment and d(n) at most "
             f"{target['avg_time_in_queue_all']:.2f} min; fleets swept: {', '.join(map(str, fleets))}.")
-    return ('<div style="background:#0a0c0f;color:#eceae4;border-radius:10px;padding:18px 22px;'
+    return ('<div style="background:#0a0c0f;color:#eceae4;border-radius:10px;padding:18px 14px;'
             'font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:1060px;margin:6px 0">'
             '<div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ffb000">'
             'Results at a glance</div>'

@@ -139,3 +139,14 @@ def test_differences_of_rates_are_quoted_in_percentage_points():
     assert pp == pytest.approx(100.0 * ctx["eff"]["abandonment_rate"]["demand_scale"]["mean"])
     text = (ROOT / "notebook" / "sections" / "08_experiments.md").read_text(encoding="utf-8")
     assert "demand_scale.mean:+.1%" not in text and "n_drivers.mean:+.1%" not in text
+
+
+def test_patience_sweep_limits_are_judged_with_the_interval_not_the_mean():
+    ctx = rc.load_context(ROOT / "results")
+    pts, hws = ctx["S"]["patience_sweep"]["by_point"]["nearest"], ctx["S"]["patience_sweep"]["hw_by_point"]["nearest"]
+    m, h = pts["3"]["abandonment_rate"], hws["3"]["abandonment_rate"]
+    expected = ("clearly above" if m - h > rc.ABANDON_LIMIT
+                else "clearly below" if m + h < rc.ABANDON_LIMIT else "not distinguishable from")
+    assert ctx["D"]["patience3_abandon_vs_limit"] == expected
+    for level in ("7", "8"):
+        assert ctx["D"][f"patience{level}_vs_limit"] in ("clearly above", "clearly below", "not distinguishable from")

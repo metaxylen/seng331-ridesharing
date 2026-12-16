@@ -15,7 +15,7 @@ Discrete-event simulation of ride-hailing dispatch (Project 9 of the course desc
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt     # or: pip install -r requirements-lock.txt (exact versions of the final build)
 nbstripout --install
 git config core.hooksPath .githooks
 pytest -q

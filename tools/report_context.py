@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import json
 import math
+import pickle
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +21,8 @@ from scipy import stats as sps
 PLACEHOLDER = re.compile(r"\{\{\s*([\w.]+)\s*(?::([^}]*))?\}\}")
 MEASURES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",
             "utilization_busy", "utilization_trip", "avg_Q"]
+DELAY_LIMIT_MIN = 0.25   # our target for d(n) (section 8.4); same value as SERVICE_TARGET in run_experiments.py
+ABANDON_LIMIT = 0.05     # our target for the abandonment rate (section 8.4); same as SERVICE_TARGET
 FRACTION_RESPONSES = ("abandonment_rate", "utilization_busy", "utilization_trip")
 
 
@@ -109,10 +113,31 @@ def load_context(results_dir: Path | str) -> dict:
 
     pytest_file = d / "pytest_output.txt"
     lines = pytest_file.read_text(encoding="utf-8").strip().splitlines() if pytest_file.exists() else []
-    ctx["pytest"] = {"summary": lines[-1] if lines else "pytest output not recorded"}
+    # the count only: the run time changes on every rerun and would make the text look inconsistent
+    ctx["pytest"] = {"summary": re.sub(r"\s+in\s+[\d.]+s.*$", "", lines[-1]) if lines else "pytest output not recorded"}
     ctx["cell"] = input_cell_numbers()
+    ctx["Q"] = queue_server_numbers(d, ctx["S"])
     ctx["D"] = derived(ctx)
     return ctx
+
+
+def queue_server_numbers(results_dir: Path, summary: dict) -> dict:
+    """Idle drivers and the pickup share of a ride in the recorded base replication (decision D-10, section 6).
+
+    Time-average B(t) = N * utilization_busy, so the time-average number of idle drivers is N - avg B. The ride
+    means come from the recorded replication's finished rides (results/base_replication.pkl).
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    with open(Path(results_dir) / "base_replication.pkl", "rb") as fh:
+        run = pickle.load(fh)
+    n = run.cfg.n_drivers
+    util = summary["recorded_replication"]["summary"]["utilization_busy"]
+    rides = [r for r in run.requests if r.t_dropoff is not None]
+    pickup = sum(r.pickup_min for r in rides) / len(rides)
+    trip = sum(r.trip_min for r in rides) / len(rides)
+    return {"n_drivers": n, "avg_B": n * util, "idle": n - n * util, "idle_share": 1.0 - util,
+            "n_rides": len(rides), "pickup_mean": pickup, "trip_mean": trip, "busy_per_ride": pickup + trip,
+            "pickup_share": pickup / (pickup + trip)}
 
 
 def derived(ctx: dict) -> dict:
@@ -150,6 +175,30 @@ def derived(ctx: dict) -> dict:
         if response in FRACTION_RESPONSES:
             out["pp"][response] = {t: 100.0 * v["mean"] for t, v in terms.items()}
             out["pp"][response + "_hw"] = {t: 100.0 * v["hw"] for t, v in terms.items()}
+
+    # start-up bias: the 480-min time averages against the long-run level of the long replications (section 10.2)
+    startup = ctx["S"]["startup"]
+    adjusted = pilot["adjusted_ci"]
+    out["startup_bias_pct"] = {}
+    for measure in ("avg_Q", "avg_L"):
+        short, long_run = adjusted[measure]["mean"], startup["long_run"][measure]["mean"]
+        out["startup_bias_pct"][measure] = 100.0 * (long_run - short) / long_run
+    out["startup_bias_pct"]["utilization_busy"] = 100.0 * (
+        startup["long_run"]["utilization_busy"]["mean"] - adjusted["utilization_busy"]["mean"]
+    ) / startup["long_run"]["utilization_busy"]["mean"]
+
+    # patience sweep, nearest policy: is each part of the section 8.4 target distinguishable from its
+    # limit? d(n) is at risk at the patient end (7, 8 min), abandonment at the impatient end (3 min).
+    def vs_limit(level: str, measure: str, limit: float) -> str:
+        mean = ctx["S"]["patience_sweep"]["by_point"]["nearest"][level][measure]
+        half = ctx["S"]["patience_sweep"]["hw_by_point"]["nearest"][level][measure]
+        return ("clearly above" if mean - half > limit
+                else "clearly below" if mean + half < limit
+                else "not distinguishable from")
+
+    for level in ("7", "8"):
+        out[f"patience{level}_vs_limit"] = vs_limit(level, "avg_time_in_queue_all", DELAY_LIMIT_MIN)
+    out["patience3_abandon_vs_limit"] = vs_limit("3", "abandonment_rate", ABANDON_LIMIT)
 
     v8 = ctx["V"]["V8"]
     vals = pd.Series(v8["per_replication"])

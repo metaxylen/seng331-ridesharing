@@ -171,6 +171,7 @@ def refresh_pytest_output(root: Path = ROOT) -> bool:
     proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], cwd=root, check=False,
                           capture_output=True, text=True)
     text = proc.stdout.strip() or proc.stderr.strip()
+    text = re.sub(r"\s+in\s+[\d.]+s\b.*$", "", text)   # keep the count, drop the run time: it changes on every rerun
     (root / "results" / "pytest_output.txt").write_text(text + "\n", encoding="utf-8")
     return proc.returncode == 0
 

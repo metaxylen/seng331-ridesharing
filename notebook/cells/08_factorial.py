@@ -1,4 +1,5 @@
 # %%
+# Factorial design: mean ± half-width of every response at the eight design points (table).
 from ridesim.analysis import factorial_effects
 
 RESPONSES = ["avg_time_in_queue_all", "avg_queue_delay", "avg_rider_wait", "abandonment_rate",

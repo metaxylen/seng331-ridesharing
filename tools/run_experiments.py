@@ -15,6 +15,7 @@ Steps (PLAN.md section 7, Phase 3):
   e. patience sensitivity (3, 5, 8 min) and f. literal-PDF run (pickup ~ U(2, 8)), both sequential
   e2. patience sweep (T7.2D): mean patience 3..8 min x both policies at 30 drivers (sequential)
   g. one recorded base-case replication (event log) saved with pickle
+  g2. start-up check: 20 long base-case replications, long-run Q, L, B and the time L(t) is near its plateau
   h. verification numbers V1-V8 (results/verification.json) and long-run Little's law
 """
 
@@ -43,6 +44,7 @@ from ridesim.analysis import (
     run_replications,
     sequential_replications,
     stack_factorial,
+    startup_check,
 )
 from ridesim.config import SimConfig
 from ridesim.model import run_replication
@@ -69,6 +71,8 @@ PATIENCE_SWEEP_DRIVERS = 30
 SERVICE_TARGET = {"abandonment_rate": 0.05, "avg_time_in_queue_all": 0.25}
 BASE = SimConfig()
 LITERAL = dataclasses.replace(BASE, pickup_mode="uniform")
+STARTUP_HORIZON_MIN = 2000.0  # start-up check (Figure 21): long replications of the base case
+STARTUP_REPLICATIONS = 20
 V8_WARMUP_MIN = 2000.0       # minutes deleted at the start of each long M/M/c replication
 
 
@@ -185,19 +189,22 @@ def patience_sweep(beta: float, cap: int, out_dir: Path, runner=None) -> tuple[d
 def patience_sweep_numbers(table: pd.DataFrame) -> dict:
     """The numbers notebook section 8.5 quotes about the patience sweep, so none is typed by hand.
 
-    ``by_point[policy][patience]`` holds the mean of each measure; ``meets[policy]`` lists the
+    ``by_point[policy][patience]`` holds the mean of each measure and ``hw_by_point`` its 95% half-width; ``meets[policy]`` lists the
     patience levels whose means meet SERVICE_TARGET; the gaps are random minus nearest.
     """
     def key(p: float) -> str:
         return f"{p:g}"  # 3.0 -> "3"
 
     by_point: dict = {}
+    hw_by_point: dict = {}
     for _, r in table.iterrows():
         by_point.setdefault(r["policy"], {})[key(r["patience_mean_min"])] = {
             m: float(r[f"{m}_mean"]) for m in SWEEP_MEASURES}
+        hw_by_point.setdefault(r["policy"], {})[key(r["patience_mean_min"])] = {
+            m: float(r[f"{m}_hw"]) for m in SWEEP_MEASURES}
     levels = [key(p) for p in sorted(table["patience_mean_min"].unique())]
     lo, hi = levels[0], levels[-1]
-    out: dict = {"by_point": by_point, "low": lo, "high": hi, "meets": {}, "abandonment_drop_pp": {},
+    out: dict = {"by_point": by_point, "hw_by_point": hw_by_point, "low": lo, "high": hi, "meets": {}, "abandonment_drop_pp": {},
                  "delay_rise_pct": {}}
     for policy, pts in by_point.items():
         ok = [p for p in levels if all(pts[p][m] <= t for m, t in SERVICE_TARGET.items())]
@@ -253,7 +260,7 @@ def plot_patience_sweep(table: pd.DataFrame, path: Path) -> None:
     # The notebook embeds this PNG; a 256-colour palette makes it about three times smaller (the
     # figure has five colours plus anti-aliasing), which keeps the executed notebook under 3 MB.
     buffer = io.BytesIO()
-    fig.savefig(buffer, dpi=150)
+    fig.savefig(buffer, dpi=250)
     buffer.seek(0)
     with PILImage.open(buffer) as img:
         img.convert("RGB").quantize(colors=256).save(path, optimize=True)
@@ -538,6 +545,12 @@ def main(argv: list[str] | None = None) -> None:
         pickle.dump(rec, fh)
     summary["recorded_replication"] = {"replication": 0, "n_events": len(rec.events),
                                        "summary": summarize(rec)}
+
+    # g2. start-up check: long runs of the base case (the same 20 replications as Figure 21) --------
+    log("g2. start-up check (20 long replications of 2000 min)")
+    long_cfg = dataclasses.replace(BASE, horizon_min=300.0 if args.quick else STARTUP_HORIZON_MIN)
+    long_runs = [run_replication(long_cfg, r) for r in range(4 if args.quick else STARTUP_REPLICATIONS)]
+    summary["startup"] = startup_check(long_runs, long_cfg.horizon_min, skip_min=100.0 if args.quick else 500.0)
 
     # h. verification --------------------------------------------------------------------
     log("h. verification numbers V1-V8")

@@ -36,27 +36,37 @@ pd.DataFrame([(k, f"{summary[k]:,}" if isinstance(summary[k], int) else f"{summa
 # %%
 # The first requests of the replication, as the model stored them (all times in minutes).
 cols = ["id", "t_request", "t_assign", "t_pickup", "t_dropoff", "t_abandon", "driver_id", "pickup_min", "trip_min", "patience_min"]
-tidy(pd.DataFrame([{c: getattr(r, c) for c in cols} for r in result.requests[:8]])).set_index("id")
+first = pd.DataFrame([{c: getattr(r, c) for c in cols} for r in result.requests[:8]])
+first = first.rename(columns={
+    "id": "Request", "t_request": "Requested at", "t_assign": "Assigned at", "t_pickup": "Picked up at",
+    "t_dropoff": "Dropped off at", "t_abandon": "Abandoned at", "driver_id": "Driver", "pickup_min": "Pickup time",
+    "trip_min": "Trip time", "patience_min": "Patience"})
+first.columns = [c if c in ("Request", "Driver") else f"{c} (min)" for c in first.columns]   # every time column is in minutes
+display(tidy(first).fillna("-").set_index("Request"))   # "-" = the event did not happen for this rider
 
 # %%
+# Figure 4: queue length Q(t) of the recorded replication, with its time average.
 fig = plots.add_mean_line(plots.plot_queue(result), result.q_trace, cfg.horizon_min, "time-average Q")
 display(fig)
 display(Markdown("*Figure 4. Queue length Q(t), the number of requests in the waiting list, over the 480-min shift; base case, replication 0. The dotted line is the time-average Q.*"))
 plt.close(fig)
 
 # %%
+# Figure 5: busy drivers B(t) of the same replication.
 fig = plots.plot_busy(result)
 display(fig)
 display(Markdown(f"*Figure 5. Busy drivers B(t) (pickup + trip, blue) and drivers with a rider on board (green) over the 480-min shift; base case, replication 0. The dashed line is the fleet size N = {cfg.n_drivers}.*"))
 plt.close(fig)
 
 # %%
+# Figure 6: requests in the system L(t), with its time average.
 fig = plots.add_mean_line(plots.plot_in_system(result), result.l_trace, cfg.horizon_min, "time-average L")
 display(fig)
 display(Markdown("*Figure 6. Requests in the system L(t) (waiting or being served) over the 480-min shift; base case, replication 0. The dotted line is the time-average L.*"))
 plt.close(fig)
 
 # %%
+# Figure 7: histograms of queue delay, rider wait and time in the system.
 fig = plots.plot_histograms(result)
 display(fig)
 display(Markdown("*Figure 7. Histograms of the queue delay D (served riders, left), the rider wait W (served and abandoned, middle) and the time in system (finished requests, right), in minutes; base case, replication 0. Dashed lines are the means.*"))

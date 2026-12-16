@@ -11,7 +11,7 @@ logged = run_replication(dataclasses.replace(SimConfig(), record_events=True), 0
 first_hour = SimpleNamespace(events=[e for e in logged.events if e["t"] <= 60.0])
 Path("figures").mkdir(exist_ok=True)
 gif_path = Path("figures/animation_base.gif")
-animate(first_hour, fps=20, minutes_per_frame=0.75, out_gif=str(gif_path))
+animate(first_hour, fps=12, minutes_per_frame=1.25, out_gif=str(gif_path))   # 48 frames keep the notebook small
 plt.close("all")   # animate() leaves its figure open; close it so only the GIF is shown
 print(f"{len(logged.events)} events logged in 480 min; the animation shows the first 60 minutes "
       f"({gif_path.stat().st_size / 1e6:.1f} MB GIF, embedded once)")

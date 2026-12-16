@@ -295,3 +295,34 @@ def welch_moving_average(curves: np.ndarray, w: int) -> np.ndarray:
         half = min(i, w)
         out.append(mean[i - half: i + half + 1].mean())
     return np.array(out)
+
+
+def startup_check(runs, t_end: float, bin_min: float = 10.0, window: int = 10, frac: float = 0.95,
+                  skip_min: float = 500.0) -> dict:
+    """Numbers of the Welch-style start-up check of notebook section 10.2 (one definition for text and figure).
+
+    ``runs`` are long replications of the base case (traces ``q_trace``, ``l_trace``, ``b_trace``). The
+    long-run level of each measure is its time average over ``[skip_min, t_end]`` (mean and 95% half-width over
+    the replications). ``l_within_min`` is the centre of the first ``bin_min`` bin from which the smoothed L(t)
+    (Welch moving average of half-width ``window`` bins) stays at or above ``frac`` of the long-run L.
+    """
+    first = int(skip_min // bin_min)
+    levels: dict = {}
+    smooth_l = None
+    for key, trace in (("avg_Q", "q_trace"), ("avg_L", "l_trace"), ("avg_B", "b_trace")):
+        curves = np.array([binned_averages(getattr(r, trace), t_end, bin_min) for r in runs])
+        per_rep = curves[:, first:].mean(axis=1)
+        ci = confidence_interval(per_rep)
+        levels[key] = {"mean": ci["mean"], "half_width": ci["half_width"], "n": ci["n"]}
+        if key == "avg_B":
+            n_drivers = runs[0].cfg.n_drivers
+            levels["utilization_busy"] = {"mean": ci["mean"] / n_drivers, "half_width": ci["half_width"] / n_drivers,
+                                          "n": ci["n"]}
+        if key == "avg_L":
+            smooth_l = welch_moving_average(curves, window)
+    target = frac * levels["avg_L"]["mean"]
+    below = np.nonzero(smooth_l < target)[0]
+    start = 0 if len(below) == 0 else int(below[-1]) + 1
+    return {"replications": len(runs), "horizon_min": t_end, "skip_min": skip_min, "bin_min": bin_min,
+            "window_bins": window, "frac": frac, "long_run": levels,
+            "l_within_min": (start + 0.5) * bin_min}

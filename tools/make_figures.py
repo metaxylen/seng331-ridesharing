@@ -41,7 +41,7 @@ ANIMATION_MINUTES = 60.0       # PLAN T4.1: first hour of the shift
 
 def save(fig, name: str, **kwargs) -> None:
     FIGURES.mkdir(exist_ok=True)
-    fig.savefig(FIGURES / name, dpi=150, **kwargs)
+    fig.savefig(FIGURES / name, dpi=250, **kwargs)
     plt.close(fig)
     print("wrote", FIGURES / name)
 
@@ -117,7 +117,7 @@ def main() -> None:
     if not args.no_gif:
         first_hour = SimpleNamespace(events=[e for e in res.events if e["t"] <= ANIMATION_MINUTES])
         FIGURES.mkdir(exist_ok=True)
-        animate(first_hour, fps=20, minutes_per_frame=0.75, out_gif=str(FIGURES / "animation_base.gif"))
+        animate(first_hour, fps=12, minutes_per_frame=1.25, out_gif=str(FIGURES / "animation_base.gif"))  # 48 frames: notebook < 3 MB
         size = (FIGURES / "animation_base.gif").stat().st_size / 1e6
         print(f"wrote {FIGURES / 'animation_base.gif'} ({size:.1f} MB)")
         policy_compare_gif()
