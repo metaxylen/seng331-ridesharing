@@ -46,7 +46,7 @@ Each speaker says the speaker notes of their own slides. The points below are th
 
 **Slides 2-4: Yiğit Burak.**
 - **Slide 2:** one zone, one 8-hour shift. A free driver is matched at once; otherwise the request waits in one FIFO list, and the rider may lose patience and leave. Base case: 30 drivers, a request every 30 s, trips 10 min on average, patience 5 min. The questions are wait, abandonment, utilization, and the effect of fleet size, policy and demand.
-- **Slide 3:** every decision has a label (D-1 ... D-15). The key one is D-3: the city is a unit square and the pickup time grows with distance (2 to 8 min). Without positions, "nearest" and "random" would be the same policy.
+- **Slide 3:** every decision is written down in notebook section 1 (D-1 ... D-15). The key one is D-3, shown as "the key decision": the city is a unit square and the pickup time grows with distance (2 to 8 min). Without positions, "nearest" and "random" would be the same policy.
 - **Slide 4:** events are nodes, and an edge means "schedules". Arrival schedules the next arrival. A pickup leads to a drop-off, and the drop-off frees the driver for the head of the list. The cancelling edge: when a driver is assigned, the rider's abandon event is cancelled. *Handover:* "Alparslan shows how this graph became SimPy code."
 
 **Slide 5: Alparslan.** One process per rider and one per driver trip. The race `got | timeout(patience)` is the cancelling edge. A release pops the list and triggers the rider in the same step, so a timeout at the same instant does not count as an abandonment. *Handover:* "Doruk explains the random inputs."

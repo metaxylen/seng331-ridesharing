@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import json
 import math
+import pickle
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -111,10 +113,31 @@ def load_context(results_dir: Path | str) -> dict:
 
     pytest_file = d / "pytest_output.txt"
     lines = pytest_file.read_text(encoding="utf-8").strip().splitlines() if pytest_file.exists() else []
-    ctx["pytest"] = {"summary": lines[-1] if lines else "pytest output not recorded"}
+    # the count only: the run time changes on every rerun and would make the text look inconsistent
+    ctx["pytest"] = {"summary": re.sub(r"\s+in\s+[\d.]+s.*$", "", lines[-1]) if lines else "pytest output not recorded"}
     ctx["cell"] = input_cell_numbers()
+    ctx["Q"] = queue_server_numbers(d, ctx["S"])
     ctx["D"] = derived(ctx)
     return ctx
+
+
+def queue_server_numbers(results_dir: Path, summary: dict) -> dict:
+    """Idle drivers and the pickup share of a ride in the recorded base replication (decision D-10, section 6).
+
+    Time-average B(t) = N * utilization_busy, so the time-average number of idle drivers is N - avg B. The ride
+    means come from the recorded replication's finished rides (results/base_replication.pkl).
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+    with open(Path(results_dir) / "base_replication.pkl", "rb") as fh:
+        run = pickle.load(fh)
+    n = run.cfg.n_drivers
+    util = summary["recorded_replication"]["summary"]["utilization_busy"]
+    rides = [r for r in run.requests if r.t_dropoff is not None]
+    pickup = sum(r.pickup_min for r in rides) / len(rides)
+    trip = sum(r.trip_min for r in rides) / len(rides)
+    return {"n_drivers": n, "avg_B": n * util, "idle": n - n * util, "idle_share": 1.0 - util,
+            "n_rides": len(rides), "pickup_mean": pickup, "trip_mean": trip, "busy_per_ride": pickup + trip,
+            "pickup_share": pickup / (pickup + trip)}
 
 
 def derived(ctx: dict) -> dict:

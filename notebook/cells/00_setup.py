@@ -19,6 +19,29 @@ from IPython.display import HTML, Markdown, display
 # backend such as MPLBACKEND=Agg (then display(fig) would print only "<Figure size ...>").
 get_ipython().run_line_magic("matplotlib", "inline")  # noqa: F821 (defined inside Jupyter)
 
+
+# Sharp figures at a small file size: every inline figure is drawn at 200 dpi (twice the screen resolution, so it
+# stays crisp when zoomed or on a high-density screen), reduced to a flat 96-colour palette (these are charts with
+# flat colours, the palette is not visible) and shown at its normal size (the width and height are in the metadata).
+from io import BytesIO
+
+from matplotlib.figure import Figure
+from PIL import Image
+
+FIGURE_DPI = 200
+
+
+def _sharp_png(fig):
+    raw = BytesIO()
+    fig.savefig(raw, format="png", dpi=FIGURE_DPI, bbox_inches="tight", facecolor="white")
+    img = Image.open(raw).convert("RGB")
+    out = BytesIO()
+    img.quantize(96, dither=Image.Dither.NONE).save(out, format="PNG", optimize=True)
+    return out.getvalue(), {"width": img.width * 100 // FIGURE_DPI, "height": img.height * 100 // FIGURE_DPI}
+
+
+get_ipython().display_formatter.formatters["image/png"].for_type(Figure, _sharp_png)  # noqa: F821
+
 RESULTS_DIR = Path("results")
 pd.set_option("display.max_columns", 40)
 pd.set_option("display.width", 200)

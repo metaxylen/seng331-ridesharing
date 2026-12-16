@@ -41,7 +41,7 @@ ANIMATION_MINUTES = 60.0       # PLAN T4.1: first hour of the shift
 
 def save(fig, name: str, **kwargs) -> None:
     FIGURES.mkdir(exist_ok=True)
-    fig.savefig(FIGURES / name, dpi=150, **kwargs)
+    fig.savefig(FIGURES / name, dpi=250, **kwargs)
     plt.close(fig)
     print("wrote", FIGURES / name)
 

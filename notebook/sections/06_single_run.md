@@ -4,6 +4,8 @@ Before the statistics over many replications, we look at one replication: the ba
 
 There is one queue (the waiting list) and one service point (the driver fleet, 30 servers in parallel). Pickup and trip are two phases of the same server, so B(t) counts a driver as busy during both (decision D-10); the second curve in Figure 5 shows the drivers that have a rider on board.
 
+Two checks that this is one queue with one kind of server (D-10). *Idle drivers are not a second queue:* B(t) averages {{Q.avg_B:.1f}} of the {{Q.n_drivers}} drivers, so N − avg B = {{Q.idle:.1f}} drivers ({{Q.idle_share:.0%}} of the fleet) are idle on average, but they are spare capacity of the same service point and nobody waits for them; the only line is the request list, whose time-average length is {{S.recorded_replication.summary.avg_Q:.2f}}. *Pickup is not a second service point:* over the {{Q.n_rides}} rides finished in this replication, the pickup lasts {{Q.pickup_mean:.1f}} min on average and the trip {{Q.trip_mean:.1f}} min, so pickup is {{Q.pickup_share:.0%}} of the {{Q.busy_per_ride:.1f}} min a driver is busy per ride; the driver stays busy through both phases and no request waits between them.
+
 <!-- cells: 06_single_run -->
 
 ### Reading the numbers (replication 0)

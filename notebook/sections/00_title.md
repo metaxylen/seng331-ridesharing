@@ -16,7 +16,7 @@
 | What matters most? | Fleet size: going from 20 to 30 drivers changes d(n) by {{eff.avg_time_in_queue_all.n_drivers.mean:+.2f}} ± {{eff.avg_time_in_queue_all.n_drivers.hw:.2f}} min, the largest of all effects; demand × 1.2 instead of × 0.8 adds {{eff.avg_time_in_queue_all.demand_scale.mean:+.2f}} ± {{eff.avg_time_in_queue_all.demand_scale.hw:.2f}} min (2³ factorial, averaged over the other factors) | Section 8.2, Figure 9 |
 | Which dispatch policy is better? | Nearest driver: never worse at any design point. At 30 drivers and base demand it cuts d(n) by {{D.avg_time_in_queue_all_policy_gain_sweep_30:.0f}}% and abandonment by {{D.abandonment_rate_policy_gain_sweep_30:.0f}}% compared with a random free driver; its average effect on the rider wait over the factorial is {{eff.avg_rider_wait.policy.mean:+.2f}} min | Section 8.3, Figure 13 |
 | How many drivers are enough at base demand? | 30 with the nearest policy (d(n) = {{sw.nearest.30.avg_time_in_queue_all.mean:.2f}} min, {{sw.nearest.30.abandonment_rate.mean:.1%}} abandon; target at most 0.25 min and 5%); a random dispatcher needs 35 ({{sw.random.30.abandonment_rate.mean:.1%}} abandon at 30) | Section 8.4, Figures 14 to 16 |
-| What does a 20% demand peak do? | With 30 drivers and the nearest policy, abandonment rises to {{dp.7.abandonment_rate.mean:.1%}} and d(n) to {{dp.7.avg_time_in_queue_all.mean:.2f}} min: 30 drivers are not enough for a peak | Section 8.1 (design-point table), Figure 12 |
+| What does a 20% demand peak do? | With 30 drivers and the nearest policy, abandonment rises to {{dp.7.abandonment_rate.mean:.1%}} and d(n) to {{dp.7.avg_time_in_queue_all.mean:.2f}} min: 30 drivers are not enough for a peak | Section 8.1 (design-point table); d(n) in Figure 13 |
 
 ## Abstract
 

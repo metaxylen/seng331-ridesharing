@@ -260,7 +260,7 @@ def plot_patience_sweep(table: pd.DataFrame, path: Path) -> None:
     # The notebook embeds this PNG; a 256-colour palette makes it about three times smaller (the
     # figure has five colours plus anti-aliasing), which keeps the executed notebook under 3 MB.
     buffer = io.BytesIO()
-    fig.savefig(buffer, dpi=150)
+    fig.savefig(buffer, dpi=250)
     buffer.seek(0)
     with PILImage.open(buffer) as img:
         img.convert("RGB").quantize(colors=256).save(path, optimize=True)
