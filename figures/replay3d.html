@@ -5162,7 +5162,7 @@ function updateCity(city, c, snap, time, fadeMin) {
         const p = carAt(route, Math.max(0, time - s * TRAIL_DT));
         if (p[6] !== d[6]) break;
         const fa = 1 - (s - 1) / (TRAIL_N - 1), fb = 1 - s / (TRAIL_N - 1);
-        tmpA.copy(BODY_COLORS[d[2]]).multiplyScalar(0.42 * fa * fa); tmpB.copy(BODY_COLORS[d[2]]).multiplyScalar(0.42 * fb * fb);
+        tmpA.copy(BODY_COLORS[d[2]]).multiplyScalar(0.3 * fa * fa); tmpB.copy(BODY_COLORS[d[2]]).multiplyScalar(0.3 * fb * fb);
         rib.seg(worldX(prev[0], c), worldZ(prev[1]), worldX(p[0], c), worldZ(p[1]), 0.36 * fa, 0.36 * fb, tmpA, tmpB, 0.04);
         prev = p;
       }
@@ -5334,12 +5334,16 @@ const VIEWS = {
   random: { target: [OFFSETS[0], 0, 4], pos: [OFFSETS[0] + 20, 58, 88] },
   nearest: { target: [OFFSETS[LAST], 0, 4], pos: [OFFSETS[LAST] - 20, 58, 88] },
   street: { target: [OFFSETS[LAST] + 1, 1.5, -12], pos: [OFFSETS[LAST] + 9, 7.5, 34] },
-  car: { follow: true, off: [7, 4.2, 8] },
+  car: { follow: true, off: [5, 12.5, 8] },
 };
 let currentView = null;
 function busiestCar(c) {         // the car the close-up follows: the first one with a rider (or on its way)
   const city = cities[c], routes = city.policy.routes;
-  for (const want of [2, 1, 0]) for (let k = 0; k < routes.length; k++) if (carAt(routes[k], t)[2] === want) return k;
+  const inner = d => d[0] > 0.2 && d[0] < 0.8 && d[1] > 0.2 && d[1] < 0.8;   // away from the edge of the city
+  for (const strict of [true, false]) for (const want of [2, 1, 0]) for (let k = 0; k < routes.length; k++) {
+    const d = carAt(routes[k], t);
+    if (d[2] === want && (!strict || inner(d))) return k;
+  }
   return 0;
 }
 function carWorld(c, k, out) { const d = carAt(cities[c].policy.routes[k], t); return out.set(worldX(d[0], c), 0.6, worldZ(d[1])); }
