@@ -1,6 +1,7 @@
 """Tests for ridesim.replay3d (T5.5): the three.js replay page holds the event data and works offline."""
 
 import dataclasses
+import html
 import json
 import re
 
@@ -30,3 +31,14 @@ def test_page_holds_the_event_data_and_no_url(runs, tmp_path):
     assert "<script src" not in page
     assert f"three.js {replay3d.THREE_VERSION}" in page and "MIT License" in page
     assert "WebGLRenderer" in page and "OrbitControls" in page
+
+
+def test_page_explains_itself_to_a_newcomer(runs):
+    """Intro card, legend, plain-English counters, captions, summary card and the street-drawing note."""
+    page = replay3d.replay3d_html(runs)
+    for element in ('id="intro"', 'id="help"', 'id="legend"', 'id="caption"', 'id="summary"', 'id="results"'):
+        assert element in page, element
+    for label in ("Riders waiting", "Drivers busy", "Served", "Gave up", "Average wait"):
+        assert label in page, label
+    assert html.escape(replay3d.ROUTE_NOTE) in page
+    assert "streetRoute" in page and "laneOffset" in page, "cars must be drawn along the street grid"

@@ -1,20 +1,27 @@
 """3D replay of one replication under two dispatch policies, drawn with three.js.
 
 :func:`replay3d_html` writes the same recorded event logs as the 2D replay (:mod:`ridesim.replay`)
-into one self-contained HTML page: two copies of the unit-square city side by side in a night
-scene (random dispatch on the left, nearest on the right), one shared clock, play/pause, three
-speeds, a time slider and an orbit camera. The data are the arrays of
-:func:`ridesim.replay.replay_data`; nothing is simulated again, the browser only interpolates the
-logged movements, so the counters at minute 480 equal the run's own results.
+into one self-contained HTML page: two copies of the city side by side at dusk (random dispatch on
+the left, nearest on the right), one shared clock, play/pause, three speeds, a time slider, camera
+presets and an orbit camera. The page explains itself to a newcomer: an intro card (also behind the
+"?" button), a legend with the same icons as the scene, plain-English counters, short captions when
+something notable happens (a rider gives up, a queue builds up) and an end-of-shift summary card.
+
+The data are the arrays of :func:`ridesim.replay.replay_data`; nothing is simulated again and the
+browser only interpolates the logged movements, so the counters at minute 480 equal the run's own
+results.
+
+Drawing conventions (readability only, the model is unchanged): the model measures travel by the
+straight-line distance (decision D-5). The page draws every movement along the street grid instead,
+from the street point nearest to the start to the street point nearest to the end (an L-shaped
+route, or a Z-shape when both points lie on parallel streets), at ground level and in the right-hand
+lane, at the constant speed that makes the car arrive exactly at the logged event time. Riders are
+drawn on the pavement next to the street point nearest to them.
 
 The three.js library is inlined from ``ridesim/vendor/three.min.js`` (a minified bundle of the npm
 package ``three``, see :data:`THREE_VERSION` and ``vendor/THREE_LICENSE``), so the page needs no
-network connection.
-
-Scene conventions: the unit square is ``CITY`` world units wide, model ``x`` runs to the right and
-model ``y`` runs away from the default camera. Drivers travel along the straight lines of the model
-(Euclidean distance, decision D-5) at roof height, above the low buildings, so a straight path never
-cuts through a block; their shadow and a glow spot mark their ground position.
+network connection. The car model is built procedurally in the page script (lofted body, glass
+cabin, four turning wheels, head and tail lights); it uses no third-party asset.
 """
 
 from __future__ import annotations
@@ -27,6 +34,8 @@ from ridesim.replay import replay_data
 
 VENDOR = Path(__file__).resolve().parent / "vendor"
 THREE_VERSION = "0.187.0"     # npm package "three"; bundle recipe in vendor/three_entry.js
+ROUTE_NOTE = ("Cars are drawn along the streets for readability; their travel times are the model's "
+              "(straight-line distance).")
 
 
 def _three_bundle() -> str:
@@ -41,18 +50,44 @@ def _license_header() -> str:
             f"minified and inlined below under its MIT license:\n\n{text}\n-->\n")
 
 
-def replay3d_html(results: dict, title: str = "Same riders, two dispatch policies, in 3D") -> str:
+def replay3d_html(results: dict, title: str = "Same riders, two ways to dispatch drivers") -> str:
     """One self-contained HTML page with the 3D replay of ``results`` (``{"random": r, "nearest": r}``)."""
     data = replay_data(results)
     payload = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("</", "<\\/")
-    subtitle = (f"Replication {data['replication']}, seed {data['seed']}, {data['n_drivers']} drivers, "
-                f"{data['horizon']:.0f}-minute shift; the same riders in both cities, only the dispatch "
-                "policy differs.")
+    subtitle = (f"One simulated {data['horizon'] / 60:.0f}-hour shift (replication {data['replication']}, "
+                f"seed {data['seed']}), {data['n_drivers']} drivers in each city, the same riders in both.")
     page = _PAGE.replace("__HEADER__", _license_header())
     page = page.replace("__TITLE__", html.escape(title)).replace("__SUBTITLE__", html.escape(subtitle))
+    page = page.replace("__ROUTE_NOTE__", html.escape(ROUTE_NOTE))
     page = page.replace("__SCRIPT__", _SCRIPT)
     page = page.replace("__THREE__", _three_bundle())
     return page.replace("__DATA__", payload)
+
+
+_ICON_CAR = ('<svg class="ico" viewBox="0 0 34 16" aria-hidden="true"><path d="M2 11.5 3 7.6 9.5 6.4 13.4 2.6h8.4'
+             'l4.4 3.8 5.6 1.1.9 4z" fill="C"/><path d="M14.4 3.8h3.4v2.6h-5.7zM19.2 3.8h2.3l2.7 2.6h-5z" '
+             'fill="#16202b"/><circle cx="9" cy="12" r="2.7" fill="#14181d" stroke="#9aa3ad" stroke-width="1"/>'
+             '<circle cx="25.5" cy="12" r="2.7" fill="#14181d" stroke="#9aa3ad" stroke-width="1"/></svg>')
+_ICON_PIN = ('<svg class="ico" viewBox="0 0 34 16" aria-hidden="true"><ellipse cx="17" cy="14" rx="9" ry="2" '
+             'fill="none" stroke="C" stroke-width="1.4"/><path d="M17 12.5c-3-4-4.6-6-4.6-8a4.6 4.6 0 0 1 9.2 0'
+             'c0 2-1.6 4-4.6 8z" fill="C"/><circle cx="17" cy="4.4" r="1.6" fill="#0b0e12"/></svg>')
+_ICON_ROUTE = ('<svg class="ico" viewBox="0 0 34 16" aria-hidden="true"><path d="M3 12h12V5h16" fill="none" '
+               'stroke="C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></svg>')
+_ICON_DROP = ('<svg class="ico" viewBox="0 0 34 16" aria-hidden="true"><circle cx="17" cy="8" r="6" fill="none" '
+              'stroke="C" stroke-width="1.6"/><circle cx="17" cy="8" r="2.4" fill="C"/></svg>')
+
+
+def _legend_html() -> str:
+    rows = [(_ICON_CAR, "#a3adb8", "Free driver"),
+            (_ICON_CAR, "#f0a81c", "Driver on the way to a rider"),
+            (_ICON_ROUTE, "#f0a81c", "Its route to the rider"),
+            (_ICON_CAR, "#4c9cf0", "Rider on board"),
+            (_ICON_PIN, "#ff5a4e", "Rider waiting (ring = patience left)"),
+            (_ICON_PIN, "#f0a81c", "Rider with a driver on the way"),
+            (_ICON_PIN, "#8a939c", "Rider who gave up"),
+            (_ICON_DROP, "#4c9cf0", "Rider dropped off")]
+    return "".join(f'<div class="lg">{icon.replace("C", color)}'
+                   f"<span>{text}</span></div>" for icon, color, text in rows)
 
 
 _PAGE = """<!DOCTYPE html>
@@ -62,70 +97,112 @@ __HEADER__<html lang="en">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
 <style>
-  :root { --bg: #0a0c0f; --ink: #eceae4; --dim: #8a939c; --line: #1f262e; --amber: #ffb000;
-          --rider: #ff5a4e; --glass: rgba(10, 12, 15, 0.78); }
+  :root { --bg: #10141c; --ink: #eef0f3; --dim: #9aa4af; --line: rgba(255,255,255,.09); --amber: #f0a81c;
+          --rider: #ff5a4e; --blue: #4c9cf0; --glass: rgba(14, 18, 26, 0.80); }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
                font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
   .hud { position: fixed; pointer-events: none; }
   .hud > * { pointer-events: auto; }
-  #head { top: 14px; left: 18px; max-width: min(520px, 60vw); }
+  #head { top: 0; left: 0; padding: 14px 18px 26px; max-width: min(620px, 64vw);
+          background: radial-gradient(ellipse at 0 0, rgba(12,15,21,.85), rgba(12,15,21,.55) 45%, rgba(12,15,21,0) 72%); }
   .kicker { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--amber); }
-  h1 { font-size: 20px; font-weight: 600; margin: 4px 0 3px; text-shadow: 0 1px 8px #000; }
-  .sub { color: var(--dim); font-size: 12px; margin: 0; line-height: 1.45; text-shadow: 0 1px 6px #000; }
-  #legend { top: 14px; right: 18px; display: grid; gap: 5px; font-size: 12px; color: var(--dim);
-            background: var(--glass); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
-            backdrop-filter: blur(6px); }
-  #legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%;
-                         margin-right: 7px; vertical-align: -1px; background: var(--c); box-shadow: 0 0 6px var(--c); }
-  #legend .ring::before { background: none; border: 2px solid var(--c); width: 7px; height: 7px; }
+  h1 { font-size: 20px; font-weight: 650; margin: 4px 0 3px; text-shadow: 0 1px 8px #000; display: flex;
+       align-items: center; gap: 10px; }
+  .sub { color: #c4cbd3; font-size: 12.5px; margin: 0; line-height: 1.45; text-shadow: 0 1px 6px #000; }
+  #help { width: 26px; height: 26px; border-radius: 50%; padding: 0; font-weight: 700; font-size: 14px; flex: none; }
+  #legend { top: 14px; right: 18px; display: grid; gap: 4px; font-size: 12px; color: #c4cbd3;
+            background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+            backdrop-filter: blur(8px); }
+  #legend .t { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin-bottom: 2px; }
+  .lg { display: flex; align-items: center; gap: 8px; }
+  .ico { width: 30px; height: 15px; flex: none; }
   .label { position: fixed; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap;
-           font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600;
-           text-shadow: 0 1px 8px #000; }
-  .label small { display: block; text-align: center; letter-spacing: .02em; text-transform: none;
-                 font-weight: 400; color: var(--dim); font-size: 11px; }
-  #dock { left: 0; right: 0; bottom: 0; padding: 30px 18px 14px;
-          background: linear-gradient(to top, rgba(10, 12, 15, .96) 55%, rgba(10, 12, 15, 0)); }
+           font-size: 13px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700;
+           text-shadow: 0 1px 10px #000, 0 0 3px #000; text-align: center; }
+  .label small { display: block; letter-spacing: .02em; text-transform: none; font-weight: 400; color: #d6dbe0;
+                 font-size: 12px; }
+  #caption { left: 50%; transform: translateX(-50%); bottom: 168px; max-width: min(640px, 92vw);
+             background: rgba(14,18,26,.9); border: 1px solid var(--line); border-left: 3px solid var(--c, var(--rider));
+             border-radius: 10px; padding: 8px 14px; font-size: 14px; line-height: 1.35; opacity: 0;
+             transition: opacity .35s ease; }
+  #caption.on { opacity: 1; }
+  #caption b { color: var(--c, var(--rider)); font-weight: 650; }
+  #dock { left: 0; right: 0; bottom: 0; padding: 30px 18px 12px;
+          background: linear-gradient(to top, rgba(12,15,21,.97) 55%, rgba(12,15,21,0)); }
   .row { display: flex; align-items: stretch; gap: 14px; }
-  .card { flex: 1 1 0; min-width: 0; background: var(--glass); border: 1px solid var(--line); border-radius: 10px;
-          padding: 8px 12px 9px; }
-  .card b { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
-  .card .rule { color: var(--dim); font-size: 11px; margin-left: 8px; }
+  .card { flex: 1 1 0; min-width: 0; background: var(--glass); border: 1px solid var(--line); border-radius: 12px;
+          padding: 8px 12px 9px; border-top: 2px solid var(--pc); }
+  .card b { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--pc); }
+  .card .rule { color: var(--dim); font-size: 12px; margin-left: 8px; }
   .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px 10px; margin-top: 5px; }
-  .stat i { display: block; font-style: normal; color: var(--dim); font-size: 10px; letter-spacing: .06em;
-            text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stat em { font-style: normal; font-size: 19px; font-variant-numeric: tabular-nums; }
+  .stat i { display: block; font-style: normal; color: var(--dim); font-size: 11px; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis; }
+  .stat em { font-style: normal; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stat.gave em { color: #ff8a80; }
+  .stat .s { display: none; }
   .ctl { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; }
   .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-  button { background: #151a20; color: var(--ink); border: 1px solid #262e37; border-radius: 6px;
+  button { background: #1a212b; color: var(--ink); border: 1px solid #2c3643; border-radius: 7px;
            padding: 6px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+  button:hover { border-color: #46546a; }
   button.on { border-color: var(--amber); color: var(--amber); }
+  button.primary { background: var(--amber); color: #111; border-color: var(--amber); font-weight: 650; }
   #play { min-width: 84px; }
   #clock { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--ink); }
   .track { margin-top: 10px; }
-  #strip { display: block; width: 100%; height: 34px; cursor: pointer; }
+  #strip { display: block; width: 100%; height: 30px; cursor: pointer; }
   #scrub { width: 100%; margin: 2px 0 0; accent-color: var(--amber); }
-  .hint { color: #5d6670; font-size: 11px; margin-top: 3px; }
+  .hint { color: #77818c; font-size: 11px; margin-top: 3px; }
+  .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px;
+           background: rgba(6, 8, 12, .55); backdrop-filter: blur(3px); z-index: 5; }
+  .modal.on { display: flex; }
+  .sheet { width: min(620px, 100%); max-height: 100%; overflow: auto; background: rgba(16,20,28,.97);
+           border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px 18px; box-shadow: 0 20px 60px #000a; }
+  .sheet h2 { margin: 4px 0 12px; font-size: 21px; }
+  .sheet ol { margin: 0; padding-left: 20px; display: grid; gap: 9px; font-size: 14.5px; line-height: 1.45; color: #d9dee4; }
+  .sheet ol b { color: var(--ink); }
+  .sheet .result { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: rgba(240,168,28,.1);
+                   border: 1px solid rgba(240,168,28,.35); font-size: 14.5px; line-height: 1.45; }
+  .sheet .note { color: var(--dim); font-size: 12px; margin-top: 10px; }
+  .sheet .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+  .sheet .legend2 { display: none; }
+  table.sum { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 4px; }
+  table.sum th, table.sum td { padding: 8px 6px; text-align: right; border-bottom: 1px solid var(--line);
+                               font-variant-numeric: tabular-nums; }
+  table.sum th:first-child, table.sum td:first-child { text-align: left; color: #c4cbd3; }
+  table.sum th { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+  table.sum td.good { color: #7fd99a; font-weight: 650; }
   @media (max-width: 820px) {
     #legend { display: none; }
+    .sheet .legend2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 12px; font-size: 12px;
+                      color: #c4cbd3; }
+    .sheet { padding: 16px 16px 14px; }
+    .sheet h2 { font-size: 18px; }
+    .sheet ol { font-size: 13.5px; gap: 6px; }
     .row { flex-wrap: wrap; }
     .card { flex-basis: 100%; }
     .ctl { order: -1; flex-basis: 100%; flex-direction: row; flex-wrap: wrap; }
-    .stat em { font-size: 14px; white-space: nowrap; }
-    .stat i { font-size: 9px; }
+    .stat em { font-size: 15px; white-space: nowrap; }
+    .stat i { font-size: 10px; }
+    .stat .l { display: none; }
+    .stat .s { display: inline; }
     .card { padding: 5px 9px 6px; }
+    .card .rule { font-size: 11px; }
     .stats { margin-top: 2px; }
     #dock { padding: 18px 10px 8px; }
     .row { gap: 6px; }
     .ctl { gap: 5px; }
     button { padding: 5px 9px; font-size: 12px; }
     .hint { display: none; }
-    #strip { height: 26px; }
+    #strip { height: 24px; }
     .track { margin-top: 4px; }
     h1 { font-size: 16px; }
     .sub { display: none; }
+    .label { font-size: 11px; }
     .label small { display: none; }
+    #caption { font-size: 12.5px; padding: 6px 10px; }
   }
 </style>
 </head>
@@ -133,32 +210,60 @@ __HEADER__<html lang="en">
 <canvas id="scene"></canvas>
 <div class="hud" id="head">
   <div class="kicker">SENG 331 ride-sharing simulation &middot; 3D replay</div>
-  <h1>__TITLE__</h1>
+  <h1>__TITLE__ <button id="help" type="button" title="What am I looking at?" aria-label="What am I looking at?">?</button></h1>
   <p class="sub">__SUBTITLE__</p>
 </div>
-<div class="hud" id="legend">
-  <span style="--c:#8fa3b8">driver free</span>
-  <span style="--c:#ffb000">driving to a pickup (line = to its rider)</span>
-  <span style="--c:#f3efe6">rider on board</span>
-  <span class="ring" style="--c:#ff5a4e">waiting rider, ring = patience left</span>
-  <span class="ring" style="--c:#9fd8ff">rider dropped off</span>
-</div>
+<div class="hud" id="legend"><div class="t">In the scene</div>__LEGEND__</div>
 <div class="label" id="label0"></div>
 <div class="label" id="label1"></div>
+<div class="hud" id="caption" role="status" aria-live="polite"></div>
 <div class="hud" id="dock">
   <div class="row">
     <div class="card" id="card0"></div>
     <div class="ctl">
       <div class="btns"><button id="play" type="button">&#9654; Play</button><span class="btns" id="speeds"></span></div>
       <div class="btns" id="views"></div>
-      <div id="clock"></div>
+      <div class="btns"><span id="clock"></span><button id="results" type="button">Results</button></div>
     </div>
     <div class="card" id="card1"></div>
   </div>
   <div class="track"><canvas id="strip"></canvas>
     <input id="scrub" type="range" min="0" step="0.1" value="0" aria-label="Simulation time in minutes">
-    <div class="hint">space = play/pause, arrows = &plusmn;5 min, 1/2/3 = speed, drag = orbit, wheel = zoom,
-      right-drag = pan; the strip shows the riders waiting over the shift (grey random, amber nearest)</div>
+    <div class="hint">__ROUTE_NOTE__ The strip shows how many riders were waiting over the shift (grey random,
+      amber nearest). Space = play/pause, arrows = &plusmn;5 min, 1/2/3 = speed, drag = orbit, wheel = zoom.</div>
+  </div>
+</div>
+<div class="modal" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+  <div class="sheet">
+    <div class="kicker">What you are looking at</div>
+    <h2 id="intro-title">A ride-sharing city, simulated twice</h2>
+    <ol>
+      <li><b>The model:</b> during an <span data-k="hours"></span>-hour shift, riders request rides at random
+        times and places in a city zone, and <span data-k="drivers"></span> drivers serve them.
+        A rider who waits too long for a driver <b>gives up</b>.</li>
+      <li><b>The two cities get exactly the same riders.</b> Only the dispatch rule differs:
+        <b style="color:#c9d1da">left</b>, each request goes to <b>any free driver</b> (random);
+        <b style="color:var(--amber)">right</b>, it goes to the <b>closest free driver</b> (nearest).</li>
+      <li><b>What to watch:</b> red pins are riders waiting, amber cars are on their way to them, blue cars carry a
+        rider. The counters at the bottom show riders waiting, riders who gave up and the average wait.</li>
+    </ol>
+    <div class="result" id="intro-result"></div>
+    <div class="legend2">__LEGEND__</div>
+    <div class="note">__ROUTE_NOTE__</div>
+    <div class="acts"><button id="intro-look" type="button">Look around first</button>
+      <button id="intro-go" class="primary" type="button">&#9654; Play the shift</button></div>
+  </div>
+</div>
+<div class="modal" id="summary" role="dialog" aria-modal="true" aria-labelledby="sum-title">
+  <div class="sheet">
+    <div class="kicker">End of the shift</div>
+    <h2 id="sum-title">Random vs nearest dispatch</h2>
+    <table class="sum" id="sum-table"></table>
+    <div class="result" id="sum-text"></div>
+    <div class="note">One replication (the same riders in both cities). The report's experiments repeat this over
+      many replications; the confidence intervals are in sections 6 and 8.</div>
+    <div class="acts"><button id="sum-replay" type="button">&#8634; Replay</button>
+      <button id="sum-close" class="primary" type="button">Close</button></div>
   </div>
 </div>
 <script type="application/json" id="replay-data">__DATA__</script>
@@ -170,7 +275,7 @@ __SCRIPT__
 </script>
 </body>
 </html>
-"""
+""".replace("__LEGEND__", _legend_html())
 
 _SCRIPT = r"""
 "use strict";
@@ -178,12 +283,13 @@ const DATA = JSON.parse(document.getElementById("replay-data").textContent);
 const H = DATA.horizon;
 const SPEEDS = [1, 4, 16];                     // simulated minutes per real second
 const T_REQ = 0, X = 1, Y = 2, PAT = 3, T_ASG = 4, T_ABN = 5, T_PCK = 6, T_DRP = 7, DRV = 8;
-const COL = { free: 0x8fa3b8, pickup: 0xffb000, trip: 0xf3efe6, rider: 0xff5a4e, drop: 0x9fd8ff,
-              random: "#9aa3ad", nearest: "#ffb000" };
-const CITY = 100, GAP = 18, ALT = 7.4, BEAM = 9.8, CAR = 1.45;
+const COL = { free: 0xa3adb8, pickup: 0xf0a81c, trip: 0x4c9cf0, rider: 0xff5a4e, gone: 0x8a939c, drop: 0x4c9cf0,
+              random: "#c9d1da", nearest: "#f0a81c" };
+const CITY = 100, GAP = 16, CAR = 0.58;           // world units: city width, gap, car scale (car ~2.2 long)
 const OFFSETS = DATA.policies.length > 1 ? [-(CITY + GAP) / 2, (CITY + GAP) / 2] : [0];
+const LANE = 0.0055;                             // right-hand lane offset (city fractions)
 
-// ---- event-log interpolation (the same rules as the 2D replay, ridesim/replay.py) -------------
+// ---- counters: the same rules as the 2D replay (ridesim/replay.py) ------------------------------
 function lastStart(moves, time) {
   let lo = 0, hi = moves.length / 5 - 1, found = -1;
   while (lo <= hi) {
@@ -192,18 +298,12 @@ function lastStart(moves, time) {
   }
   return found;
 }
-// [x, y, kind, dx, dy]: position, state (0 free, 1 to pickup, 2 on board) and direction of travel.
-function driverAt(driver, time) {
+function driverState(driver, time) {
   const m = driver[2], i = lastStart(m, time);
-  if (i < 0) return [driver[0], driver[1], 0, 0, 0];
-  const b = i * 5, t0 = m[b], t1 = m[b + 1], x1 = m[b + 2], y1 = m[b + 3];
-  const x0 = i > 0 ? m[b - 3] : driver[0], y0 = i > 0 ? m[b - 2] : driver[1];
-  if (time >= t1) return [x1, y1, 0, x1 - x0, y1 - y0];
-  const f = t1 > t0 ? (time - t0) / (t1 - t0) : 1;
-  return [x0 + f * (x1 - x0), y0 + f * (y1 - y0), m[b + 4], x1 - x0, y1 - y0];
+  return i < 0 || time >= m[i * 5 + 1] ? 0 : m[i * 5 + 4];
 }
 function snapshot(policy, time, fadeMin) {
-  const drivers = policy.drivers.map(d => driverAt(d, time));
+  const states = policy.drivers.map(d => driverState(d, time));
   const waiting = [], enroute = [], fading = [];
   let served = 0, abandoned = 0, waitSum = 0, finished = 0;
   for (const r of policy.riders) {
@@ -217,90 +317,191 @@ function snapshot(policy, time, fadeMin) {
       if (time - r[T_ABN] < fadeMin) fading.push(r);
     }
   }
-  const busy = drivers.filter(d => d[2] !== 0).length;
-  return { drivers, waiting, enroute, fading, busy, served, abandoned,
+  const busy = states.filter(s => s !== 0).length;
+  return { states, waiting, enroute, fading, busy, served, abandoned,
            meanWait: finished > 0 ? waitSum / finished : NaN };
 }
-// Drop-offs per policy as a sorted flat list t, x, y (for the short "served" pulse).
+
+// ---- street routes (drawing only; the timing is the model's) -------------------------------------
+const ST = 0.024, MAJOR = 0.034;                  // street widths as fractions of the city
+function streetWidth(k) { return k % 5 === 0 ? MAJOR : ST; }
+function snapPt(x, y) {                           // nearest point on the street grid (streets every 0.1)
+  const a = Math.min(10, Math.max(0, Math.round(x * 10))), b = Math.min(10, Math.max(0, Math.round(y * 10)));
+  const dx = Math.abs(x - a / 10), dy = Math.abs(y - b / 10);
+  return dx <= dy ? { x: a / 10, y, vert: true, k: a, side: Math.sign(x - a / 10) || 1 }
+                  : { x, y: b / 10, vert: false, k: b, side: Math.sign(y - b / 10) || 1 };
+}
+function kerbPt(x, y) {                           // the pavement next to that street point
+  const s = snapPt(x, y), off = streetWidth(s.k) / 2 + 0.005;
+  return s.vert ? [s.x + s.side * off, s.y] : [s.x, s.y + s.side * off];
+}
+function streetRoute(p, q) {
+  const pts = [[p.x, p.y]];
+  if (p.vert && q.vert) {
+    if (Math.abs(p.x - q.x) > 1e-9) { const h = Math.round((p.y + q.y) * 5) / 10; pts.push([p.x, h], [q.x, h]); }
+  } else if (!p.vert && !q.vert) {
+    if (Math.abs(p.y - q.y) > 1e-9) { const v = Math.round((p.x + q.x) * 5) / 10; pts.push([v, p.y], [v, q.y]); }
+  } else if (p.vert) pts.push([p.x, q.y]); else pts.push([q.x, p.y]);
+  pts.push([q.x, q.y]);
+  return pts.filter((pt, i) => i === 0 || Math.hypot(pt[0] - pts[i - 1][0], pt[1] - pts[i - 1][1]) > 1e-7);
+}
+function laneOffset(pts) {
+  if (pts.length < 2) return pts.map(p => p.slice());
+  const nrm = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const dx = pts[i + 1][0] - pts[i][0], dy = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dy);
+    nrm.push([dy / l, -dx / l]);                  // right-hand side of the direction of travel
+  }
+  return pts.map((p, i) => {
+    let n;
+    if (i === 0) n = nrm[0]; else if (i === pts.length - 1) n = nrm[nrm.length - 1];
+    else { const a = nrm[i - 1], b = nrm[i], dot = a[0] * b[0] + a[1] * b[1];
+           n = Math.abs(dot) > 0.5 ? a : [a[0] + b[0], a[1] + b[1]]; }
+    return [p[0] + LANE * n[0], p[1] + LANE * n[1]];
+  });
+}
+function buildRoutes(policy) {
+  return policy.drivers.map(d => {
+    const m = d[2], moves = [];
+    let cur = snapPt(d[0], d[1]), prevEnd = null, odo = 0;
+    for (let b = 0; b < m.length; b += 5) {
+      const q = snapPt(m[b + 2], m[b + 3]);
+      let pts = laneOffset(streetRoute(cur, q));
+      if (pts.length === 1) pts = [pts[0], pts[0].slice()];
+      if (prevEnd && Math.hypot(prevEnd[0] - pts[0][0], prevEnd[1] - pts[0][1]) > 1e-7) pts.unshift(prevEnd);
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      const len = cum[cum.length - 1];
+      let hx = 1, hy = 0;
+      for (let i = pts.length - 1; i > 0; i--) { const dx = pts[i][0] - pts[i - 1][0], dy = pts[i][1] - pts[i - 1][1];
+        if (Math.hypot(dx, dy) > 1e-7) { hx = dx; hy = dy; break; } }
+      moves.push({ t0: m[b], t1: m[b + 1], kind: m[b + 4], pts, cum, len, odo0: odo, hx, hy });
+      odo += len; prevEnd = pts[pts.length - 1]; cur = q;
+    }
+    const first = moves.length ? moves[0] : null;
+    const p0 = first ? first.pts[first.pts[0] === prevEnd ? 0 : 0] : laneOffset([[cur.x, cur.y], [cur.x + 0.01, cur.y]])[0];
+    const h0 = first && first.pts.length > 1 ? [first.pts[1][0] - first.pts[0][0], first.pts[1][1] - first.pts[0][1]] : [1, 0];
+    return { moves, x0: p0[0], y0: p0[1], h0 };
+  });
+}
+function pointAt(mv, s) {
+  s = Math.max(0, Math.min(mv.len, s));
+  let i = 1;
+  while (i < mv.cum.length - 1 && mv.cum[i] < s) i++;
+  const a = mv.pts[i - 1], b = mv.pts[i], seg = mv.cum[i] - mv.cum[i - 1], f = seg > 0 ? (s - mv.cum[i - 1]) / seg : 1;
+  return [a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])];
+}
+function moveIndex(moves, time) {
+  let lo = 0, hi = moves.length - 1, found = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (moves[mid].t0 <= time) { found = mid; lo = mid + 1; } else hi = mid - 1; }
+  return found;
+}
+// [x, y, state, hx, hy, odometer, move index]: position on the street, state (0 free, 1 to pickup,
+// 2 rider on board), heading and the distance driven so far (turns the wheels; scrub-safe).
+function carAt(route, time) {
+  const i = moveIndex(route.moves, time);
+  if (i < 0) return [route.x0, route.y0, 0, route.h0[0], route.h0[1], 0, -1];
+  const mv = route.moves[i];
+  if (time >= mv.t1) { const e = mv.pts[mv.pts.length - 1]; return [e[0], e[1], 0, mv.hx, mv.hy, mv.odo0 + mv.len, i]; }
+  const f = mv.t1 > mv.t0 ? (time - mv.t0) / (mv.t1 - mv.t0) : 1, s = f * mv.len;
+  const p = pointAt(mv, s), a = pointAt(mv, s - 0.009), b = pointAt(mv, s + 0.009);
+  let hx = b[0] - a[0], hy = b[1] - a[1];
+  if (Math.hypot(hx, hy) < 1e-9) { hx = mv.hx; hy = mv.hy; }
+  return [p[0], p[1], mv.kind, hx, hy, mv.odo0 + s, i];
+}
 for (const p of DATA.policies) {
+  p.routes = buildRoutes(p);
+  for (const r of p.riders) r.kerb = kerbPt(r[X], r[Y]);
   const drops = [];
-  for (const d of p.drivers) for (let b = 0; b < d[2].length; b += 5) if (d[2][b + 4] === 2) drops.push([d[2][b + 1], d[2][b + 2], d[2][b + 3]]);
+  for (const d of p.drivers) for (let b = 0; b < d[2].length; b += 5) if (d[2][b + 4] === 2) drops.push([d[2][b + 1], ...kerbPt(d[2][b + 2], d[2][b + 3])]);
   drops.sort((a, b) => a[0] - b[0]);
   p.drops = drops.filter(d => d[0] <= H);
+  p.final = snapshot(p, H, 0);
 }
 
-// ---- renderer, camera, light ------------------------------------------------------------------
+// ---- renderer, camera, dusk light -------------------------------------------------------------------
 const canvas = document.getElementById("scene");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance",
                                            preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.45;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = 1;                  // THREE.PCFShadowMap (not in the bundle's export list)
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x07090c);
-scene.fog = new THREE.FogExp2(0x07090c, 0.0019);
-const camera = new THREE.PerspectiveCamera(38, 1, 1, 1500);
+function skyTexture() {
+  const c = document.createElement("canvas"); c.width = 4; c.height = 256;
+  const g = c.getContext("2d"), grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, "#141b2e"); grad.addColorStop(0.45, "#2a3352"); grad.addColorStop(0.72, "#5a4a63");
+  grad.addColorStop(0.9, "#b8705a"); grad.addColorStop(1, "#d99a6a");
+  g.fillStyle = grad; g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+scene.background = skyTexture();
+scene.fog = new THREE.FogExp2(0x2b3049, 0.0021);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 1500);
 const controls = new THREE.OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
-controls.maxPolarAngle = 1.42;
-controls.minDistance = 25;
+controls.maxPolarAngle = 1.45;
+controls.minDistance = 6;
 controls.maxDistance = 520;
 
-scene.add(new THREE.HemisphereLight(0x3a4f74, 0x0b0d10, 0.9));
-const moon = new THREE.DirectionalLight(0xbfd0ff, 1.5);
-moon.position.set(-70, 140, 60);
-moon.castShadow = true;
-moon.shadow.mapSize.set(4096, 2048);
-Object.assign(moon.shadow.camera, { left: -125, right: 125, top: 70, bottom: -70, near: 20, far: 400 });
-moon.shadow.bias = -0.0004;
-moon.shadow.normalBias = 0.04;
-moon.shadow.radius = 3;
-scene.add(moon);
-const warmFill = new THREE.DirectionalLight(0xff9a4a, 0.25);
-warmFill.position.set(80, 40, -90);
-scene.add(warmFill);
+scene.add(new THREE.HemisphereLight(0x9fb0d8, 0x4a3f48, 2.1));
+const sun = new THREE.DirectionalLight(0xffc08a, 1.9);        // evening sun from the west: soft, long-ish shadows
+sun.position.set(-150, 130, -70);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 2048);
+Object.assign(sun.shadow.camera, { left: -125, right: 125, top: 90, bottom: -90, near: 20, far: 450 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.04;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x7f95c9, 0.35);
+fill.position.set(90, 60, 120);
+scene.add(fill);
 
 // Deterministic pseudo-random numbers for the city layout (both cities are the same city).
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-// ---- the city: streets texture, buildings, roof details ------------------------------------------
-const ST = 0.024, MAJOR = 0.034;                  // street widths as fractions of the city
-function streetWidth(k) { return k % 5 === 0 ? MAJOR : ST; }
+// ---- the city: streets texture, buildings, parks ----------------------------------------------------
 function groundTexture() {
   const N = 2048, c = document.createElement("canvas");
   c.width = c.height = N;
   const g = c.getContext("2d");
-  g.fillStyle = "#0b0e12"; g.fillRect(0, 0, N, N);                    // asphalt
+  g.fillStyle = "#2a2e35"; g.fillRect(0, 0, N, N);                    // asphalt
   const r = rng(7);
-  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(255,255,255,${0.012 + 0.02 * r()})`;
+  for (let i = 0; i < 12000; i++) { g.fillStyle = `rgba(255,255,255,${0.015 + 0.025 * r()})`;
     g.fillRect(r() * N, r() * N, 1.5, 1.5); }
-  for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {           // blocks with a kerb
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {           // blocks: kerb + pavement
     const x0 = i / 10 + streetWidth(i) / 2, x1 = (i + 1) / 10 - streetWidth(i + 1) / 2;
     const y0 = j / 10 + streetWidth(j) / 2, y1 = (j + 1) / 10 - streetWidth(j + 1) / 2;
-    g.fillStyle = "#1a2129"; g.fillRect(x0 * N, (1 - y1) * N, (x1 - x0) * N, (y1 - y0) * N);
-    g.fillStyle = "#11161c"; g.fillRect(x0 * N + 5, (1 - y1) * N + 5, (x1 - x0) * N - 10, (y1 - y0) * N - 10);
+    g.fillStyle = "#6b7078"; g.fillRect(x0 * N, (1 - y1) * N, (x1 - x0) * N, (y1 - y0) * N);
+    g.fillStyle = "#53585f"; g.fillRect(x0 * N + 3, (1 - y1) * N + 3, (x1 - x0) * N - 6, (y1 - y0) * N - 6);
+    g.fillStyle = "#43474e"; g.fillRect(x0 * N + 12, (1 - y1) * N + 12, (x1 - x0) * N - 24, (y1 - y0) * N - 24);
   }
   for (let k = 0; k <= 10; k++) {                                       // lane markings
     const v = k / 10, major = k % 5 === 0;
-    g.strokeStyle = major ? "rgba(255,176,0,0.55)" : "rgba(220,226,235,0.22)";
-    g.lineWidth = major ? 3 : 2;
-    g.setLineDash(major ? [] : [14, 16]);
+    g.strokeStyle = major ? "rgba(232,184,80,0.6)" : "rgba(235,238,242,0.42)";
+    g.lineWidth = major ? 2.5 : 2;
+    g.setLineDash(major ? [] : [16, 18]);
     g.beginPath(); g.moveTo(v * N, 0); g.lineTo(v * N, N); g.moveTo(0, (1 - v) * N); g.lineTo(N, (1 - v) * N); g.stroke();
+  }
+  g.setLineDash([]);
+  g.fillStyle = "rgba(235,238,242,0.35)";                               // zebra crossings at junctions
+  for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) {
+    const cx = i / 10 * N, cy = (1 - j / 10) * N, hw = streetWidth(i) / 2 * N, hh = streetWidth(j) / 2 * N;
+    for (let s = -hw + 3; s < hw - 3; s += 7) { g.fillRect(cx + s, cy - hh - 10, 3.5, 8); g.fillRect(cx + s, cy + hh + 2, 3.5, 8); }
+    for (let s = -hh + 3; s < hh - 3; s += 7) { g.fillRect(cx - hw - 10, cy + s, 8, 3.5); g.fillRect(cx + hw + 2, cy + s, 8, 3.5); }
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return t;
 }
-const groundTex = groundTexture();
-const groundMat = new THREE.MeshStandardMaterial({ map: groundTex, emissiveMap: groundTex, emissive: 0xffffff,
-                                                   emissiveIntensity: 0.22, roughness: 0.92, metalness: 0.0 });
-const base = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x06080a, roughness: 1 }));
+const groundMat = new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 0.95, metalness: 0.0 });
+const base = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x15181d, roughness: 1 }));
 base.rotation.x = -Math.PI / 2; base.position.y = -0.05; base.receiveShadow = true;
 scene.add(base);
 
@@ -308,27 +509,27 @@ scene.add(base);
 function cityLayout() {
   const r = rng(331), lots = [];
   for (let i = 0; i < 10; i++) for (let j = 0; j < 10; j++) {
-    const x0 = i / 10 + streetWidth(i) / 2 + 0.006, x1 = (i + 1) / 10 - streetWidth(i + 1) / 2 - 0.006;
-    const y0 = j / 10 + streetWidth(j) / 2 + 0.006, y1 = (j + 1) / 10 - streetWidth(j + 1) / 2 - 0.006;
-    const split = r(), nx = split < 0.18 ? 1 : 2, ny = split < 0.1 ? 1 : 2, gap = 0.006;
+    const x0 = i / 10 + streetWidth(i) / 2 + 0.009, x1 = (i + 1) / 10 - streetWidth(i + 1) / 2 - 0.009;
+    const y0 = j / 10 + streetWidth(j) / 2 + 0.009, y1 = (j + 1) / 10 - streetWidth(j + 1) / 2 - 0.009;
+    const split = r(), nx = split < 0.18 ? 1 : 2, ny = split < 0.1 ? 1 : 2, gap = 0.005;
     const park = r() < 0.08;
     for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) {
       const lx0 = x0 + (x1 - x0) * a / nx + (a ? gap / 2 : 0), lx1 = x0 + (x1 - x0) * (a + 1) / nx - (a < nx - 1 ? gap / 2 : 0);
       const ly0 = y0 + (y1 - y0) * b / ny + (b ? gap / 2 : 0), ly1 = y0 + (y1 - y0) * (b + 1) / ny - (b < ny - 1 ? gap / 2 : 0);
       const cx = (lx0 + lx1) / 2, cy = (ly0 + ly1) / 2;
       const d2 = (cx - 0.5) ** 2 + (cy - 0.52) ** 2;
-      const shrink = 0.78 + 0.2 * r();
-      let h = 1.1 + 3.0 * r() ** 2 + 2.8 * Math.exp(-d2 / 0.05) * r();
-      lots.push({ cx, cy, w: (lx1 - lx0) * shrink, d: (ly1 - ly0) * (0.78 + 0.2 * r()), h: Math.min(h, 6.2),
-                  park, roof: r() });
+      const h = 1.4 + 3.2 * r() ** 2 + 3.4 * Math.exp(-d2 / 0.05) * r();
+      lots.push({ cx, cy, w: (lx1 - lx0) * (0.84 + 0.14 * r()), d: (ly1 - ly0) * (0.84 + 0.14 * r()), h: Math.min(h, 7.2),
+                  park, roof: r(), tone: r() });
     }
   }
   return lots;
 }
 const LOTS = cityLayout();
+const FACADES = [0x8a8f96, 0x9a8f84, 0x7f8792, 0xa39a8e, 0x6f7783, 0x8c8478].map(c => new THREE.Color(c));
 
 function buildingMaterial(offsetX) {
-  const m = new THREE.MeshStandardMaterial({ color: 0x1b222b, roughness: 0.82, metalness: 0.15 });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.05 });
   m.onBeforeCompile = shader => {
     shader.uniforms.uOff = { value: offsetX };
     shader.vertexShader = "varying vec3 vBW; varying vec3 vBN;\n" + shader.vertexShader.replace("#include <begin_vertex>",
@@ -339,24 +540,25 @@ function buildingMaterial(offsetX) {
          bwp = instanceMatrix * bwp; bwn = mat3(instanceMatrix) * bwn;
        #endif
        bwp = modelMatrix * bwp; vBW = bwp.xyz; vBN = normalize(mat3(modelMatrix) * bwn);`);
-    shader.fragmentShader = "uniform float uOff; varying vec3 vBW; varying vec3 vBN;\n" + shader.fragmentShader.replace(
-      "#include <emissivemap_fragment>",
-      `#include <emissivemap_fragment>
+    shader.fragmentShader = "uniform float uOff; varying vec3 vBW; varying vec3 vBN;\nfloat gWin = 0.0, gLit = 0.0, gH = 0.0;\n" +
+      shader.fragmentShader.replace("#include <color_fragment>",
+      `#include <color_fragment>
        if (abs(vBN.y) < 0.5) {
          float side = abs(vBN.x) > 0.5 ? sign(vBN.x) * 3.1 : sign(vBN.z) * 7.7;
          float hc = abs(vBN.x) > 0.5 ? vBW.z : vBW.x - uOff;
-         vec2 cell = vec2(hc / 0.36, (vBW.y - 0.12) / 0.42);
+         vec2 cell = vec2(hc / 0.42, (vBW.y - 0.3) / 0.5);
          vec2 id = floor(cell), f = fract(cell);
-         float win = step(0.2, f.x) * step(f.x, 0.8) * step(0.28, f.y) * step(f.y, 0.78) * step(0.0, vBW.y - 0.12);
-         float h = fract(sin(dot(id + side, vec2(12.9898, 78.233))) * 43758.5453);
-         float lit = step(0.6, h);
-         vec3 tint = mix(vec3(1.0, 0.66, 0.32), vec3(0.62, 0.8, 1.0), step(0.9, h));
-         totalEmissiveRadiance += win * lit * tint * (0.35 + 0.9 * fract(h * 17.0));
-         totalEmissiveRadiance += win * (1.0 - lit) * vec3(0.025, 0.035, 0.05);
-         totalEmissiveRadiance += vec3(0.02, 0.026, 0.035) * smoothstep(1.2, 0.0, vBW.y);
+         gWin = step(0.22, f.x) * step(f.x, 0.78) * step(0.3, f.y) * step(f.y, 0.75) * step(0.0, vBW.y - 0.3);
+         gH = fract(sin(dot(id + side, vec2(12.9898, 78.233))) * 43758.5453);
+         gLit = step(0.72, gH);
+         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.12, 0.15), gWin * 0.85);
+         diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 1.2, vBW.y));
        } else {
-         totalEmissiveRadiance += vec3(0.012, 0.014, 0.018);
-       }`);
+         diffuseColor.rgb *= 0.72;
+       }`).replace("#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+       vec3 tint = mix(vec3(1.0, 0.72, 0.42), vec3(0.75, 0.85, 1.0), step(0.94, gH));
+       totalEmissiveRadiance += gWin * gLit * tint * (0.10 + 0.16 * fract(gH * 17.0));`);
   };
   return m;
 }
@@ -374,12 +576,12 @@ DATA.policies.forEach((policy, c) => {
   group.add(ground);
   const solid = LOTS.filter(l => !l.park);
   const blds = new THREE.InstancedMesh(unitBox, buildingMaterial(OFFSETS[c]), solid.length);
-  const roofs = new THREE.InstancedMesh(unitBox, new THREE.MeshStandardMaterial({ color: 0x262d36, roughness: 0.7 }), solid.length);
+  const roofs = new THREE.InstancedMesh(unitBox, new THREE.MeshStandardMaterial({ color: 0x5d636b, roughness: 0.8 }), solid.length);
   const o = new THREE.Object3D();
   let nRoof = 0;
   solid.forEach((l, i) => {
     o.position.set(worldX(l.cx, c), 0, worldZ(l.cy)); o.scale.set(l.w * CITY, l.h, l.d * CITY); o.rotation.set(0, 0, 0);
-    o.updateMatrix(); blds.setMatrixAt(i, o.matrix);
+    o.updateMatrix(); blds.setMatrixAt(i, o.matrix); blds.setColorAt(i, FACADES[Math.floor(l.tone * FACADES.length)]);
     if (l.roof < 0.55) {                                      // a plant room on some roofs
       o.position.set(worldX(l.cx, c) + (l.roof - 0.27) * 2, l.h, worldZ(l.cy) + (l.roof - 0.3));
       o.scale.set(l.w * CITY * 0.32, 0.28 + l.roof * 0.4, l.d * CITY * 0.3); o.updateMatrix(); roofs.setMatrixAt(nRoof++, o.matrix);
@@ -387,215 +589,262 @@ DATA.policies.forEach((policy, c) => {
   });
   roofs.count = nRoof;
   for (const m of [blds, roofs]) { m.castShadow = true; m.receiveShadow = true; group.add(m); }
-  const parks = LOTS.filter(l => l.park);                     // parks: low green patches with trees
-  const treeGeo = new THREE.SphereGeometry(0.55, 10, 8);
-  const trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshStandardMaterial({ color: 0x1c3a2c, roughness: 0.9 }), parks.length * 5);
-  const grass = new THREE.InstancedMesh(unitBox, new THREE.MeshStandardMaterial({ color: 0x0f1d17, roughness: 1 }), parks.length);
-  const tr = rng(17 + c * 0);
+  const parks = LOTS.filter(l => l.park);                     // parks: grass with trees
+  const treeGeo = new THREE.SphereGeometry(0.6, 9, 7);
+  const trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshStandardMaterial({ color: 0x3f6b46, roughness: 0.9 }), parks.length * 6);
+  const grass = new THREE.InstancedMesh(unitBox, new THREE.MeshStandardMaterial({ color: 0x35503a, roughness: 1 }), parks.length);
+  const tr = rng(17);
   let nt = 0;
   parks.forEach((l, i) => {
     o.position.set(worldX(l.cx, c), 0, worldZ(l.cy)); o.scale.set(l.w * CITY, 0.06, l.d * CITY); o.updateMatrix(); grass.setMatrixAt(i, o.matrix);
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < 6; k++) {
       const s = 0.7 + 0.6 * tr();
-      o.position.set(worldX(l.cx + (tr() - 0.5) * l.w * 0.8, c), 0.5 * s, worldZ(l.cy + (tr() - 0.5) * l.d * 0.8));
-      o.scale.set(s, s * 1.1, s); o.updateMatrix(); trees.setMatrixAt(nt++, o.matrix);
+      o.position.set(worldX(l.cx + (tr() - 0.5) * l.w * 0.8, c), 0.6 * s + 0.2, worldZ(l.cy + (tr() - 0.5) * l.d * 0.8));
+      o.scale.set(s, s * 1.15, s); o.updateMatrix(); trees.setMatrixAt(nt++, o.matrix);
     }
   });
-  trees.castShadow = true;
+  trees.castShadow = true; grass.receiveShadow = true;
   group.add(grass, trees);
   // Service-zone outline in the policy colour.
-  const e = 0.6, pts = [[-e, -e], [CITY + e, -e], [CITY + e, CITY + e], [-e, CITY + e]].map(([a, b]) =>
+  const e = 0.8, pts = [[-e, -e], [CITY + e, -e], [CITY + e, CITY + e], [-e, CITY + e]].map(([a, b]) =>
     new THREE.Vector3(OFFSETS[c] - CITY / 2 + a, 0.08, CITY / 2 - b));
   const edge = new THREE.BufferGeometry().setFromPoints([pts[0], pts[1], pts[1], pts[2], pts[2], pts[3], pts[3], pts[0]]);
   group.add(new THREE.LineSegments(edge, new THREE.LineBasicMaterial({ color: new THREE.Color(COL[policy.name] || COL.random),
-                                                                       transparent: true, opacity: 0.85 })));
-  cities.push({ policy, group, cars: [], markers: [], pulses: [] });
+                                                                       transparent: true, opacity: 0.7 })));
+  cities.push({ policy, group, markers: [], pulses: [] });
 });
 
-// ---- vehicles ------------------------------------------------------------------------------------
+// ---- the car: a procedural low-poly saloon (lofted body, glass cabin, 4 wheels, lamps) ---------------
+// Car space: metres, +x forward, y up, wheels on y = 0; scaled by CAR in the scene.
+function loft(sections, ring, yMid) {
+  const rings = sections.map(s => ring(s[1], s[2], s[3]).map(([y, z]) => [s[0], y, z]));
+  const pos = [];
+  const tri = (a, b, c) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const mx = (a[0] + b[0] + c[0]) / 3, my = (a[1] + b[1] + c[1]) / 3 - yMid, mz = (a[2] + b[2] + c[2]) / 3;
+    if (nx * mx + ny * my + nz * mz < 0) pos.push(...a, ...c, ...b); else pos.push(...a, ...b, ...c);
+  };
+  for (let i = 0; i < rings.length - 1; i++) {
+    const A = rings[i], B = rings[i + 1], n = A.length;
+    for (let j = 0; j < n; j++) { const k = (j + 1) % n; tri(A[j], B[j], B[k]); tri(A[j], B[k], A[k]); }
+  }
+  for (const R of [rings[0], rings[rings.length - 1]]) {
+    const cx = R[0][0], cy = R.reduce((s, p) => s + p[1], 0) / R.length;
+    for (let j = 0; j < R.length; j++) tri([cx, cy, 0], R[j], R[(j + 1) % R.length]);
+  }
+  return pos;
+}
+function geometryOf(pos) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.computeVertexNormals();
+  return g;
+}
+const bodyRing = (hw, yb, yt) => [[yb, -hw * 0.9], [yb + 0.14, -hw], [yt - 0.12, -hw], [yt, -hw * 0.84],
+                                  [yt, hw * 0.84], [yt - 0.12, hw], [yb + 0.14, hw], [yb, hw * 0.9]];
+const cabinRing = (hw, yb, yt) => [[yb, -hw], [yt, -hw * 0.86], [yt, hw * 0.86], [yb, hw]];
+const BODY = [[2.25, 0.74, 0.30, 0.62], [2.12, 0.86, 0.24, 0.80], [1.3, 0.9, 0.22, 0.92], [0.9, 0.9, 0.22, 0.95],
+              [-1.55, 0.9, 0.22, 0.98], [-2.08, 0.86, 0.26, 0.95], [-2.25, 0.76, 0.32, 0.78]];
+const CABIN = [[1.12, 0.84, 0.9, 0.93], [0.32, 0.74, 0.93, 1.44], [-0.98, 0.74, 0.95, 1.44], [-1.72, 0.84, 0.96, 1.0]];
+const ROOF = [[0.36, 0.66, 1.42, 1.49], [-1.0, 0.66, 1.42, 1.49]];
+const SIGN = [[-0.12, 0.2, 1.48, 1.7], [-0.52, 0.2, 1.48, 1.7]];
+const CARGEO = {
+  body: geometryOf([...loft(BODY, bodyRing, 0.6), ...loft(ROOF, cabinRing, 1.0)]),
+  glass: geometryOf(loft(CABIN, cabinRing, 1.0)),
+  sign: geometryOf(loft(SIGN, cabinRing, 1.5)),
+  tyre: new THREE.CylinderGeometry(0.34, 0.34, 0.24, 16).rotateX(Math.PI / 2),
+  rim: new THREE.CylinderGeometry(0.2, 0.2, 0.27, 5).rotateX(Math.PI / 2),
+  lamps: (() => {                                 // head lamps (white) and tail lamps (red) in one mesh
+    const parts = [], cols = [];
+    const add = (x, z, w, col) => { const b = new THREE.BoxGeometry(0.06, 0.12, w).translate(x, 0.66, z);
+      const p = b.toNonIndexed().attributes.position.array; parts.push(...p); for (let i = 0; i < p.length / 3; i++) cols.push(...col); };
+    for (const z of [-0.55, 0.55]) { add(2.2, z, 0.34, [2.2, 2.0, 1.7]); add(-2.22, z, 0.42, [1.8, 0.1, 0.06]); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(parts), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(cols), 3));
+    return g;
+  })(),
+  pool: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+};
+const WHEELS = [[1.38, 0.8], [1.38, -0.8], [-1.42, 0.8], [-1.42, -0.8]];
 function glowTexture() {
   const c = document.createElement("canvas"); c.width = c.height = 128;
   const g = c.getContext("2d"), grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, "rgba(255,255,255,1)"); grad.addColorStop(0.35, "rgba(255,255,255,0.35)"); grad.addColorStop(1, "rgba(255,255,255,0)");
+  grad.addColorStop(0, "rgba(255,255,255,1)"); grad.addColorStop(0.4, "rgba(255,255,255,0.35)"); grad.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 }
-function beamTexture() {
-  const c = document.createElement("canvas"); c.width = 4; c.height = 128;
-  const g = c.getContext("2d"), grad = g.createLinearGradient(0, 0, 0, 128);
-  grad.addColorStop(0, "rgba(255,255,255,0)"); grad.addColorStop(0.7, "rgba(255,255,255,0.55)"); grad.addColorStop(1, "rgba(255,255,255,0.9)");
-  g.fillStyle = grad; g.fillRect(0, 0, 4, 128);
-  return new THREE.CanvasTexture(c);
+const GLOW = glowTexture();
+const CARMAT = {
+  body: (() => { const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.35 });
+    m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>",
+      "#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance += vColor.rgb * 0.2;\n#endif"); };
+    return m; })(),   // a little self-light so the state colour reads at dusk
+  glass: new THREE.MeshStandardMaterial({ color: 0x1b2533, roughness: 0.12, metalness: 0.7, emissive: 0x0b1018 }),
+  sign: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  tyre: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.9 }),
+  rim: new THREE.MeshStandardMaterial({ color: 0xb9c0c8, roughness: 0.35, metalness: 0.8 }),
+  lamps: new THREE.MeshBasicMaterial({ vertexColors: true }),
+  pool: new THREE.MeshBasicMaterial({ map: GLOW, color: 0xffe2b8, transparent: true, opacity: 0.22,
+                                      blending: THREE.AdditiveBlending, depthWrite: false }),
+};
+const BODY_COLORS = [COL.free, COL.pickup, COL.trip].map(v => new THREE.Color(v));
+const SIGN_COLORS = [0xdfe6ee, 0xffc54a, 0x7cc0ff].map(v => new THREE.Color(v).multiplyScalar(1.15));
+function makeFleet(c, n) {
+  const mk = (geo, mat, count, shadow) => { const m = new THREE.InstancedMesh(geo, mat, count);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = !!shadow; m.frustumCulled = false; cities[c].group.add(m); return m; };
+  const fleet = { body: mk(CARGEO.body, CARMAT.body, n, true), glass: mk(CARGEO.glass, CARMAT.glass, n, true),
+                  sign: mk(CARGEO.sign, CARMAT.sign, n), lamps: mk(CARGEO.lamps, CARMAT.lamps, n),
+                  pool: mk(CARGEO.pool, CARMAT.pool, n), tyre: mk(CARGEO.tyre, CARMAT.tyre, 4 * n, true),
+                  rim: mk(CARGEO.rim, CARMAT.rim, 4 * n), state: new Array(n).fill(-1) };
+  for (let k = 0; k < n; k++) { fleet.body.setColorAt(k, BODY_COLORS[0]); fleet.sign.setColorAt(k, SIGN_COLORS[0]); }
+  return fleet;
 }
-const GLOW = glowTexture(), BEAMTEX = beamTexture();
-const GEO = {
-  body: new THREE.BoxGeometry(1.95, 0.42, 0.95),
-  cabin: new THREE.BoxGeometry(1.05, 0.34, 0.82),
-  bar: new THREE.BoxGeometry(0.5, 0.1, 0.7),
-  lamp: new THREE.BoxGeometry(0.06, 0.12, 0.2),
-  glow: new THREE.PlaneGeometry(4.0, 4.0),
-  pin: new THREE.CapsuleGeometry(0.28, 0.6, 4, 10),
-  beam: new THREE.CylinderGeometry(0.09, 0.09, BEAM, 8, 1, true),
-  ringBg: new THREE.RingGeometry(1.15, 1.5, 64, 1),
+
+// ---- riders: a person on the pavement, a map pin above and a patience ring on the ground ------------
+const RGEO = {
+  torso: new THREE.CapsuleGeometry(0.17, 0.42, 3, 8).translate(0, 0.52, 0),
+  head: new THREE.SphereGeometry(0.14, 10, 8).translate(0, 1.02, 0),
+  pinBall: new THREE.SphereGeometry(0.52, 16, 12),
+  pinTip: new THREE.CylinderGeometry(0, 0.44, 0.9, 16).rotateX(Math.PI).translate(0, -0.62, 0),
+  pinDot: new THREE.CircleGeometry(0.2, 16),
+  ringBg: new THREE.RingGeometry(1.0, 1.25, 64, 1),
   pulse: new THREE.RingGeometry(0.85, 1.0, 64, 1),
-  head: new THREE.SphereGeometry(0.42, 16, 12),
 };
-GEO.beam.translate(0, BEAM / 2, 0);
-const MAT = {
-  glass: new THREE.MeshStandardMaterial({ color: 0x0d1218, roughness: 0.15, metalness: 0.6 }),
-  head: new THREE.MeshBasicMaterial({ color: 0xfff4dc }),
-  tail: new THREE.MeshBasicMaterial({ color: 0xff2a1a }),
-};
-const STATE = [COL.free, COL.pickup, COL.trip];
-function makeCar(c) {
-  const g = new THREE.Group();
-  g.scale.setScalar(CAR);
-  const paint = new THREE.MeshStandardMaterial({ color: 0x2c333c, roughness: 0.38, metalness: 0.55, emissive: 0x000000 });
-  const body = new THREE.Mesh(GEO.body, paint); body.castShadow = true;
-  const cabin = new THREE.Mesh(GEO.cabin, MAT.glass); cabin.position.set(-0.12, 0.36, 0); cabin.castShadow = true;
-  const barMat = new THREE.MeshBasicMaterial({ color: COL.free });
-  const bar = new THREE.Mesh(GEO.bar, barMat); bar.position.set(-0.12, 0.58, 0);
-  g.add(body, cabin, bar);
-  for (const s of [-0.3, 0.3]) {
-    const h = new THREE.Mesh(GEO.lamp, MAT.head); h.position.set(0.98, 0.02, s); g.add(h);
-    const t = new THREE.Mesh(GEO.lamp, MAT.tail); t.position.set(-0.98, 0.02, s); g.add(t);
-  }
-  const glowMat = new THREE.MeshBasicMaterial({ map: GLOW, color: COL.free, transparent: true, opacity: 0.5,
-                                                blending: THREE.AdditiveBlending, depthWrite: false });
-  const glow = new THREE.Mesh(GEO.glow, glowMat); glow.rotation.x = -Math.PI / 2;
-  cities[c].group.add(g, glow);
-  return { g, paint, barMat, glow, glowMat, heading: 0, state: -1 };
-}
+const PERSON = new THREE.MeshStandardMaterial({ color: 0x3b4656, roughness: 0.8 });
+const SKIN = new THREE.MeshStandardMaterial({ color: 0xc89b7b, roughness: 0.7 });
 function makeMarker(c) {
   const g = new THREE.Group();
-  g.userData.s = 1.35;
-  const col = new THREE.Color(COL.rider);
-  const pinMat = new THREE.MeshStandardMaterial({ color: 0x2a1a1a, emissive: col.clone(), emissiveIntensity: 1.2, roughness: 0.6,
-                                                  transparent: true });
-  const pin = new THREE.Mesh(GEO.pin, pinMat); pin.position.y = 0.58; pin.castShadow = true;
-  const beamMat = new THREE.MeshBasicMaterial({ map: BEAMTEX, color: col.clone(), transparent: true, opacity: 0.8,
-                                                blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-  const beam = new THREE.Mesh(GEO.beam, beamMat);
-  const bgMat = new THREE.MeshBasicMaterial({ color: col.clone(), transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
-  const bg = new THREE.Mesh(GEO.ringBg, bgMat); bg.rotation.x = -Math.PI / 2; bg.position.y = 0.06;
-  const ringGeo = new THREE.RingGeometry(1.15, 1.5, 64, 1, Math.PI / 2, 2 * Math.PI);
-  const ringMat = new THREE.MeshBasicMaterial({ color: col.clone(), transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
-  const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
-  g.add(pin, beam, bg, ring);
+  const torso = new THREE.Mesh(RGEO.torso, PERSON), head = new THREE.Mesh(RGEO.head, SKIN);
+  torso.castShadow = true;
+  const pinMat = new THREE.MeshStandardMaterial({ color: COL.rider, emissive: COL.rider, emissiveIntensity: 0.45,
+                                                  roughness: 0.45, transparent: true });
+  const pin = new THREE.Group();
+  pin.add(new THREE.Mesh(RGEO.pinBall, pinMat), new THREE.Mesh(RGEO.pinTip, pinMat));
+  const dot = new THREE.Mesh(RGEO.pinDot, new THREE.MeshBasicMaterial({ color: 0x0b0e12 }));
+  dot.position.z = 0.5; pin.add(dot);
+  const bgMat = new THREE.MeshBasicMaterial({ color: COL.rider, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
+  const bg = new THREE.Mesh(RGEO.ringBg, bgMat); bg.rotation.x = -Math.PI / 2; bg.position.y = 0.05;
+  const ringGeo = new THREE.RingGeometry(1.0, 1.25, 64, 1, Math.PI / 2, 2 * Math.PI);
+  const ringMat = new THREE.MeshBasicMaterial({ color: COL.rider, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07;
+  g.add(torso, head, pin, bg, ring);
   g.visible = false;
   cities[c].group.add(g);
-  return { g, pin, pinMat, beamMat, bgMat, ring, ringGeo, ringMat };
+  return { g, pin, pinMat, bg, bgMat, ring, ringGeo, ringMat, torso, head };
 }
 function makePulse(c) {
   const mat = new THREE.MeshBasicMaterial({ color: COL.drop, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
                                             depthWrite: false, side: THREE.DoubleSide });
-  const m = new THREE.Mesh(GEO.pulse, mat); m.rotation.x = -Math.PI / 2; m.visible = false;
+  const m = new THREE.Mesh(RGEO.pulse, mat); m.rotation.x = -Math.PI / 2; m.visible = false;
   cities[c].group.add(m);
   return { m, mat };
 }
-// Trails (ribbons behind moving cars) and dispatch lines (car -> its rider), one buffer per city.
-const TRAIL_N = 16, TRAIL_DT = 0.28;
+// Ground ribbons: fading trails behind moving cars and the amber route of each car to its rider.
+const TRAIL_N = 14, TRAIL_DT = 0.25, RIBBON_MAX = 6000;
 cities.forEach((city, c) => {
-  city.cars = city.policy.drivers.map(() => makeCar(c));
-  for (let i = 0; i < 90; i++) city.markers.push(makeMarker(c));
+  city.fleet = makeFleet(c, city.policy.drivers.length);
+  for (let i = 0; i < 60; i++) city.markers.push(makeMarker(c));
   for (let i = 0; i < 30; i++) city.pulses.push(makePulse(c));
-  const nv = city.policy.drivers.length * (TRAIL_N - 1) * 6;
-  const tg = new THREE.BufferGeometry();
-  tg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  tg.setAttribute("color", new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  city.trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending,
-                                                                depthWrite: false, side: THREE.DoubleSide }));
-  city.trail.frustumCulled = false;
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(city.policy.drivers.length * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage));
-  city.lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: COL.pickup, transparent: true, opacity: 0.75,
-                                                                        blending: THREE.AdditiveBlending, depthWrite: false }));
-  city.lines.frustumCulled = false;
-  city.group.add(city.trail, city.lines);
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute("position", new THREE.BufferAttribute(new Float32Array(RIBBON_MAX * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  rg.setAttribute("color", new THREE.BufferAttribute(new Float32Array(RIBBON_MAX * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  city.ribbon = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending,
+                                                                 depthWrite: false, side: THREE.DoubleSide }));
+  city.ribbon.frustumCulled = false;
+  city.group.add(city.ribbon);
 });
 
-// ---- per-frame update -------------------------------------------------------------------------------
+// ---- per-frame update ----------------------------------------------------------------------------------
+const M = new THREE.Matrix4(), W = new THREE.Matrix4(), S = new THREE.Matrix4();
+const V = new THREE.Vector3(), SC = new THREE.Vector3(CAR, CAR, CAR), ZAX = new THREE.Vector3(0, 0, 1);
 const tmpA = new THREE.Color(), tmpB = new THREE.Color();
-const STATE_COLORS = STATE.map(v => new THREE.Color(v));
-function updateCity(city, c, snap, time, fadeMin, dt) {
-  // cars
-  snap.drivers.forEach((d, k) => {
-    const car = city.cars[k], wx = worldX(d[0], c), wz = worldZ(d[1]);
-    car.g.position.set(wx, ALT + 0.12 * Math.sin(time * 2.1 + k), wz);
-    if (d[3] !== 0 || d[4] !== 0) {
-      const target = Math.atan2(d[4], d[3]);
-      let diff = target - car.heading;
-      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-      car.heading += dt > 0 ? diff * Math.min(1, dt * 8) : diff;
-      car.g.rotation.y = car.heading;
-    }
-    car.glow.position.set(wx, 0.12, wz);
-    if (car.state !== d[2]) {
-      car.state = d[2];
-      const col = STATE_COLORS[d[2]];
-      car.barMat.color.copy(col);
-      car.glowMat.color.copy(col);
-      car.glowMat.opacity = d[2] === 0 ? 0.45 : 0.6;
-      car.paint.emissive.copy(col).multiplyScalar(d[2] === 0 ? 0.1 : 0.16);
-    }
-  });
-  // trails: positions of each driver over the last few minutes, read from the log (scrub-safe)
-  const pos = city.trail.geometry.attributes.position.array, colr = city.trail.geometry.attributes.color.array;
+let markerScale = 1, carScale = 1;
+function ribbonWriter(city) {
+  const pos = city.ribbon.geometry.attributes.position.array, col = city.ribbon.geometry.attributes.color.array;
   let v = 0;
-  city.policy.drivers.forEach(drv => {
-    let prev = null;
-    for (let s = 0; s < TRAIL_N; s++) {
-      const tt = Math.max(0, time - s * TRAIL_DT), d = s === 0 ? null : driverAt(drv, tt);
-      const p = s === 0 ? driverAt(drv, time) : d;
-      const cur = [worldX(p[0], c), worldZ(p[1]), p[2]];
-      if (prev) {
-        const dx = cur[0] - prev[0], dz = cur[1] - prev[1], len = Math.hypot(dx, dz);
-        const w = len > 1e-4 ? 0.26 / len : 0, nx = -dz * w, nz = dx * w;
+  return {
+    seg(ax, az, bx, bz, wa, wb, ca, cb, y) {
+      if (v + 6 > RIBBON_MAX) return;
+      const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
+      if (len < 1e-4) return;
+      const nx = -dz / len, nz = dx / len;
+      const q = [[ax + nx * wa, az + nz * wa, ca], [ax - nx * wa, az - nz * wa, ca], [bx + nx * wb, bz + nz * wb, cb],
+                 [bx + nx * wb, bz + nz * wb, cb], [ax - nx * wa, az - nz * wa, ca], [bx - nx * wb, bz - nz * wb, cb]];
+      for (const p of q) { pos[v * 3] = p[0]; pos[v * 3 + 1] = y; pos[v * 3 + 2] = p[1];
+        col[v * 3] = p[2].r; col[v * 3 + 1] = p[2].g; col[v * 3 + 2] = p[2].b; v++; }
+    },
+    done() { city.ribbon.geometry.setDrawRange(0, v); city.ribbon.geometry.attributes.position.needsUpdate = true;
+             city.ribbon.geometry.attributes.color.needsUpdate = true; },
+  };
+}
+const AMBER = new THREE.Color(COL.pickup);
+function updateCity(city, c, snap, time, fadeMin) {
+  const f = city.fleet, routes = city.policy.routes, rib = ribbonWriter(city), cars = [];
+  routes.forEach((route, k) => {
+    const d = carAt(route, time), wx = worldX(d[0], c), wz = worldZ(d[1]);
+    cars.push(d);
+    M.makeRotationY(Math.atan2(d[4], d[3])).scale(SC.setScalar(CAR * carScale)).setPosition(wx, 0, wz);
+    f.body.setMatrixAt(k, M); f.glass.setMatrixAt(k, M); f.sign.setMatrixAt(k, M); f.lamps.setMatrixAt(k, M);
+    W.makeScale(3.6, 1, 2.4).setPosition(4.4, 0.03, 0); f.pool.setMatrixAt(k, S.multiplyMatrices(M, W));
+    const spin = -(d[5] * CITY / CAR) / 0.34;
+    WHEELS.forEach(([x, z], w) => {
+      W.makeRotationAxis(ZAX, spin).setPosition(x, 0.34, z);
+      S.multiplyMatrices(M, W); f.tyre.setMatrixAt(4 * k + w, S); f.rim.setMatrixAt(4 * k + w, S);
+    });
+    if (f.state[k] !== d[2]) { f.state[k] = d[2]; f.body.setColorAt(k, BODY_COLORS[d[2]]); f.sign.setColorAt(k, SIGN_COLORS[d[2]]);
+      f.body.instanceColor.needsUpdate = true; f.sign.instanceColor.needsUpdate = true; }
+    // trail (TripsLayer-style): where this car was over the last few minutes, fading out
+    if (d[2] !== 0) {
+      let prev = d;
+      for (let s = 1; s < TRAIL_N; s++) {
+        const p = carAt(route, Math.max(0, time - s * TRAIL_DT));
+        if (p[6] !== d[6]) break;
         const fa = 1 - (s - 1) / (TRAIL_N - 1), fb = 1 - s / (TRAIL_N - 1);
-        const ka = prev[2], kb = cur[2];
-        tmpA.copy(STATE_COLORS[ka]).multiplyScalar(ka === 0 ? 0 : 0.5 * fa * fa);
-        tmpB.copy(STATE_COLORS[kb]).multiplyScalar(kb === 0 || ka === 0 ? 0 : 0.5 * fb * fb);
-        const wa = fa, wb = fb, y = ALT - 0.05;
-        const quad = [[prev[0] + nx * wa, prev[1] + nz * wa, tmpA], [prev[0] - nx * wa, prev[1] - nz * wa, tmpA], [cur[0] + nx * wb, cur[1] + nz * wb, tmpB],
-                      [cur[0] + nx * wb, cur[1] + nz * wb, tmpB], [prev[0] - nx * wa, prev[1] - nz * wa, tmpA], [cur[0] - nx * wb, cur[1] - nz * wb, tmpB]];
-        for (const q of quad) { pos[v * 3] = q[0]; pos[v * 3 + 1] = y; pos[v * 3 + 2] = q[1];
-          colr[v * 3] = q[2].r; colr[v * 3 + 1] = q[2].g; colr[v * 3 + 2] = q[2].b; v++; }
+        tmpA.copy(BODY_COLORS[d[2]]).multiplyScalar(0.42 * fa * fa); tmpB.copy(BODY_COLORS[d[2]]).multiplyScalar(0.42 * fb * fb);
+        rib.seg(worldX(prev[0], c), worldZ(prev[1]), worldX(p[0], c), worldZ(p[1]), 0.36 * fa, 0.36 * fb, tmpA, tmpB, 0.04);
+        prev = p;
       }
-      prev = cur;
+    }
+    // the amber route still ahead of a car that is driving to its rider
+    if (d[2] === 1) {
+      const mv = route.moves[d[6]], s0 = (time - mv.t0) / (mv.t1 - mv.t0) * mv.len;
+      let px = wx, pz = wz;
+      tmpA.copy(AMBER).multiplyScalar(0.55);
+      for (let i = 1; i < mv.pts.length; i++) {
+        if (mv.cum[i] <= s0) continue;
+        const qx = worldX(mv.pts[i][0], c), qz = worldZ(mv.pts[i][1]);
+        rib.seg(px, pz, qx, qz, 0.16, 0.16, tmpA, tmpA, 0.05);
+        px = qx; pz = qz;
+      }
     }
   });
-  city.trail.geometry.attributes.position.needsUpdate = true;
-  city.trail.geometry.attributes.color.needsUpdate = true;
-  // riders: waiting (red, ring drains with patience), assigned (amber), abandoned (fading out)
-  const lp = city.lines.geometry.attributes.position.array;
-  let m = 0, nl = 0;
+  for (const m of [f.body, f.glass, f.sign, f.lamps, f.pool, f.tyre, f.rim]) m.instanceMatrix.needsUpdate = true;
+  // riders: waiting (red, ring drains with patience), assigned (amber), gave up (grey, fading out)
+  let m = 0;
   const show = (r, kind) => {
     if (m >= city.markers.length) return;
-    const mk = city.markers[m++], wx = worldX(r[X], c), wz = worldZ(r[Y]);
-    mk.g.visible = true; mk.g.position.set(wx, 0, wz); mk.g.scale.setScalar(1.35);
-    let color = COL.rider, frac = 1, alpha = 1, sink = 0;
+    const mk = city.markers[m++], wx = worldX(r.kerb[0], c), wz = worldZ(r.kerb[1]);
+    mk.g.visible = true; mk.g.position.set(wx, 0, wz);
+    let color = COL.rider, frac = 1, alpha = 1, age = 0;
     if (kind === 0) frac = r[PAT] === null ? 1 : Math.max(0, 1 - (time - r[T_REQ]) / r[PAT]);
     else if (kind === 1) color = COL.pickup;
-    else { const age = (time - r[T_ABN]) / fadeMin; alpha = 1 - age; frac = 0; sink = age; mk.g.scale.setScalar(1.35 * (1 + 1.6 * age)); }
-    mk.pinMat.emissive.set(color); mk.beamMat.color.set(color); mk.bgMat.color.set(color); mk.ringMat.color.set(color);
-    mk.pinMat.opacity = alpha; mk.beamMat.opacity = 0.75 * alpha * (kind === 2 ? 0.5 : 1);
-    mk.bgMat.opacity = (kind === 2 ? 0.7 : 0.16) * alpha; mk.ringMat.opacity = alpha;
-    mk.pin.position.y = 0.58 - 1.2 * sink;
+    else { age = (time - r[T_ABN]) / fadeMin; alpha = 1 - age; frac = 0; color = COL.gone; }
+    mk.pinMat.color.set(color); mk.pinMat.emissive.set(color); mk.bgMat.color.set(color); mk.ringMat.color.set(color);
+    mk.pinMat.opacity = alpha; mk.bgMat.opacity = (kind === 2 ? 0.3 : 0.18) * alpha; mk.ringMat.opacity = alpha;
+    mk.pin.scale.setScalar(markerScale);
+    mk.pin.position.set(0, 1.9 + 0.75 * markerScale + 0.15 * Math.sin(time * 3 + r[T_REQ]) - 1.6 * age, 0);
+    mk.pin.rotation.y = Math.atan2(camera.position.x - wx, camera.position.z - wz);
+    mk.torso.visible = mk.head.visible = kind !== 2;
+    mk.ring.scale.setScalar(Math.max(1, markerScale * 0.8)); mk.bg.scale.setScalar(Math.max(1, markerScale * 0.8));
     mk.ringGeo.setDrawRange(0, 6 * Math.ceil(64 * frac));
-    if (kind === 1) {
-      const car = snap.drivers[r[DRV]];
-      if (car && nl < city.policy.drivers.length) {
-        lp[nl * 6] = worldX(car[0], c); lp[nl * 6 + 1] = ALT; lp[nl * 6 + 2] = worldZ(car[1]);
-        lp[nl * 6 + 3] = wx; lp[nl * 6 + 4] = BEAM * 1.35 - 0.3; lp[nl * 6 + 5] = wz; nl++;
-      }
-    }
   };
   snap.waiting.forEach(r => show(r, 0));
   snap.enroute.forEach(r => show(r, 1));
   snap.fading.forEach(r => show(r, 2));
   for (let i = m; i < city.markers.length; i++) city.markers[i].g.visible = false;
-  city.lines.geometry.setDrawRange(0, nl * 2);
-  city.lines.geometry.attributes.position.needsUpdate = true;
+  rib.done();
   // drop-off pulses
   const drops = city.policy.drops, span = 1.6;
   let lo = 0, hi = drops.length;
@@ -604,32 +853,105 @@ function updateCity(city, c, snap, time, fadeMin, dt) {
   for (let i = lo; i < drops.length && drops[i][0] <= time && np < city.pulses.length; i++) {
     const p = city.pulses[np++], age = (time - drops[i][0]) / span;
     p.m.visible = true; p.m.position.set(worldX(drops[i][1], c), 0.1, worldZ(drops[i][2]));
-    p.m.scale.setScalar(0.6 + 2.6 * age); p.mat.opacity = 0.9 * (1 - age);
+    p.m.scale.setScalar((0.6 + 2.2 * age) * Math.max(1, markerScale * 0.8)); p.mat.opacity = 0.85 * (1 - age);
   }
   for (let i = np; i < city.pulses.length; i++) city.pulses[i].m.visible = false;
+  return cars;
 }
 
-// ---- post-processing ----------------------------------------------------------------------------------
+// ---- post-processing: a small bloom for lamps, signs and pins only ----------------------------------------
 const composer = new THREE.EffectComposer(renderer);
 composer.addPass(new THREE.RenderPass(scene, camera));
-const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.85, 0.55, 0.62);
+const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.3, 0.86);
 composer.addPass(bloom);
 composer.addPass(new THREE.OutputPass());
 
-// ---- overlay --------------------------------------------------------------------------------------------
-const NAMES = ["Waiting", "Busy", "Served", "Abandoned", "Mean wait"];
+// ---- overlay: counters, intro, captions, summary ---------------------------------------------------------
+const NAMES = [["Riders waiting", "Waiting"], ["Drivers busy", "Busy"], ["Served", "Served"], ["Gave up", "Gave up"],
+               ["Average wait", "Avg wait"]];
+const RULE = { random: "any free driver is sent", nearest: "the closest free driver is sent" };
 const cards = cities.map((city, c) => {
   const el = document.getElementById("card" + c), color = COL[city.policy.name] || COL.random;
-  el.innerHTML = `<b style="color:${color}">${city.policy.label}</b><span class="rule">dispatch to ${city.policy.rule}</span>` +
-    `<div class="stats">${NAMES.map(n => `<div class="stat"><i>${n}</i><em>-</em></div>`).join("")}</div>`;
+  el.style.setProperty("--pc", color);
+  const rule = RULE[city.policy.name] || city.policy.rule;
+  el.innerHTML = `<b>${city.policy.label} dispatch</b><span class="rule">${rule}</span>` +
+    `<div class="stats">${NAMES.map(([n, short], i) => `<div class="stat${i === 3 ? " gave" : ""}"><i><span class="l">${n}</span>` +
+      `<span class="s">${short}</span></i><em>-</em></div>`).join("")}</div>`;
   const label = document.getElementById("label" + c);
-  label.innerHTML = `<span style="color:${color}">${city.policy.label}</span><small>dispatch to ${city.policy.rule}</small>`;
+  label.innerHTML = `<span style="color:${color}">${city.policy.label} dispatch</span><small>${rule}</small>`;
   return { cells: [...el.querySelectorAll("em")], label };
 });
+const byName = Object.fromEntries(DATA.policies.map(p => [p.name, p]));
+const RND = byName.random || DATA.policies[0], NEAR = byName.nearest || DATA.policies[DATA.policies.length - 1];
+const fmt = v => v.toFixed(2);
+document.querySelectorAll('[data-k="hours"]').forEach(e => { e.textContent = String(Math.round(H / 60)); });
+document.querySelectorAll('[data-k="drivers"]').forEach(e => { e.textContent = String(DATA.n_drivers); });
+function resultSentence() {
+  const a = RND.final, b = NEAR.final, fewer = a.abandoned - b.abandoned, pct = a.abandoned > 0 ? Math.round(100 * fewer / a.abandoned) : 0;
+  const dw = a.meanWait - b.meanWait;
+  return `<b>Result of this shift:</b> with the closest driver, <b>${b.abandoned}</b> riders gave up instead of ` +
+    `<b>${a.abandoned}</b> (${fewer >= 0 ? fewer + " fewer, " + pct + "% less" : -fewer + " more"}), and the average wait fell ` +
+    `from ${fmt(a.meanWait)} to ${fmt(b.meanWait)} min (${dw >= 0 ? "&minus;" : "+"}${fmt(Math.abs(dw))} min).`;
+}
+document.getElementById("intro-result").innerHTML = resultSentence();
+(function summaryTable() {
+  const a = RND.final, b = NEAR.final;
+  const rows = [["Riders served", a.served, b.served, b.served - a.served, d => (d >= 0 ? "+" : "&minus;") + Math.abs(d), true],
+                ["Riders who gave up", a.abandoned, b.abandoned, b.abandoned - a.abandoned, d => (d > 0 ? "+" : "&minus;") + Math.abs(d), false],
+                ["Average wait (min)", fmt(a.meanWait), fmt(b.meanWait), b.meanWait - a.meanWait, d => (d > 0 ? "+" : "&minus;") + fmt(Math.abs(d)), false]];
+  document.getElementById("sum-table").innerHTML =
+    `<tr><th></th><th style="color:${COL.random}">Random</th><th style="color:${COL.nearest}">Nearest</th><th>Difference</th></tr>` +
+    rows.map(([n, x, y, d, f, up]) => `<tr><td>${n}</td><td>${x}</td><td>${y}</td><td class="${(up ? d > 0 : d < 0) ? "good" : ""}">${f(d)}</td></tr>`).join("");
+  document.getElementById("sum-text").innerHTML = resultSentence().replace("Result of this shift:", "In short:");
+})();
+const intro = document.getElementById("intro"), summary = document.getElementById("summary");
+function openModal(el, on) { el.classList.toggle("on", on); }
+document.getElementById("help").addEventListener("click", e => { openModal(intro, true); setPlaying(false); e.currentTarget.blur(); });
+document.getElementById("intro-go").addEventListener("click", () => { openModal(intro, false); setPlaying(true); });
+document.getElementById("intro-look").addEventListener("click", () => openModal(intro, false));
+document.getElementById("results").addEventListener("click", e => { openModal(summary, true); setPlaying(false); e.currentTarget.blur(); });
+document.getElementById("sum-close").addEventListener("click", () => openModal(summary, false));
+document.getElementById("sum-replay").addEventListener("click", () => { openModal(summary, false); seek(0); setPlaying(true); });
+for (const el of [intro, summary]) el.addEventListener("click", e => { if (e.target === el) openModal(el, false); });
+
+// Captions: one calm sentence at a time when something notable happens.
+const captionEl = document.getElementById("caption");
+let caption = null, captionUntil = 0, onceShown = new Set(), queueHigh = cities.map(() => false);
+function say(text, color, now, key) {
+  if (key && onceShown.has(key)) return;
+  if (caption && now < captionUntil - 1500) return;           // keep the current one readable
+  if (key) onceShown.add(key);
+  caption = text; captionUntil = now + 4200;
+  captionEl.style.setProperty("--c", color); captionEl.innerHTML = text; captionEl.classList.add("on");
+}
+function captions(prevT, time, snaps, now) {
+  if (!playing || time <= prevT || time - prevT > 5) return;
+  const name = c => `<b>${cities[c].policy.label} city:</b> `;
+  cities.forEach((city, c) => {
+    const p = city.policy;
+    for (const r of p.riders) {
+      if (r[T_REQ] > time) break;
+      if (r[T_ABN] !== null && r[T_ABN] > prevT && r[T_ABN] <= time) {
+        const w = r[T_ABN] - r[T_REQ];
+        say(`${name(c)}a rider waited ${w < 1 ? "under a minute" : Math.round(w) + " min"}, no driver came in time, and gave up.`, "#ff5a4e", now);
+      }
+    }
+    const n = snaps[c].waiting.length;
+    if (n >= 4 && !queueHigh[c]) { queueHigh[c] = true;
+      say(`${name(c)}${n} riders are waiting at once: all ${city.policy.drivers.length} drivers are busy, so new riders queue up.`, "#ff5a4e", now); }
+    if (n <= 1) queueHigh[c] = false;
+  });
+  const first = RND.riders[0];
+  if (first && first[T_REQ] <= time) say("<b>A rider asks for a ride:</b> the red pin. Its ring shrinks as the rider's patience runs out.", "#ff5a4e", now, "req");
+  if (first && first[T_ASG] !== null && first[T_ASG] <= time) say("<b>A driver is sent:</b> the car turns amber and drives the amber route to the rider.", "#f0a81c", now, "asg");
+  if (first && first[T_PCK] !== null && first[T_PCK] <= time) say("<b>Rider on board:</b> the car turns blue until the drop-off (blue ripple).", "#4c9cf0", now, "pck");
+}
+function captionTick(now) { if (caption && now > captionUntil) { caption = null; captionEl.classList.remove("on"); } }
+
 const playButton = document.getElementById("play"), scrub = document.getElementById("scrub");
 const clock = document.getElementById("clock"), strip = document.getElementById("strip");
 scrub.max = H;
-let t = 0, playing = false, speed = 4, lastNow = null, fly = null;
+let t = 0, playing = false, speed = 4, lastNow = null, fly = null, follow = null, endShown = false;
 
 function drawStrip(time) {
   const ratio = window.devicePixelRatio || 1, w = strip.clientWidth, h = strip.clientHeight;
@@ -643,37 +965,52 @@ function drawStrip(time) {
     p.queue.forEach((q, m) => { const x = (m / H) * w, y = h - 3 - (q / top) * (h - 8); if (m === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
     ctx.stroke();
   }
-  ctx.fillStyle = "#eceae4"; ctx.fillRect((time / H) * w - 1, 0, 2, h);
+  ctx.fillStyle = "#eef0f3"; ctx.fillRect((time / H) * w - 1, 0, 2, h);
 }
 let stripTime = -1;
+const LAST = OFFSETS.length - 1;
 const VIEWS = {
-  both: { target: [0, 0, 14], pos: [0, 132, 190] },
-  random: { target: [OFFSETS[0], 0, 2], pos: [OFFSETS[0] + 22, 62, 96] },
-  nearest: { target: [OFFSETS[OFFSETS.length - 1], 0, 2], pos: [OFFSETS[OFFSETS.length - 1] - 22, 62, 96] },
-  street: { target: [OFFSETS[OFFSETS.length - 1] - 4, 5, -4], pos: [OFFSETS[OFFSETS.length - 1] + 30, 15, 46] },
+  both: { target: [0, 0, 16], pos: [0, 150, 150] },
+  random: { target: [OFFSETS[0], 0, 4], pos: [OFFSETS[0] + 20, 58, 88] },
+  nearest: { target: [OFFSETS[LAST], 0, 4], pos: [OFFSETS[LAST] - 20, 58, 88] },
+  street: { target: [OFFSETS[LAST] + 1, 1.5, -12], pos: [OFFSETS[LAST] + 9, 7.5, 34] },
+  car: { follow: true, off: [7, 4.2, 8] },
 };
 let currentView = null;
+function busiestCar(c) {         // the car the close-up follows: the first one with a rider (or on its way)
+  const city = cities[c], routes = city.policy.routes;
+  for (const want of [2, 1, 0]) for (let k = 0; k < routes.length; k++) if (carAt(routes[k], t)[2] === want) return k;
+  return 0;
+}
+function carWorld(c, k, out) { const d = carAt(cities[c].policy.routes[k], t); return out.set(worldX(d[0], c), 0.6, worldZ(d[1])); }
 function setView(name, instant) {
   const v = VIEWS[name] || VIEWS.both;
   currentView = name;
   document.querySelectorAll("#views button").forEach(b => b.classList.toggle("on", b.dataset.v === name));
-  const to = { target: new THREE.Vector3(...v.target), pos: new THREE.Vector3(...v.pos) };
+  follow = null;
+  let to;
+  if (v.follow) {
+    const k = busiestCar(LAST), target = carWorld(LAST, k, new THREE.Vector3());
+    follow = { c: LAST, k };
+    to = { target, pos: target.clone().add(new THREE.Vector3(...v.off)) };
+  } else to = { target: new THREE.Vector3(...v.target), pos: new THREE.Vector3(...v.pos) };
   if (name === "both") {        // fit both cities to the screen width, whatever the aspect ratio
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
-    const dir = to.pos.clone().sub(to.target), d = Math.max(0.75 * dir.length(), 0.61 * (OFFSETS.length * CITY + GAP) / tanH);
+    const dir = to.pos.clone().sub(to.target), d = Math.max(0.75 * dir.length(), 0.6 * (OFFSETS.length * CITY + GAP) / tanH);
     to.pos.copy(to.target).add(dir.setLength(d));
   }
   if (instant) { controls.target.copy(to.target); camera.position.copy(to.pos); fly = null; controls.update(); return; }
   fly = { from: { target: controls.target.clone(), pos: camera.position.clone() }, to, k: 0 };
 }
-[["both", "Both"], ["random", "Random"], ["nearest", "Nearest"], ["street", "Low angle"]].forEach(([v, text]) => {
+[["both", "Both"], ["random", "Random"], ["nearest", "Nearest"], ["street", "Low angle"], ["car", "Follow a car"]].forEach(([v, text]) => {
   const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = text;
   b.addEventListener("click", () => { setView(v); b.blur(); });
   document.getElementById("views").appendChild(b);
 });
-controls.addEventListener("start", () => { fly = null; currentView = null; document.querySelectorAll("#views button").forEach(b => b.classList.remove("on")); });
+controls.addEventListener("start", () => { fly = null; if (!follow) { currentView = null;
+  document.querySelectorAll("#views button").forEach(b => b.classList.remove("on")); } });
 function setPlaying(on) {
-  if (on && t >= H) t = 0;
+  if (on && t >= H) { t = 0; endShown = false; }
   playing = on; lastNow = null;
   playButton.innerHTML = playing ? "&#10074;&#10074; Pause" : "&#9654; Play";
 }
@@ -681,7 +1018,7 @@ function setSpeed(v) {
   speed = v;
   document.querySelectorAll("#speeds button").forEach(b => b.classList.toggle("on", Number(b.dataset.v) === v));
 }
-function seek(time) { t = Math.min(H, Math.max(0, time)); }
+function seek(time) { t = Math.min(H, Math.max(0, time)); if (t < H) endShown = false; }
 SPEEDS.forEach(v => {
   const b = document.createElement("button"); b.type = "button"; b.dataset.v = v; b.textContent = v + "x";
   b.title = `${v} simulated minute${v > 1 ? "s" : ""} per second`;
@@ -692,8 +1029,9 @@ playButton.addEventListener("click", () => { setPlaying(!playing); playButton.bl
 scrub.addEventListener("input", () => seek(Number(scrub.value)));
 strip.addEventListener("click", e => seek((e.offsetX / strip.clientWidth) * H));
 document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { openModal(intro, false); openModal(summary, false); return; }
   if (e.target === scrub && e.key.startsWith("Arrow")) return;
-  if (e.code === "Space") { e.preventDefault(); setPlaying(!playing); }
+  if (e.code === "Space") { e.preventDefault(); openModal(intro, false); setPlaying(!playing); }
   else if (e.key === "ArrowRight") seek(t + 5);
   else if (e.key === "ArrowLeft") seek(t - 5);
   else if (e.key >= "1" && e.key <= "3") setSpeed(SPEEDS[Number(e.key) - 1]);
@@ -708,14 +1046,16 @@ function resize() {
   const dock = document.getElementById("dock").offsetHeight, head = document.getElementById("head").offsetHeight + 14;
   if (w / h < 1) camera.setViewOffset(w, h, 0, Math.max(0, (dock - head) / 2), w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
+  captionEl.style.bottom = (dock + 8) + "px";
   if (currentView === "both") setView("both", true);
 }
 window.addEventListener("resize", resize);
 const labelPos = new THREE.Vector3();
 function placeLabels() {
   cities.forEach((city, c) => {
-    labelPos.set(OFFSETS[c], BEAM + 2, -CITY / 2 - 2).project(camera);
-    const el = cards[c].label, onScreen = labelPos.z < 1 && Math.abs(labelPos.x) < 1.1 && Math.abs(labelPos.y) < 1.1;
+    labelPos.set(OFFSETS[c], 9, -CITY / 2 - 2).project(camera);
+    const el = cards[c].label, onScreen = labelPos.z < 1 && Math.abs(labelPos.x) < 1.1 && Math.abs(labelPos.y) < 1.1 && !follow &&
+      camera.position.distanceTo(controls.target) > 140;
     el.style.display = onScreen ? "block" : "none";
     el.style.left = ((labelPos.x + 1) / 2 * window.innerWidth) + "px";
     el.style.top = ((1 - labelPos.y) / 2 * window.innerHeight) + "px";
@@ -723,15 +1063,29 @@ function placeLabels() {
 }
 
 // ---- main loop --------------------------------------------------------------------------------------------
-let frames = 0, fpsStart = performance.now(), prevNow = null;
-window.__replay = { fps: 0, seek, setPlaying, setView, setSpeed, get t() { return t; } };
+let frames = 0, fpsStart = performance.now(), prevNow = null, prevT = 0;
+const followPos = new THREE.Vector3(), lastFollow = new THREE.Vector3();
+window.__replay = { fps: 0, seek, setPlaying, setView, setSpeed, get t() { return t; },
+                    counters: () => cities.map(cy => snapshot(cy.policy, t, 0)),
+                    bench: n => {   // ms per frame of scene update + render (GPU flushed), for performance checks
+                      const gl = renderer.getContext(), px = new Uint8Array(4), t0 = performance.now();
+                      for (let i = 0; i < n; i++) { const tt = (i * 0.7) % H;
+                        cities.forEach((cy, c) => updateCity(cy, c, snapshot(cy.policy, tt, 2), tt, 2)); composer.render(); }
+                      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                      return (performance.now() - t0) / n; },
+                    showIntro: on => openModal(intro, on), showSummary: on => openModal(summary, on), say: (s, c) => say(s, c || "#ff5a4e", performance.now()) };
 function frame(now) {
   const dtReal = prevNow === null ? 0 : Math.min(0.1, (now - prevNow) / 1000);
   prevNow = now;
   if (playing) {
     if (lastNow !== null) t = Math.min(H, t + ((now - lastNow) / 1000) * speed);
     lastNow = now;
-    if (t >= H) setPlaying(false);
+    if (t >= H) { setPlaying(false); if (!endShown) { endShown = true; openModal(summary, true); } }
+  }
+  if (follow) {                 // keep the followed car in the middle; the user can still orbit around it
+    carWorld(follow.c, follow.k, followPos);
+    if (fly) fly.to.pos.add(V.copy(followPos).sub(fly.to.target)), fly.to.target.copy(followPos);
+    else { camera.position.add(V.copy(followPos).sub(controls.target)); controls.target.copy(followPos); }
   }
   if (fly) {
     fly.k = Math.min(1, fly.k + dtReal / 1.4);
@@ -741,32 +1095,43 @@ function frame(now) {
     if (fly.k >= 1) fly = null;
   }
   controls.update();
-  const fadeMin = Math.max(2, 0.6 * speed);
+  const camDist = camera.position.distanceTo(controls.target);
+  markerScale = Math.min(2.4, Math.max(0.8, camDist / 95));
+  carScale = Math.min(1.5, Math.max(1, camDist / 150));      // far away, cars grow a little so they stay readable
+  const fadeMin = Math.max(2, 0.6 * speed), snaps = [];
   cities.forEach((city, c) => {
     const snap = snapshot(city.policy, t, fadeMin);
-    updateCity(city, c, snap, t, fadeMin, dtReal);
+    snaps.push(snap);
+    updateCity(city, c, snap, t, fadeMin);
     const cells = cards[c].cells;
     cells[0].textContent = snap.waiting.length;
-    cells[1].textContent = `${snap.busy}/${city.policy.drivers.length}`;
+    cells[1].textContent = `${snap.busy} of ${city.policy.drivers.length}`;
     cells[2].textContent = snap.served;
     cells[3].textContent = snap.abandoned;
     cells[4].textContent = Number.isNaN(snap.meanWait) ? "-" : snap.meanWait.toFixed(2) + " min";
   });
+  captions(prevT, t, snaps, now);
+  captionTick(now);
+  prevT = t;
   placeLabels();
   if (Math.abs(stripTime - t) > 0.05) { drawStrip(t); stripTime = t; scrub.value = t; }
   const hh = Math.floor(t / 60), mm = Math.floor(t % 60);
-  clock.textContent = `minute ${t.toFixed(1)} / ${H}  (${hh}h ${String(mm).padStart(2, "0")}m)`;
+  clock.textContent = `minute ${Math.floor(t)} of ${H}  (${hh}h ${String(mm).padStart(2, "0")}m)`;
   composer.render();
   frames++;
   if (now - fpsStart >= 1000) { window.__replay.fps = Math.round(frames * 1000 / (now - fpsStart)); frames = 0; fpsStart = now; }
   requestAnimationFrame(frame);
 }
-// URL options for demos and captures: #t=120&view=nearest&speed=16&play
+// URL options for demos and captures: #t=120&view=nearest&speed=16&play&intro=0&summary=1&hud=0
 const opts = new URLSearchParams(location.hash.slice(1));
 setSpeed(Number(opts.get("speed")) || 4);
 seek(Number(opts.get("t")) || 0);
 resize();
 setView(opts.get("view") || "both", true);
+if (opts.get("intro") !== "0") openModal(intro, true);
+if (opts.get("summary") === "1") { endShown = true; openModal(summary, true); }
+if (opts.has("caption")) say(opts.get("caption"), "#ff5a4e", performance.now());
+if (opts.get("hud") === "0") document.querySelectorAll(".hud").forEach(e => { e.style.display = "none"; });
 if (opts.has("play")) setPlaying(true);
 requestAnimationFrame(frame);
 """
