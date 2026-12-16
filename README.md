@@ -27,20 +27,14 @@ Same riders, two dispatch policies, one 480-minute shift (replication 0, 30 driv
 
 The event graph has six event types. Arrivals form a Poisson stream, a free driver is assigned at once, and a rider who finds no free driver waits in a FIFO queue until a dropoff frees one or the rider's patience runs out.
 
-```mermaid
-flowchart TB
-    Run --> Arrival
-    Run -->|480| End
-    Arrival -->|Exp| Arrival
-    Arrival -->|if free| Assign
-    Arrival -->|if none| Abandon
-    Assign -->|pickup| Pickup
-    Pickup -->|trip| Dropoff
-    Dropoff -->|if queue| Assign
-    Dropoff -.->|cancels| Abandon
-```
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/event-graph-dark.svg">
+  <img src="docs/assets/event-graph-light.svg" alt="Event graph: Run (t = 0) schedules Arrival at 0 and End at 480 minutes. Arrival schedules itself after an exponential interarrival time, schedules Assign if a driver is free, and otherwise leads to Abandon. Assign schedules Pickup after 2 + 6d/√2 minutes. Pickup schedules Dropoff after a Lognormal(10, 4) trip. Dropoff schedules Assign if riders wait, and cancels the Abandon of the head-of-queue rider." width="420">
+</picture>
+</p>
 
-Edge labels: `Exp` is the next arrival after Exp(0.5 / demand scale) minutes; `if free` and `if none` depend on whether a driver is free (a rider with no free driver waits Exp(5) minutes, then abandons); `pickup` takes 2 + 6d/√2 minutes for distance d; `trip` is Lognormal(10, 4) minutes; `if queue` means a rider is waiting. The other edges take 0 minutes.
+Solid arrows schedule an event, the dashed arrow cancels one. Unlabelled-time edges take 0 minutes; `Exp` is Exp(0.5 / demand scale), and a rider with no free driver abandons after Exp(5) minutes.
 
 All times are in minutes. The full graph with state-variable updates is [`docs/event_graph/event_graph.png`](docs/event_graph/event_graph.png) (also `.svg`, `.drawio`, `.dot`). Base parameters are in [`src/ridesim/config.py`](src/ridesim/config.py): 30 drivers, mean interarrival 0.5 min, 480-minute shift, seed 20261125. Modelling decisions are in [`docs/decisions.md`](docs/decisions.md) and [PLAN.md](PLAN.md).
 
@@ -100,8 +94,7 @@ Run from the repository root with the virtual environment active. Each step need
 Experiments (1 to 3 minutes), written to `results/`:
 
 ```bash
-python \
-  tools/run_experiments.py
+python tools/run_experiments.py
 ```
 
 Figures and both animation GIFs, written to `figures/`:
