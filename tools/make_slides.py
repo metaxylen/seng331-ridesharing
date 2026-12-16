@@ -13,7 +13,6 @@ a route line along the bottom that marks how far the talk has come.
 """
 from __future__ import annotations
 
-import contextlib
 import io
 import itertools
 import json
@@ -26,7 +25,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import matplotlib.text
 import matplotlib.ticker
 import pandas as pd
 from PIL import Image, ImageChops
@@ -310,7 +308,7 @@ def timetable(slide, x, y, cols, rows, row_h, size=17):
 
 
 # ---------------------------------------------------------------- slide-size figures
-# The notebook figures are made for a page. Projected, their text would be 5 to 8 pt, so slides 4, 10 and 11
+# The notebook figures are made for a page. Projected, their text would be 5 to 8 pt, so slides 4 and 8 to 12
 # use figures drawn here at the size they are shown (about 1:1), with the same colours and the same numbers.
 _SLIDE_RC = {"font.family": "DejaVu Sans", "axes.spines.top": False, "axes.spines.right": False}
 
@@ -318,43 +316,6 @@ _SLIDE_RC = {"font.family": "DejaVu Sans", "axes.spines.top": False, "axes.spine
 def _fig_to_image(fig) -> Image.Image:
     buf = io.BytesIO()
     fig.savefig(buf, format="png", dpi=250, facecolor="white")
-    plt.close(fig)
-    buf.seek(0)
-    return Image.open(buf).convert("RGB")
-
-
-def _legend_on_top(fig) -> None:
-    """Give the first axes headroom (20% more y range) and put its legend there, in two columns, so the legend
-    does not sit on the curves."""
-    ax = fig.axes[0]
-    handles, labels = ax.get_legend_handles_labels()
-    if ax.get_legend() is not None:
-        ax.get_legend().remove()
-    low, high = ax.get_ylim()
-    ax.set_ylim(low, high + 0.32 * (high - low))
-    ax.legend(handles, labels, loc="upper center", ncol=2, frameon=False, columnspacing=1.2, handlelength=1.6)
-
-
-def _short_design_ticks(fig) -> None:
-    """'20 drivers / demand ×0.8' -> '20 drivers / ×0.8': the tick labels of the four bar groups fit side by side."""
-    for ax in fig.axes:
-        ax.set_xticks(ax.get_xticks())
-        ax.set_xticklabels([t.get_text().replace("demand ", "") for t in ax.get_xticklabels()])
-
-
-def slide_plot(make, width: float, height: float, grow: float = 1.0, after=None, **save_kw) -> Image.Image:
-    """Redraw a notebook figure (a function of ridesim.plots that returns a figure) at the size it is shown on the
-    slide, so its text is as big on the slide as on the page. ``grow`` scales every text a little further."""
-    fig = make()
-    fig.set_size_inches(width, height)
-    for t in fig.findobj(matplotlib.text.Text):
-        t.set_fontsize(t.get_fontsize() * grow)
-    if after is not None:
-        after(fig)                      # figure-specific touch-up (shorter tick labels, legend outside the data)
-    with contextlib.suppress(ValueError, RuntimeError):   # figures with their own layout keep it
-        fig.tight_layout()
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=250, facecolor="white", **save_kw)
     plt.close(fig)
     buf.seek(0)
     return Image.open(buf).convert("RGB")
@@ -419,7 +380,7 @@ def event_graph_image(width: float, height: float) -> Image.Image:
     label(x_of["Pickup"] + 0.08, mid, "trip time T", ha="left")
     start, end = (left("Dropoff") + 0.35, low + box_h / 2), (x_of["Assign"] + 0.55, top - box_h / 2)
     arrow(start, end)
-    label((start[0] + end[0]) / 2 - 0.15, mid, "delay 0, if Q > 0:\nthe driver takes the\nhead of the list", ha="right")
+    label(7.55, mid, "delay 0, if Q > 0:\nthe driver takes the\nhead of the list", ha="right")
     arrow((left("Dropoff"), low - 0.2), (right("Abandon"), low - 0.2), color="#A63A2B", dashed=True)
     label((left("Dropoff") + right("Abandon")) / 2, low + 0.0, "cancels the Abandon of the rider who gets the driver",
           color="#A63A2B")
@@ -477,6 +438,120 @@ def sweep_image(width: float, height: float) -> Image.Image:
     ax.set_axisbelow(True)
     ax.legend(frameon=False, fontsize=13, loc="upper right", bbox_to_anchor=(1.0, 0.92))
     fig.tight_layout()
+    return _fig_to_image(fig)
+
+
+def _step_ax(ax, trace, t_end, **kw):
+    t, v = plots._step_xy(trace, t_end)
+    ax.plot(t, v, drawstyle="steps-post", **kw)
+
+
+def _style_projection(ax, fs=14):
+    ax.tick_params(labelsize=fs)
+    ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
+    ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5, integer=True))
+    ax.grid(color="#E3E3E3")
+    ax.set_axisbelow(True)
+
+
+def queue_image(width: float, height: float) -> Image.Image:
+    """Q(t) of the recorded replication with its time average, 14 pt text."""
+    from ridesim.stats import time_average
+    t_end = BASE_RUN.cfg.horizon_min
+    with plt.rc_context(_SLIDE_RC):
+        fig, ax = plt.subplots(figsize=(width, height))
+    _step_ax(ax, BASE_RUN.q_trace, t_end, color=plots.ORANGE, linewidth=2.0)
+    m = time_average(BASE_RUN.q_trace, t_end)
+    ax.axhline(m, color=plots.RED, linestyle=":", linewidth=2.4, label=f"time-average Q = {m:.2f}")
+    ax.set_xlim(0, t_end)
+    ax.set_ylim(0, max(v for _, v in BASE_RUN.q_trace) * 1.45)
+    _style_projection(ax)
+    ax.set_title("Queue length Q(t)", fontsize=16, fontweight="bold")
+    ax.set_xlabel("Simulation time (min)", fontsize=14)
+    ax.set_ylabel("Requests waiting", fontsize=14)
+    ax.legend(frameon=False, fontsize=14, loc="upper center")
+    fig.tight_layout()
+    return _fig_to_image(fig)
+
+
+def busy_image(width: float, height: float) -> Image.Image:
+    """B(t) of the recorded replication with the fleet size and its time average, 14 pt text."""
+    from ridesim.stats import time_average
+    t_end, n = BASE_RUN.cfg.horizon_min, BASE_RUN.cfg.n_drivers
+    with plt.rc_context(_SLIDE_RC):
+        fig, ax = plt.subplots(figsize=(width, height))
+    _step_ax(ax, BASE_RUN.b_trace, t_end, color=plots.BLUE, linewidth=2.0)
+    ax.axhline(n, color=plots.RED, linestyle="--", linewidth=2.0, label=f"fleet N = {n}")
+    m = time_average(BASE_RUN.b_trace, t_end)
+    ax.axhline(m, color=plots.GREY, linestyle=":", linewidth=2.4, label=f"time-average B = {m:.1f}")
+    ax.set_xlim(0, t_end)
+    ax.set_ylim(0, n * 1.1)
+    _style_projection(ax)
+    ax.set_yticks([0, 10, 20, 30])
+    ax.set_title("Busy drivers B(t)", fontsize=16, fontweight="bold")
+    ax.set_xlabel("Simulation time (min)", fontsize=14)
+    ax.set_ylabel("Busy drivers", fontsize=14)
+    ax.legend(frameon=True, facecolor="white", edgecolor="none", framealpha=0.95, fontsize=14, loc="lower right")
+    fig.tight_layout()
+    return _fig_to_image(fig)
+
+
+def ci_compare_image(width: float, height: float) -> Image.Image:
+    """Pilot versus adjusted 95% interval of the two delay measures, with the headline mean +/- beta band."""
+    pilot = pd.read_csv(RES / "pilot_ci.csv").set_index("label")
+    adj = pd.read_csv(RES / "pilot_adjusted_ci.csv").set_index("label")
+    beta = PILOT["beta_min"]
+    measures = (("avg_time_in_queue_all", "d(n), all riders"), ("avg_queue_delay", "served riders"))
+    rows = [(f"{nice}\n{kind}, n = {int(fr.loc[m, 'n'])}", fr.loc[m], col)
+            for m, nice in measures for kind, fr, col in (("pilot", pilot, plots.ORANGE), ("adjusted", adj, plots.BLUE))]
+    with plt.rc_context(_SLIDE_RC):
+        fig, ax = plt.subplots(figsize=(width, height))
+    centre = float(adj.loc[HL, "mean"])
+    ax.axvspan(centre - beta, centre + beta, color=plots.GREEN, alpha=0.18, zorder=0,
+               label=f"headline mean ± β (β = {beta} min)")
+    for i, (_, r, col) in enumerate(rows):
+        ax.errorbar(r["mean"], i, xerr=[[r["mean"] - r["low"]], [r["high"] - r["mean"]]], fmt="o", color=col,
+                    elinewidth=3.5, capsize=7, capthick=2.5, markersize=9, zorder=3)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r[0] for r in rows], fontsize=14)
+    ax.set_ylim(len(rows) - 0.4, -0.6)
+    ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(4))
+    ax.tick_params(axis="x", labelsize=14)
+    ax.set_xlabel("Average delay (min), mean and 95% CI", fontsize=14)
+    ax.grid(axis="x", color="#E3E3E3")
+    ax.grid(axis="y", visible=False)
+    ax.set_axisbelow(True)
+    ax.legend(frameon=False, fontsize=14, loc="upper center", bbox_to_anchor=(0.4, -0.2))
+    fig.tight_layout()
+    return _fig_to_image(fig)
+
+
+def policy_image(width: float, height: float) -> Image.Image:
+    """Random versus nearest at the four design points: delay in queue and rider wait, mean with 95% CI bars."""
+    measures = (("avg_time_in_queue_all", "Delay in queue d(n), min"), ("avg_rider_wait", "Rider wait, min"))
+    groups = PTS[["n_drivers", "demand_scale"]].drop_duplicates().sort_values(["n_drivers", "demand_scale"])
+    labels = [f"{int(d)}\n×{s}" for d, s in groups.itertuples(index=False)]
+    x = range(len(groups))
+    with plt.rc_context(_SLIDE_RC):
+        fig, axes = plt.subplots(1, 2, figsize=(width, height))
+    for ax, (resp, title) in zip(axes, measures, strict=True):
+        for k, (policy, color) in enumerate((("random", plots.ORANGE), ("nearest", plots.BLUE))):
+            rows = [PTS[(PTS.n_drivers == d) & (PTS.demand_scale == sc) & (PTS.policy == policy)].iloc[0]
+                    for d, sc in groups.itertuples(index=False)]
+            ax.bar([i + (k - 0.5) * 0.38 for i in x], [r[f"{resp}_mean"] for r in rows], 0.38,
+                   yerr=[r[f"{resp}_hw"] for r in rows], capsize=4, color=color, label=policy.capitalize())
+        ax.set_xticks(list(x))
+        ax.set_xticklabels(labels, fontsize=14)
+        ax.set_xlabel("drivers / demand", fontsize=14)
+        ax.set_title(title, fontsize=15, fontweight="bold")
+        ax.tick_params(axis="y", labelsize=14)
+        ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(5))
+        ax.grid(axis="y", color="#E3E3E3")
+        ax.grid(axis="x", visible=False)
+        ax.set_axisbelow(True)
+    handles, names = axes[0].get_legend_handles_labels()
+    fig.legend(handles, names, loc="upper center", ncol=2, frameon=False, fontsize=14, bbox_to_anchor=(0.5, 1.0))
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
     return _fig_to_image(fig)
 
 
@@ -681,12 +756,8 @@ s = new_slide(8, "One replication: Q(t) and B(t)",
     "minutes, since the run starts empty, and then stays between about twelve and thirty. "
     "One run is only one random draw, so the next step is to use many replications."))
 cw = (CW - 0.25) / 2
-T_END = BASE_RUN.cfg.horizon_min
-chart(s, slide_plot(lambda: plots.add_mean_line(plots.plot_queue(BASE_RUN), BASE_RUN.q_trace, T_END, "time-average Q"),
-                    cw - 0.24, 3.06, grow=1.1), MX, TOP, cw, 3.3)
-chart(s, slide_plot(lambda: plots.add_mean_line(plots.plot_busy(BASE_RUN), BASE_RUN.b_trace, T_END, "time-average B",
-                                                loc="lower right"), cw - 0.24, 3.06, grow=1.1, after=_legend_on_top),
-      MX + cw + 0.25, TOP, cw, 3.3)
+chart(s, queue_image(cw - 0.24, 3.06), MX, TOP, cw, 3.3)
+chart(s, busy_image(cw - 0.24, 3.06), MX + cw + 0.25, TOP, cw, 3.3)
 for i, (num, lab, col) in enumerate([
         (f"{RUN['max_Q']}", "maximum queue length", SIGNAL),
         (f"{RUN[HL]:.3f} min", "d(n): delay in queue, all riders", INK),
@@ -713,9 +784,7 @@ s = new_slide(9, "Output analysis: how many replications?",
     f"when the half-width is at most beta. For the base case it stops at n = {PILOT['n_final']} with a half-width of "
     f"{q['half_width']:.3f}. The same procedure gives n = {FN} for the factorial design and n = {SN} for the "
     "fleet sweep, with one common n per group."))
-pw, ph = chart(s, slide_plot(lambda: plots.plot_ci_compare(pd.read_csv(RES / "pilot_ci.csv"), pd.read_csv(RES / "pilot_adjusted_ci.csv"),
-                                                          PILOT["beta_min"]), 6.9 - 0.24, 4.36, grow=1.3, bbox_inches="tight"),
-               MX, TOP, 6.9, 4.6)
+pw, ph = chart(s, ci_compare_image(6.9 - 0.24, 4.36), MX, TOP, 6.9, 4.6)
 cx = MX + pw + 0.45
 stat(s, cx, TOP, SW - MX - cx, f"n* = {PILOT['n_star_pilot']}",
      [f"Law's formula on {S['n0']} pilot runs (sd {PILOT_SD:.3f})",
@@ -793,7 +862,7 @@ s = new_slide(12, "Dispatch policy: nearest vs. random",
     "the head of the list whatever the policy. "
     "On the right, the rider wait is clearly shorter with nearest dispatch, because the pickup drive is shorter. "
     "The gain is largest when there are several free drivers to choose from."))
-pw, ph = chart(s, slide_plot(lambda: plots.plot_policy_comparison(PTS), 8.4 - 0.24, 3.9, grow=1.0, after=_short_design_ticks), MX, TOP, 8.4, 4.14)
+pw, ph = chart(s, policy_image(8.4 - 0.24, 3.9), MX, TOP, 8.4, 4.14)
 text(s, MX, TOP + ph + 0.15, pw, 0.6,
      f"Nearest is at or below random at all {len(PTS)} design points and all {len(SWEEP) // 2} sweep fleet "
      "sizes, for wait, d(n) and abandonment.", size=14, color=MUTED)
