@@ -1,5 +1,7 @@
-# Yiğit Burak
+# Yiğit Burak Çetin
 
+- Full name: Yiğit Burak Çetin
+- Student number: 230204005
 - Role: event graph, plots, animation, notebook narrative, slides
 - GitHub username: yigitbc
 - git user.email: yigitbc04@gmail.com
