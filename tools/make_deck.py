@@ -166,7 +166,7 @@ def _rc(dark: bool = False) -> dict:
 def _svg(fig) -> str:
     """Figure -> inline SVG where 1 user unit = 1 CSS px. figsize is given in px / 72."""
     buf = io.StringIO()
-    with plt.rc_context({"svg.fonttype": "none"}):
+    with plt.rc_context({"svg.fonttype": "none", "svg.hashsalt": "seng331-deck"}):
         fig.savefig(buf, format="svg", transparent=True)
     plt.close(fig)
     s = buf.getvalue()
