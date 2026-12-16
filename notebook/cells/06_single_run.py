@@ -9,7 +9,14 @@ result = run_replication(cfg, 0)  # replication 0 of seed 20261125
 summary = summarize(result)
 
 saved = json.loads((RESULTS_DIR / "summary.json").read_text())["recorded_replication"]["summary"]
-print("same numbers as the replication saved by tools/run_experiments.py:", summary == saved)
+# Counts must match exactly. Averages can differ in the last digits between operating systems (on
+# Windows avg_L differs from the macOS value by 7e-15), so they are compared to 9 significant digits;
+# a real change in the model moves them far more than that.
+same = summary.keys() == saved.keys() and all(
+    summary[k] == saved[k] if isinstance(summary[k], int) else math.isclose(summary[k], saved[k], rel_tol=1e-9)
+    for k in summary
+)
+print("same numbers as the replication saved by tools/run_experiments.py:", same)
 
 meaning = {
     "n_requests": ("requests", "requests that arrived in 480 min"),
