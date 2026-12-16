@@ -34,7 +34,7 @@ The event graph has six event types. Arrivals form a Poisson stream, a free driv
 </picture>
 </p>
 
-Solid arrows schedule an event, the dashed arrow cancels one. Unlabelled-time edges take 0 minutes; `Exp` is Exp(0.5 / demand scale), and a rider with no free driver abandons after Exp(5) minutes.
+Solid arrows schedule an event, the dashed arrow cancels one. Edges without a time label take 0 minutes; `Exp` is Exp(0.5 / demand scale), and a rider with no free driver abandons after Exp(5) minutes.
 
 All times are in minutes. The full graph with state-variable updates is [`docs/event_graph/event_graph.png`](docs/event_graph/event_graph.png) (also `.svg`, `.drawio`, `.dot`). Base parameters are in [`src/ridesim/config.py`](src/ridesim/config.py): 30 drivers, mean interarrival 0.5 min, 480-minute shift, seed 20261125. Modelling decisions are in [`docs/decisions.md`](docs/decisions.md) and [PLAN.md](PLAN.md).
 
