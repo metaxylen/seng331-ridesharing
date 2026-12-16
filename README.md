@@ -41,4 +41,12 @@ Open `figures/replay.html` in any browser (no internet needed). It replays one w
 
 3D version: open `figures/replay3d.html` (same riders and event logs in a three.js city at dusk, offline; an intro card, a legend, live captions and an end-of-shift summary explain it to a newcomer; cars are drawn on the streets for readability, travel times are the model's; Figure 21).
 
+## Slides
+Open `slides/SENG331_RideSharing.html` in Chrome, Edge or Firefox (offline, fonts embedded). Arrow keys or Space step through the slides, F is full screen, P opens the presenter window (speaker notes, speaker, timer, checkpoint), B blanks the screen. M switches motion off. Behind the slides a three.js city (inlined, no network) replays the event log of replication 0, and each slide moves the camera to its own shot. Slide 13 fills the screen with the live replay. `slides/SENG331_RideSharing.pdf` is the printed backup (still frames).
+```bash
+python tools/make_deck.py --pdf            # rebuild the HTML deck and the PDF from results/ (needs Chrome for --pdf)
+python tools/make_deck.py --png /tmp/deck  # one PNG per slide, for a visual check
+```
+Speakers and the 12-minute timeline come from the table in `slides/demo_script.md`; the build stops if the table and the deck disagree.
+
 Commit message format: AGENTS.md section 2.
