@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Bundle the demo-day backup kit into dist/demo-kit-<date>.zip (PLAN.md T6.4).
 
-    python scripts/make_demo_kit.py            # date = today
-    python scripts/make_demo_kit.py --date 2026-12-21
+    .venv/bin/python scripts/make_demo_kit.py            # date = today
+    .venv/bin/python scripts/make_demo_kit.py --date 2026-12-21
+
+Run it with the repository's virtual-environment Python (.venv/bin/python), not the system Python: the
+notebook HTML export needs nbformat and nbconvert, which only the venv has.
 
 Everything is copied from committed or already-generated files; nothing is simulated. The only file
 that may be regenerated is the notebook HTML export (a gitignored submission file), and only when it
@@ -33,6 +36,7 @@ INCLUDE = [
     "slides/fonts/*",
     "figures/*",
     "results/summary.json",
+    "results/verification.json",
     "results/*.csv",
     "docs/event_graph/event_graph.png",
     "docs/event_graph/event_graph.svg",
@@ -60,6 +64,16 @@ def ensure_notebook_html() -> None:
     html, nb = ROOT / "SENG331_RideSharing.html", ROOT / "SENG331_RideSharing.ipynb"
     if html.exists() and html.stat().st_mtime >= nb.stat().st_mtime:
         return
+    try:
+        import nbconvert  # noqa: F401
+        import nbformat  # noqa: F401
+    except ModuleNotFoundError as exc:
+        sys.exit(
+            f"error: {exc.name} is not installed for {sys.executable}.\n"
+            "The notebook HTML must be re-exported. Run this script with the repo virtual environment:\n"
+            "    .venv/bin/python scripts/make_demo_kit.py\n"
+            "(create it first with: python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt)"
+        )
     print("notebook HTML missing or older than the notebook: exporting (no re-execution)")
     subprocess.run([sys.executable, str(ROOT / "tools" / "export_html.py")], check=True, cwd=ROOT)
 

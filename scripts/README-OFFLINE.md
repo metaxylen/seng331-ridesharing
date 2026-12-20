@@ -19,6 +19,8 @@ Keep the folder structure as it is: the slides load the 3D replay from `../figur
 | `SENG331_RideSharing.ipynb` | The executed notebook (outputs included) | Jupyter or VS Code (needs Python) |
 | `results/summary.json`, `results/*.csv` | Committed numbers behind every table | any text editor or spreadsheet |
 | `docs/event_graph/event_graph.png`, `.svg` | The event graph | any image viewer |
+| `docs/decisions.md` | Modeling decisions D-1 to D-15 and the decision log | any text editor |
+| `results/verification.json` | Raw numbers of the verification checks V1 to V8 | any text editor |
 | `docs/rehearsal.md`, `slides/demo_script.md` | Talking points, timing, Q&A, fallback plan | any text editor |
 | `MANIFEST.sha256` | Checksums of every file | `shasum -a 256 -c MANIFEST.sha256` |
 
@@ -47,6 +49,10 @@ If the replay inside slide 13 stays blank, open `figures/replay3d.html` directly
 - Base case: 30 drivers, a request every 30 s, trips lognormal mean 10 and sd 4 min, patience mean 5 min, 8-hour shift (480 min), nearest-driver policy.
 - Base case result (60 replications, 95%): d(n) = 0.209 +/- 0.019 min, busy utilization 84.4%, rider wait about 3.5 min, abandonment 4.4%.
 - 30 drivers with nearest dispatch meet the target (at most 5% abandonment, d(n) below 0.25 min); with random dispatch 35 drivers are needed.
+
+## Rebuilding this kit (before the demo, on the team's machine)
+
+From the repository root, with the repo's virtual environment (not the system Python, which lacks nbformat): `.venv/bin/python scripts/make_demo_kit.py`. The zip appears in `dist/`.
 
 ## Optional: run it with Python (only if there is time and Python)
 

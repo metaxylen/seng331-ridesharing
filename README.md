@@ -115,6 +115,12 @@ jupyter nbconvert \
 python tools/export_html.py
 ```
 
+Bundle the demo-day backup kit (notebook, HTML export, slides, replays, figures, offline instructions) into `dist/demo-kit-<date>.zip`; use the venv Python, because the HTML export needs nbformat:
+
+```bash
+.venv/bin/python scripts/make_demo_kit.py
+```
+
 Add `--quick` to `run_experiments.py` for a smoke test only (not for results). Edit `notebook/` or the modules, never the `.ipynb`, then rebuild.
 
 To rebuild the slides from `results/` (needs Chrome for `--pdf`); `--png` writes one PNG per slide for a visual check:
